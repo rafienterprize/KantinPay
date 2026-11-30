@@ -28,9 +28,9 @@ export function PhoneMockup({
     if (!el) return;
 
     const updateScale = () => {
-      const rect = el.getBoundingClientRect();
-      if (rect.width > 0) {
-        setScale(rect.width / DESIGN_WIDTH);
+      const w = el.clientWidth;
+      if (w > 0) {
+        setScale(w / DESIGN_WIDTH);
       }
     };
 
