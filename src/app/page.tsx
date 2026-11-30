@@ -134,7 +134,11 @@ export default function LandingPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#FFFFFF] text-slate-800 selection:bg-[#D6EFFF] pb-24 md:pb-0 relative overflow-x-clip">
+    <>
+      {/* Floating Pill Navigation & Mobile Fixed Bars (outside overflow-x-clip wrapper so fixed positioning always sticks to viewport) */}
+      <FloatingNavbar />
+
+      <div className="min-h-screen bg-[#FFFFFF] text-slate-800 selection:bg-[#D6EFFF] pb-24 md:pb-0 relative overflow-x-clip">
       {/* Full Page Animated Background - Cleaner distribution */}
       <div className="absolute inset-0 w-full h-full pointer-events-none z-0 overflow-hidden">
         
@@ -264,9 +268,6 @@ export default function LandingPage() {
         <div className="absolute top-[3050px] right-1/3 w-12 h-1 bg-[#38bdf8]/22 rounded-full animate-float-horizontal animation-delay-4000" />
 
       </div>
-
-      {/* Floating Pill Navigation */}
-      <FloatingNavbar />
 
       {/* =========================================================================
           1. HERO SECTION (Text Left, Phone Frame Right with Organic Pastel Blobs)
@@ -1133,7 +1134,8 @@ export default function LandingPage() {
       {/* =========================================================================
           11. FOOTER
          ========================================================================= */}
-<Footer scrollTo={scrollTo} />
-    </div>
+      <Footer scrollTo={scrollTo} />
+      </div>
+    </>
   );
 }
