@@ -95,7 +95,7 @@ export function StudentLayout({
 
   const menuItems = [
     {
-      label: "Dashboard",
+      label: "Beranda",
       href: "/student",
       icon: LayoutDashboard,
       badge: null,
@@ -154,7 +154,7 @@ export function StudentLayout({
             <Input
               value={searchTerm}
               onChange={(e) => onSearchChange?.(e.target.value)}
-              placeholder="Search..."
+              placeholder="Cari..."
               icon={<Search className="w-4 h-4 text-slate-400" />}
               className="h-10 py-1.5 text-xs rounded-2xl bg-slate-50 border-slate-200"
             />
@@ -168,7 +168,7 @@ export function StudentLayout({
             className="rounded-2xl border-slate-200 text-xs px-3.5 h-10 gap-1.5"
           >
             <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500" />
-            <span className="hidden sm:inline">filter</span>
+            <span className="hidden sm:inline">Filter</span>
           </Button>
 
           {/* Optional Action Button (e.g. Top Up Teman for Class Leader) */}
@@ -275,7 +275,7 @@ export function StudentLayout({
               >
                 <div className="flex items-center gap-3">
                   <Bell className="w-4 h-4 text-slate-400" />
-                  <span>Notification</span>
+                  <span>Notifikasi</span>
                 </div>
                 {notificationCount > 0 && (
                   <span className="w-5 h-5 rounded-full bg-[#5CC0F7] text-white text-[10px] flex items-center justify-center font-bold">
@@ -290,7 +290,7 @@ export function StudentLayout({
               >
                 <div className="flex items-center gap-3">
                   <UserIcon className="w-4 h-4 text-slate-400" />
-                  <span>Account</span>
+                  <span>Akun</span>
                 </div>
                 <span className="text-[10px] text-slate-400">
                   {activeUser?.isClassLeader ? "Ketua" : "Siswa"}

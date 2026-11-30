@@ -43,7 +43,7 @@ export function BottomTabBar({
   const pathname = usePathname();
 
   const adminTabs: TabItem[] = [
-    { id: "admin-home", label: "Dashboard", href: "/admin", icon: LayoutDashboard },
+    { id: "admin-home", label: "Beranda", href: "/admin", icon: LayoutDashboard },
     { id: "admin-students", label: "Siswa", href: "/admin/students", icon: Users },
     { id: "admin-classes", label: "Kelas", href: "/admin/classes", icon: GraduationCap },
     { id: "admin-tenants", label: "Kantin", href: "/admin/tenants", icon: Store },
@@ -51,7 +51,7 @@ export function BottomTabBar({
   ];
 
   const studentTabs: TabItem[] = [
-    { id: "stu-home", label: "Home", href: "/student", icon: LayoutDashboard },
+    { id: "stu-home", label: "Beranda", href: "/student", icon: LayoutDashboard },
     { id: "stu-pay", label: "Bayar", href: "/student/pay", icon: CreditCard },
     { id: "stu-class", label: "Kelas", href: "/student/classmates", icon: Users },
     ...(onOpenNotification
@@ -78,7 +78,7 @@ export function BottomTabBar({
   ];
 
   const merchantTabs: TabItem[] = [
-    { id: "mer-home", label: "Dashboard", href: "/merchant", icon: LayoutDashboard },
+    { id: "mer-home", label: "Beranda", href: "/merchant", icon: LayoutDashboard },
     { id: "mer-tx", label: "Transaksi", href: "/merchant/transactions", icon: History },
     { id: "mer-sales", label: "Penjualan", href: "/merchant/sales", icon: UtensilsCrossed },
     { id: "mer-notif", label: "Notif", href: "/merchant/notifications", icon: Bell },

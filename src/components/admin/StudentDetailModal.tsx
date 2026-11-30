@@ -197,7 +197,7 @@ export function StudentDetailModal({
       <Modal
         isOpen={isOpen}
         onClose={handleClose}
-        title="Edit Profile Siswa"
+        title="Ubah Profil Siswa"
         description="Ubah informasi akun dan data siswa"
         maxWidth="xl"
         showCloseButton={false}

@@ -225,7 +225,7 @@ export function FloatingNavbar() {
       >
         <div className="grid grid-cols-5 items-center gap-1 max-w-md mx-auto">
           {[
-            { id: "", target: "top", label: "Home", icon: Utensils },
+            { id: "", target: "top", label: "Beranda", icon: Utensils },
             { id: "fitur", target: "fitur", label: "Fitur", icon: Sparkles },
             { id: "kantin", target: "kantin", label: `${canteenCount} Kantin`, icon: Store },
             { id: "faq", target: "faq", label: "FAQ", icon: HelpCircle },

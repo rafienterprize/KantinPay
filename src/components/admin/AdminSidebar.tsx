@@ -39,7 +39,7 @@ export function AdminSidebar({
 
   const primaryNavItems = [
     {
-      label: "Dashboard",
+      label: "Beranda",
       href: "/admin",
       icon: LayoutDashboard,
       badge: null,
@@ -57,13 +57,13 @@ export function AdminSidebar({
       badge: "Kelas",
     },
     {
-      label: "Data Tenant",
+      label: "Data Kantin",
       href: "/admin/tenants",
       icon: Store,
       badge: "Kantin",
     },
     {
-      label: "Rekap Settlement",
+      label: "Rekap Pencairan",
       href: "/admin/settlement",
       icon: Receipt,
       badge: "Rekap",
@@ -150,7 +150,7 @@ export function AdminSidebar({
         >
           <div className="flex items-center gap-3">
             <Bell className="w-4 h-4 text-slate-400" />
-            <span>Notification</span>
+            <span>Notifikasi</span>
           </div>
           {notificationCount > 0 && (
             <span className="w-5 h-5 rounded-full bg-[#5CC0F7] text-white text-[10px] flex items-center justify-center font-bold">
@@ -165,7 +165,7 @@ export function AdminSidebar({
         >
           <div className="flex items-center gap-3">
             <User className="w-4 h-4 text-slate-400" />
-            <span>Account</span>
+            <span>Akun</span>
           </div>
           <span className="text-[10px] text-slate-400">Admin</span>
         </button>

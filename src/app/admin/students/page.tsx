@@ -193,7 +193,7 @@ export default function StudentsPage() {
       onSearchChange={setSearchTerm}
       onFilterClick={() => setClassFilter((prev) => (prev === "all" ? "XII" : "all"))}
       actionButton={{
-        label: "Add Student",
+        label: "Tambah Siswa",
         onClick: () => setAddModalOpen(true),
       }}
     >
@@ -269,7 +269,7 @@ export default function StudentsPage() {
         <div className="rounded-3xl bg-white border border-[#D1D1D1]/60 shadow-xs overflow-hidden">
           {/* Table Header matching wireframe */}
           <div className="bg-[#D6EFFF]/40 border-b border-slate-200/80 px-6 py-3.5 grid grid-cols-12 text-xs font-heading font-bold text-slate-700 uppercase tracking-wider">
-            <div className="col-span-6 sm:col-span-6">data siswa row (Identitas & Kelas)</div>
+            <div className="col-span-6 sm:col-span-6">Data Siswa (Identitas &amp; Kelas)</div>
             <div className="col-span-3 sm:col-span-3 text-right sm:text-left">Sisa Saldo</div>
             <div className="col-span-3 sm:col-span-3 text-right">Top Up</div>
           </div>
@@ -348,14 +348,14 @@ export default function StudentsPage() {
           <div className="px-6 py-4 bg-slate-50/70 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-heading">
             {/* Left: row per page count */}
             <div className="text-slate-500">
-              <span>row per page count: </span>
+              <span>Baris per halaman: </span>
               <span className="font-bold text-slate-800">10 baris</span>
             </div>
 
             {/* Right: table count & table nav buttons */}
             <div className="flex items-center gap-4">
               <span className="text-slate-500">
-                table count:{" "}
+                Menampilkan:{" "}
                 <strong className="text-slate-800">
                   {students.length} dari {totalStudents} Siswa
                 </strong>

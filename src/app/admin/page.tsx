@@ -99,7 +99,7 @@ export default function AdminDashboardPage() {
                 </span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-heading font-bold text-slate-900">
-                Greetings, {currentUser?.fullName || "Admin"}!
+                Selamat Datang, {currentUser?.fullName || "Admin"}!
               </h1>
               <p className="text-xs sm:text-sm text-slate-500 mt-1">
                 Pantau seluruh sirkulasi pembayaran digital kantin sekolah dan saldo kasir hari ini.
@@ -120,7 +120,7 @@ export default function AdminDashboardPage() {
           <div className="flex items-center gap-2.5 text-slate-800">
             <Sparkles className="w-4 h-4 text-[#0284c7] shrink-0" />
             <span className="font-heading font-medium">
-              more grettings: Rekap harian seluruh {canteenCount} kantin sekolah telah disinkronkan otomatis. Seluruh transaksi kasir aman.
+              Info Hari Ini: Rekap harian seluruh {canteenCount} kantin sekolah telah disinkronkan otomatis. Seluruh transaksi kasir aman.
             </span>
           </div>
           <span className="hidden sm:inline-block text-[11px] text-[#0284c7] font-heading font-semibold">
@@ -222,7 +222,7 @@ export default function AdminDashboardPage() {
             <div className="rounded-3xl bg-white p-6 border border-[#D1D1D1]/60 shadow-xs hover:border-[#5CC0F7] transition">
               <div className="flex items-center justify-between mb-3">
                 <span className="text-xs font-heading font-bold text-[#0284c7] uppercase tracking-wider">
-                  Quick Action
+                  Aksi Cepat
                 </span>
                 <div className="w-8 h-8 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center">
                   <UserPlus className="w-4 h-4" />
@@ -248,7 +248,7 @@ export default function AdminDashboardPage() {
             <div className="rounded-3xl bg-white p-6 border border-[#D1D1D1]/60 shadow-xs hover:border-[#5CC0F7] transition">
               <div className="flex items-center justify-between mb-3">
                 <span className="text-xs font-heading font-bold text-[#0284c7] uppercase tracking-wider">
-                  Quick Action • Tagihan Kelas
+                  Aksi Cepat • Tagihan Kelas
                 </span>
                 <div className="w-8 h-8 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center">
                   <Users className="w-4 h-4" />
@@ -312,14 +312,14 @@ export default function AdminDashboardPage() {
             <div className="rounded-3xl bg-white p-6 border border-[#D1D1D1]/60 shadow-xs hover:border-[#5CC0F7] transition">
               <div className="flex items-center justify-between mb-3">
                 <span className="text-xs font-heading font-bold text-[#0284c7] uppercase tracking-wider">
-                  Quick Action
+                  Aksi Cepat
                 </span>
                 <div className="w-8 h-8 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center">
                   <Store className="w-4 h-4" />
                 </div>
               </div>
               <h4 className="font-heading font-bold text-base text-slate-900">
-                Kelola Tenant & Settlement
+                Kelola Kantin &amp; Pencairan
               </h4>
               <p className="text-xs text-slate-500 mt-1 leading-relaxed">
                 Pantau omset harian {canteenCount} kantin sekolah dan selesaikan pencairan dana settlement sore hari.
@@ -406,7 +406,7 @@ export default function AdminDashboardPage() {
                 Puncak Transaksi: Jam Istirahat I (09:30) & Jam Istirahat II (12:00)
               </span>
               <span className="font-heading font-semibold text-[#0284c7]">
-                Live Sync Neon DB
+                Sinkronisasi Otomatis
               </span>
             </div>
           </div>
