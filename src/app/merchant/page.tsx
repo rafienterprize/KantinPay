@@ -1,19 +1,24 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { 
   Store, 
-  Search, 
-  Filter, 
   ArrowUpDown, 
   LayoutGrid, 
   List,
   Clock,
   CheckCircle2,
-  XCircle
+  Sparkles,
+  Wallet,
+  Receipt,
+  TrendingUp,
+  Users,
 } from "lucide-react";
 import { MerchantLayout } from "@/components/merchant/MerchantLayout";
+import { SkeletonCard } from "@/components/ui/Skeleton";
+import { Modal } from "@/components/ui/Modal";
+import { Button } from "@/components/ui/Button";
 
 // Mock data for live transactions
 const mockTransactions = [
@@ -39,7 +44,7 @@ const mockTransactions = [
     studentClass: "XII SIJA 2",
     amount: 20000,
     time: "10:25",
-    status: "success" as const,
+    status: "pending" as const,
   },
   {
     id: "TRX004",
@@ -49,12 +54,49 @@ const mockTransactions = [
     time: "10:20",
     status: "success" as const,
   },
+  {
+    id: "TRX005",
+    studentName: "Bagus Setiawan",
+    studentClass: "XII SIJA 2",
+    amount: 18000,
+    time: "10:15",
+    status: "pending" as const,
+  },
 ];
 
 export default function MerchantDashboard() {
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "list">("list");
   const [sortBy, setSortBy] = useState("time");
+  const [loading, setLoading] = useState(true);
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [todayString, setTodayString] = useState("");
+  const [showFilterModal, setShowFilterModal] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<"all" | "success" | "pending">("all");
+  const [dateFilter, setDateFilter] = useState<"today" | "week" | "month">("today");
+
+  useEffect(() => {
+    setTodayString(
+      new Date().toLocaleDateString("id-ID", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    );
+    
+    // Fetch current user
+    fetch("/api/auth/me")
+      .then((res) => res.json())
+      .then((res) => {
+        setCurrentUser(res.user);
+        setLoading(false);
+      })
+      .catch((error) => {
+        console.error("Failed to fetch current user:", error);
+        setLoading(false);
+      });
+  }, []);
 
   // Mock merchant data
   const merchantData = {
@@ -64,119 +106,205 @@ export default function MerchantDashboard() {
     description: "Menyediakan makanan berat seperti nasi rames, ayam goreng, dan berbagai lauk pauk",
     dailyTotal: 345000,
     dailyCount: 28,
+    weeklyTotal: 2400000,
+    monthlyTotal: 9800000,
     isConnected: true,
   };
 
-  const filteredTransactions = mockTransactions.filter((trx) =>
-    trx.studentName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    trx.studentClass.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Filter transactions based on search, status, and date
+  const filteredTransactions = mockTransactions.filter((trx) => {
+    // Search filter
+    const matchesSearch = 
+      trx.studentName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      trx.studentClass.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      trx.id.toLowerCase().includes(searchQuery.toLowerCase());
+    
+    // Status filter
+    const matchesStatus = statusFilter === "all" || trx.status === statusFilter;
+    
+    return matchesSearch && matchesStatus;
+  });
 
   return (
-    <MerchantLayout>
-      <div className="max-w-6xl mx-auto space-y-6">
-        {/* Search & Filter Bar */}
-        <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Cari nama siswa atau kelas..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5CC0F7]/20 focus:border-[#5CC0F7]"
-              />
-            </div>
-            <button className="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 transition">
-              <Filter className="w-4 h-4 text-slate-600" />
-            </button>
-          </div>
-        </div>
-
-        {/* Greeting Card */}
-        <div className="bg-gradient-to-br from-[#5CC0F7] to-[#38bdf8] rounded-3xl p-6 text-white shadow-lg">
-          <div className="flex items-center justify-between mb-3">
+    <MerchantLayout
+      searchTerm={searchQuery}
+      onSearchChange={setSearchQuery}
+      onFilterClick={() => setShowFilterModal(true)}
+    >
+      <div className="space-y-6">
+        {/* Greetings Section matching admin dashboard */}
+        <div className="rounded-3xl bg-white p-6 border border-[#D1D1D1]/60 shadow-xs relative overflow-hidden">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-2xl font-heading font-bold">Selamat Datang! 👋</h2>
-              <p className="text-white/90 text-sm mt-1">Semoga hari ini lancar dan berkah</p>
-            </div>
-            <div className="text-right">
-              <div className="text-xs text-white/80">Status</div>
-              <div className="flex items-center gap-1.5 mt-1">
-                <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span className="text-sm font-heading font-semibold">Terhubung</span>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#5CC0F7] animate-pulse" />
+                <span className="text-xs font-heading font-semibold text-[#0284c7] uppercase tracking-wider">
+                  Portal Kantin • {merchantData.tenantCode}
+                </span>
               </div>
+              <h1 className="text-2xl sm:text-3xl font-heading font-bold text-slate-900">
+                {merchantData.canteenName} - {merchantData.ownerName}
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                {merchantData.description}
+              </p>
             </div>
-          </div>
-        </div>
 
-        {/* Canteen Info Card */}
-        <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
-          <div className="flex items-start justify-between">
-            <div className="flex-1">
-              <h3 className="text-xl font-heading font-bold text-slate-900">
-                {merchantData.canteenName}
-              </h3>
-              <p className="text-sm text-slate-600 mt-1">{merchantData.ownerName}</p>
-            </div>
-            <div className="px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200">
-              <span className="text-xs font-heading font-semibold text-slate-700">
-                {merchantData.tenantCode}
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-heading px-3 py-1.5 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5 font-medium">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                Kantin Buka & Aktif
               </span>
             </div>
           </div>
-          
-          <p className="text-sm text-slate-600 leading-relaxed">
-            {merchantData.description}
-          </p>
         </div>
 
-        {/* Today Live Transaction Section */}
-        <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-5">
-          <div className="flex items-center justify-between">
+        {/* Info Strip Banner matching admin dashboard */}
+        <div className="rounded-2xl bg-[#D6EFFF]/60 p-4 border border-[#5CC0F7]/40 flex items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2.5 text-slate-800">
+            <Sparkles className="w-4 h-4 text-[#0284c7] shrink-0" />
+            <span className="font-heading font-medium">
+              Info Hari Ini: Semua transaksi pembayaran siswa dicatat otomatis dan akan direkap untuk pencairan harian.
+            </span>
+          </div>
+          <span className="hidden sm:inline-block text-[11px] text-[#0284c7] font-heading font-semibold">
+            {todayString || "Senin, 25 Januari 2026"}
+          </span>
+        </div>
+
+        {/* 4 KPI Cards matching admin dashboard */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {loading ? (
+            <>
+              <SkeletonCard />
+              <SkeletonCard />
+              <SkeletonCard />
+              <SkeletonCard />
+            </>
+          ) : (
+            <>
+              {/* KPI 1 */}
+              <div className="rounded-3xl bg-white p-5 border border-[#D1D1D1]/60 shadow-xs hover:border-[#5CC0F7] transition">
+                <div className="flex items-center justify-between text-slate-400 mb-2">
+                  <span className="text-xs font-heading font-medium text-slate-500">
+                    Penjualan Hari Ini
+                  </span>
+                  <div className="w-8 h-8 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center">
+                    <Wallet className="w-4 h-4" />
+                  </div>
+                </div>
+                <h3 className="text-2xl font-heading font-bold text-slate-900">
+                  Rp {merchantData.dailyTotal.toLocaleString("id-ID")}
+                </h3>
+                <p className="text-[11px] text-emerald-600 font-heading font-semibold mt-1">
+                  {merchantData.dailyCount} Transaksi
+                </p>
+              </div>
+
+              {/* KPI 2 */}
+              <div className="rounded-3xl bg-white p-5 border border-[#D1D1D1]/60 shadow-xs hover:border-[#5CC0F7] transition">
+                <div className="flex items-center justify-between text-slate-400 mb-2">
+                  <span className="text-xs font-heading font-medium text-slate-500">
+                    Total Pembeli
+                  </span>
+                  <div className="w-8 h-8 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center">
+                    <Users className="w-4 h-4" />
+                  </div>
+                </div>
+                <h3 className="text-2xl font-heading font-bold text-slate-900">
+                  {merchantData.dailyCount} Siswa
+                </h3>
+                <p className="text-[11px] text-slate-500 font-heading mt-1">
+                  Transaksi Hari Ini
+                </p>
+              </div>
+
+              {/* KPI 3 */}
+              <div className="rounded-3xl bg-white p-5 border border-[#D1D1D1]/60 shadow-xs hover:border-[#5CC0F7] transition">
+                <div className="flex items-center justify-between text-slate-400 mb-2">
+                  <span className="text-xs font-heading font-medium text-slate-500">
+                    Penjualan Minggu Ini
+                  </span>
+                  <div className="w-8 h-8 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center">
+                    <Receipt className="w-4 h-4" />
+                  </div>
+                </div>
+                <h3 className="text-2xl font-heading font-bold text-slate-900">
+                  Rp {merchantData.weeklyTotal.toLocaleString("id-ID")}
+                </h3>
+                <p className="text-[11px] text-emerald-600 font-heading font-semibold mt-1">
+                  Akumulasi 7 Hari
+                </p>
+              </div>
+
+              {/* KPI 4 */}
+              <div className="rounded-3xl bg-white p-5 border border-[#D1D1D1]/60 shadow-xs hover:border-[#5CC0F7] transition">
+                <div className="flex items-center justify-between text-slate-400 mb-2">
+                  <span className="text-xs font-heading font-medium text-slate-500">
+                    Penjualan Bulan Ini
+                  </span>
+                  <div className="w-8 h-8 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center">
+                    <TrendingUp className="w-4 h-4" />
+                  </div>
+                </div>
+                <h3 className="text-2xl font-heading font-bold text-slate-900">
+                  Rp {merchantData.monthlyTotal.toLocaleString("id-ID")}
+                </h3>
+                <p className="text-[11px] text-slate-500 font-heading mt-1">
+                  Omset Bulan Berjalan
+                </p>
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Today Live Transaction Section matching admin dashboard style */}
+        <div className="rounded-3xl bg-white p-6 border border-[#D1D1D1]/60 shadow-xs space-y-5">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
             <div>
               <h3 className="text-lg font-heading font-bold text-slate-900">
                 Transaksi Hari Ini
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">Live update pembayaran siswa</p>
             </div>
-            <div className="text-right">
-              <div className="text-xs text-slate-500">Status Koneksi</div>
-              <div className="flex items-center gap-1.5 mt-1">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                <span className="text-xs font-heading font-semibold text-emerald-700">
-                  Aktif
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Daily Summary */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
-              <div className="text-xs text-emerald-700 font-heading mb-1">Total Penjualan</div>
-              <div className="text-2xl font-heading font-bold text-emerald-900">
-                Rp {merchantData.dailyTotal.toLocaleString("id-ID")}
-              </div>
-            </div>
-            <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200">
-              <div className="text-xs text-blue-700 font-heading mb-1">Jumlah Transaksi</div>
-              <div className="text-2xl font-heading font-bold text-blue-900">
-                {merchantData.dailyCount} pembeli
-              </div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-heading px-3 py-1.5 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5 font-medium">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                Status Koneksi: Aktif
+              </span>
             </div>
           </div>
 
           {/* Filter Options */}
-          <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
-            <button className="px-4 py-2 rounded-xl bg-[#5CC0F7]/10 text-[#5CC0F7] text-xs font-heading font-semibold border border-[#5CC0F7]/20">
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setStatusFilter("all")}
+              className={`px-4 py-2 rounded-2xl text-xs font-heading font-semibold transition ${
+                statusFilter === "all"
+                  ? "bg-[#D6EFFF] text-[#0284c7] border border-[#5CC0F7]/40"
+                  : "bg-slate-50 text-slate-600 hover:bg-slate-100"
+              }`}
+            >
               Semua
             </button>
-            <button className="px-4 py-2 rounded-xl bg-slate-50 text-slate-600 text-xs font-heading font-semibold hover:bg-slate-100 transition">
+            <button
+              onClick={() => setStatusFilter("success")}
+              className={`px-4 py-2 rounded-2xl text-xs font-heading font-semibold transition ${
+                statusFilter === "success"
+                  ? "bg-[#D6EFFF] text-[#0284c7] border border-[#5CC0F7]/40"
+                  : "bg-slate-50 text-slate-600 hover:bg-slate-100"
+              }`}
+            >
               Sukses
             </button>
-            <button className="px-4 py-2 rounded-xl bg-slate-50 text-slate-600 text-xs font-heading font-semibold hover:bg-slate-100 transition">
+            <button
+              onClick={() => setStatusFilter("pending")}
+              className={`px-4 py-2 rounded-2xl text-xs font-heading font-semibold transition ${
+                statusFilter === "pending"
+                  ? "bg-[#D6EFFF] text-[#0284c7] border border-[#5CC0F7]/40"
+                  : "bg-slate-50 text-slate-600 hover:bg-slate-100"
+              }`}
+            >
               Pending
             </button>
           </div>
@@ -185,7 +313,7 @@ export default function MerchantDashboard() {
           <div className="flex items-center justify-between">
             <button 
               onClick={() => setSortBy(sortBy === "time" ? "amount" : "time")}
-              className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 transition text-xs font-heading font-semibold text-slate-700"
+              className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-slate-50 hover:bg-slate-100 transition text-xs font-heading font-semibold text-slate-700"
             >
               <ArrowUpDown className="w-3.5 h-3.5" />
               Urutkan: {sortBy === "time" ? "Waktu" : "Nominal"}
@@ -193,7 +321,7 @@ export default function MerchantDashboard() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setViewMode("grid")}
-                className={`p-2 rounded-lg transition ${
+                className={`p-2 rounded-xl transition ${
                   viewMode === "grid" 
                     ? "bg-[#5CC0F7] text-white" 
                     : "bg-slate-50 text-slate-600 hover:bg-slate-100"
@@ -203,7 +331,7 @@ export default function MerchantDashboard() {
               </button>
               <button
                 onClick={() => setViewMode("list")}
-                className={`p-2 rounded-lg transition ${
+                className={`p-2 rounded-xl transition ${
                   viewMode === "list" 
                     ? "bg-[#5CC0F7] text-white" 
                     : "bg-slate-50 text-slate-600 hover:bg-slate-100"
@@ -232,7 +360,16 @@ export default function MerchantDashboard() {
                       <span className="text-xs text-slate-500">{trx.time}</span>
                     )}
                   </div>
-                  <div className="text-xs text-slate-600">{trx.studentClass}</div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-slate-600">{trx.studentClass}</span>
+                    <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-heading font-semibold ${
+                      trx.status === "success"
+                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                        : "bg-amber-50 text-amber-700 border border-amber-200"
+                    }`}>
+                      {trx.status === "success" ? "Sukses" : "Pending"}
+                    </span>
+                  </div>
                   {viewMode === "grid" && (
                     <div className="text-lg font-heading font-bold text-emerald-600">
                       Rp {trx.amount.toLocaleString("id-ID")}
@@ -257,8 +394,135 @@ export default function MerchantDashboard() {
               <p className="text-sm text-slate-500">Tidak ada transaksi ditemukan</p>
             </div>
           )}
+
+          <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+            <span>Menampilkan {filteredTransactions.length} dari {mockTransactions.length} transaksi</span>
+            <Link
+              href="/merchant/analytics"
+              className="inline-flex items-center text-xs font-heading font-semibold text-[#5CC0F7] hover:text-[#48b1eb]"
+            >
+              <span>Lihat Analytic Page Lengkap</span>
+            </Link>
+          </div>
         </div>
       </div>
+
+      {/* Filter Modal */}
+      <Modal
+        isOpen={showFilterModal}
+        onClose={() => setShowFilterModal(false)}
+        title="Filter Transaksi Kantin"
+        description="Sesuaikan tampilan transaksi berdasarkan status dan periode waktu"
+      >
+        <div className="space-y-5 py-2">
+          {/* Status Filter */}
+          <div className="space-y-2">
+            <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
+              Status Transaksi
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { value: "all" as const, label: "Semua" },
+                { value: "success" as const, label: "Sukses" },
+                { value: "pending" as const, label: "Pending" },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setStatusFilter(opt.value)}
+                  className={`px-3.5 py-2.5 rounded-2xl text-xs font-heading font-semibold border transition cursor-pointer ${
+                    statusFilter === opt.value
+                      ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
+                      : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Date Filter */}
+          <div className="space-y-2">
+            <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
+              Periode Waktu
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { value: "today" as const, label: "Hari Ini" },
+                { value: "week" as const, label: "Minggu Ini" },
+                { value: "month" as const, label: "Bulan Ini" },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setDateFilter(opt.value)}
+                  className={`px-3 py-2.5 rounded-2xl text-xs font-heading font-semibold border transition cursor-pointer ${
+                    dateFilter === opt.value
+                      ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
+                      : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* View Mode */}
+          <div className="space-y-2">
+            <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
+              Mode Tampilan
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { value: "list" as const, label: "List View", icon: List },
+                { value: "grid" as const, label: "Grid View", icon: LayoutGrid },
+              ].map((opt) => {
+                const Icon = opt.icon;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setViewMode(opt.value)}
+                    className={`px-3.5 py-2.5 rounded-2xl text-xs font-heading font-semibold border transition cursor-pointer flex items-center justify-center gap-2 ${
+                      viewMode === opt.value
+                        ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
+                        : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex gap-2.5 pt-2 border-t border-slate-100">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setStatusFilter("all");
+                setDateFilter("today");
+                setViewMode("list");
+              }}
+              className="flex-1 rounded-2xl h-10 text-xs"
+            >
+              Reset Filter
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setShowFilterModal(false)}
+              className="flex-1 rounded-2xl h-10 text-xs"
+            >
+              Terapkan
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </MerchantLayout>
   );
 }
