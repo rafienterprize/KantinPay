@@ -25,9 +25,10 @@ interface CurvedMobileNavProps {
 }
 
 const BAR_HEIGHT = 64;
-const CORNER_R = 20;
-const NOTCH_HALF = 40;
-const NOTCH_DEPTH = 31;
+const CORNER_R = 14;
+const INNER_PAD = 20;
+const NOTCH_HALF = 34;
+const NOTCH_DEPTH = 28;
 
 function buildNotchPath(width: number, cx: number): string {
   if (width <= 0) return "";
@@ -35,17 +36,18 @@ function buildNotchPath(width: number, cx: number): string {
   const h = BAR_HEIGHT;
   const d = NOTCH_DEPTH;
 
-  const leftStart = Math.max(r, cx - NOTCH_HALF);
-  const rightEnd = Math.min(width - r, cx + NOTCH_HALF);
+  // Keep left & right curve spans strictly equal (symmetric) on every tab
+  const maxAvailableHalf = Math.min(cx - r, width - r - cx);
+  const half = Math.max(12, Math.min(NOTCH_HALF, maxAvailableHalf));
 
-  const leftSpan = cx - leftStart;
-  const rightSpan = rightEnd - cx;
+  const leftStart = cx - half;
+  const rightEnd = cx + half;
 
-  // Smooth cubic Bezier handles for the S-curve notch
-  const lc1x = leftStart + leftSpan * 0.42;
-  const lc2x = cx - leftSpan * 0.56;
-  const rc1x = cx + rightSpan * 0.56;
-  const rc2x = rightEnd - rightSpan * 0.42;
+  // Symmetric cubic Bezier handles for an identical S-curve on both sides
+  const lc1x = leftStart + half * 0.42;
+  const lc2x = cx - half * 0.58;
+  const rc1x = cx + half * 0.58;
+  const rc2x = rightEnd - half * 0.42;
 
   return [
     `M 0 ${r}`,
@@ -78,8 +80,11 @@ export function CurvedMobileNav({
     items.findIndex((item) => item.id === activeId)
   );
 
+  const usableWidth = Math.max(0, barWidth - INNER_PAD * 2);
   const targetCx =
-    items.length > 0 ? ((activeIndex + 0.5) / items.length) * barWidth : barWidth / 2;
+    items.length > 0
+      ? INNER_PAD + ((activeIndex + 0.5) / items.length) * usableWidth
+      : barWidth / 2;
 
   const springCx = useSpring(targetCx, {
     stiffness: 380,
@@ -176,7 +181,7 @@ export function CurvedMobileNav({
           style={{
             x: springCx,
           }}
-          className="absolute top-0 left-0 -ml-6 -mt-[25px] w-12 h-12 rounded-full bg-gradient-to-br from-[#5CC0F7] to-[#38bdf8] text-white flex items-center justify-center shadow-[0_8px_20px_rgba(92,192,247,0.5)] border-2 border-white/80 pointer-events-none z-20"
+          className="absolute top-0 left-0 -ml-[22px] -mt-[23px] w-11 h-11 rounded-full bg-gradient-to-br from-[#5CC0F7] to-[#38bdf8] text-white flex items-center justify-center shadow-[0_8px_20px_rgba(92,192,247,0.5)] border-2 border-white/85 pointer-events-none z-20"
         >
           <motion.div
             key={activeItem.id}
@@ -184,14 +189,18 @@ export function CurvedMobileNav({
             animate={{ scale: 1, opacity: 1 }}
             transition={{ type: "spring", stiffness: 450, damping: 24 }}
           >
-            <ActiveIcon className="w-5 h-5" />
+            <ActiveIcon className="w-[19px] h-[19px]" />
           </motion.div>
         </motion.div>
 
         {/* Interactive Tab Buttons */}
         <div
           className="relative z-10 grid h-full items-center"
-          style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+          style={{
+            paddingLeft: `${INNER_PAD}px`,
+            paddingRight: `${INNER_PAD}px`,
+            gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`,
+          }}
         >
           {items.map((item) => {
             const isActive = item.id === activeItem.id;
