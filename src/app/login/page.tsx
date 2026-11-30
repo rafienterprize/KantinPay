@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -38,6 +38,54 @@ export default function LoginPage() {
   const [showForgotPasswordModal, setShowForgotPasswordModal] = useState(false);
   const [showRequestAccountModal, setShowRequestAccountModal] = useState(false);
 
+  // Auto-fill saved credentials from Browser/OS Password Manager (survives cache clear)
+  // Works for all roles: Admin, Student/Ketua Kelas, and Tenant
+  useEffect(() => {
+    let active = true;
+
+    // 1. Restore last remembered email if available in localStorage
+    try {
+      const remembered = localStorage.getItem("kantinpay_remembered_email");
+      if (remembered && active) {
+        setEmail(remembered);
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    // 2. Request saved password credential from Browser/OS Password Manager (Chrome/Android/Edge)
+    const loadSavedCredential = async () => {
+      try {
+        if (
+          typeof window !== "undefined" &&
+          "credentials" in navigator &&
+          typeof navigator.credentials.get === "function"
+        ) {
+          const cred = (await navigator.credentials.get({
+            password: true,
+            mediation: "optional",
+          } as CredentialRequestOptions)) as
+            | (Credential & { id?: string; password?: string })
+            | null;
+
+          if (active && cred && cred.type === "password" && cred.id) {
+            setEmail(cred.id);
+            if (cred.password) {
+              setPassword(cred.password);
+            }
+          }
+        }
+      } catch {
+        // Silently ignore if browser does not support PasswordCredential or user dismissed
+      }
+    };
+
+    loadSavedCredential();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage("");
@@ -67,6 +115,49 @@ export default function LoginPage() {
         setTurnstileResetKey((prev) => prev + 1);
         setLoading(false);
         return;
+      }
+
+      // Save credentials to Browser/OS Password Manager so autofill & mobile keyboard
+      // account recommendations persist even if browser is closed or site cache is cleared
+      if (rememberMe) {
+        try {
+          localStorage.setItem("kantinpay_remembered_email", email.trim());
+        } catch {
+          // ignore
+        }
+
+        try {
+          const PasswordCredentialCtor = (
+            window as unknown as {
+              PasswordCredential?: new (data: {
+                id: string;
+                password: string;
+                name?: string;
+              }) => Credential;
+            }
+          ).PasswordCredential;
+
+          if (
+            PasswordCredentialCtor &&
+            "credentials" in navigator &&
+            typeof navigator.credentials.store === "function"
+          ) {
+            const cred = new PasswordCredentialCtor({
+              id: email.trim(),
+              password,
+              name: data.user?.fullName || email.trim(),
+            });
+            await navigator.credentials.store(cred);
+          }
+        } catch {
+          // Safari/Firefox handle saving automatically via form autoComplete="username" + "current-password"
+        }
+      } else {
+        try {
+          localStorage.removeItem("kantinpay_remembered_email");
+        } catch {
+          // ignore
+        }
       }
 
       setSuccessMessage("Autentikasi berhasil! Mengalihkan ke dashboard...");
@@ -124,11 +215,25 @@ export default function LoginPage() {
           </div>
         )}
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Form with full HTML5 Autofill & Mobile Keyboard Account Recommendations */}
+        <form
+          id="kantinpay-login-form"
+          method="post"
+          action="/login"
+          autoComplete="on"
+          onSubmit={handleSubmit}
+          className="space-y-4"
+        >
           <Input
+            id="username"
+            name="username"
             label="Email atau Username"
             type="email"
+            inputMode="email"
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -137,8 +242,11 @@ export default function LoginPage() {
           />
 
           <Input
+            id="password"
+            name="password"
             label="Kata Sandi"
             type={showPassword ? "text" : "password"}
+            autoComplete="current-password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
