@@ -21,10 +21,8 @@
   --foreground: #1E293B;
 }
 
-html,
-body {
+html {
   overflow-x: clip;
-  max-width: 100%;
 }
 
 body {

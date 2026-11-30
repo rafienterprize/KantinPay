@@ -221,7 +221,8 @@ export function FloatingNavbar() {
          ========================================================================= */}
       <nav
         aria-label="Mobile Bottom Navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-white/92 backdrop-blur-lg border-t border-[#D1D1D1]/60 shadow-[0_-4px_24px_rgba(0,0,0,0.06)] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+        style={{ position: "fixed", bottom: 0, left: 0, right: 0, transform: "translateZ(0)" }}
+        className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-white/95 backdrop-blur-lg border-t border-[#D1D1D1]/60 shadow-[0_-4px_24px_rgba(0,0,0,0.06)] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
       >
         <div className="grid grid-cols-5 items-center gap-1 max-w-md mx-auto">
           {[

@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
@@ -41,6 +42,11 @@ export function BottomTabBar({
   notificationCount = 0,
 }: BottomTabBarProps) {
   const pathname = usePathname();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const adminTabs: TabItem[] = [
     { id: "admin-home", label: "Beranda", href: "/admin", icon: LayoutDashboard },
@@ -100,10 +106,11 @@ export function BottomTabBar({
     return pathname === tab.href || pathname.startsWith(`${tab.href}/`);
   };
 
-  return (
+  const navElement = (
     <nav
       aria-label="Mobile Bottom Navigation"
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/92 backdrop-blur-lg border-t border-[#D1D1D1]/60 shadow-[0_-4px_24px_rgba(0,0,0,0.06)] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+      style={{ position: "fixed", bottom: 0, left: 0, right: 0, transform: "translateZ(0)" }}
+      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-lg border-t border-[#D1D1D1]/60 shadow-[0_-4px_24px_rgba(0,0,0,0.06)] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
     >
       <div
         className={cn(
@@ -191,4 +198,7 @@ export function BottomTabBar({
       </div>
     </nav>
   );
+
+  if (!mounted) return null;
+  return createPortal(navElement, document.body);
 }
