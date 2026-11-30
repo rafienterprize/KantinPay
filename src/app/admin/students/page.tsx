@@ -604,16 +604,16 @@ export default function StudentsPage() {
                 onClick={() => setNewStudent({ ...newStudent, isClassLeader: true })}
                 className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-2xl text-xs font-heading font-semibold border transition cursor-pointer ${
                   newStudent.isClassLeader
-                    ? "bg-amber-50 text-amber-800 border-amber-300"
+                    ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
                     : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
                 }`}
               >
-                <Crown className="w-4 h-4 text-amber-500" />
+                <Crown className="w-4 h-4" />
                 <span>Ketua Kelas</span>
               </button>
             </div>
             {newStudent.isClassLeader && (
-              <p className="text-[11px] text-amber-700 bg-amber-50/70 border border-amber-200/70 rounded-xl px-3 py-2 leading-relaxed">
+              <p className="text-[11px] text-[#0284c7] bg-[#D6EFFF]/50 border border-[#5CC0F7]/30 rounded-xl px-3 py-2 leading-relaxed">
                 Akun ini akan memiliki akses <strong>Ketua Kelas {newStudent.className}</strong> (bisa top-up teman sekelas &amp; diri sendiri dengan tenggat setor 1x24 jam ke Koperasi).
               </p>
             )}
