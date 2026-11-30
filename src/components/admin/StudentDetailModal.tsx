@@ -206,14 +206,6 @@ export function StudentDetailModal({
       <div className="space-y-5 py-3">
         {/* Student Identity Card */}
         <div className="p-5 rounded-2xl border bg-[#D6EFFF]/50 border-[#5CC0F7]/30">
-          {editedStudent.isClassLeader && (
-            <div className="flex items-center gap-2 mb-3 pb-3 border-b border-[#5CC0F7]/20">
-              <Crown className="w-4 h-4 text-amber-500" />
-              <span className="text-xs font-heading font-bold text-[#0284c7] uppercase tracking-wider">
-                Ketua Kelas
-              </span>
-            </div>
-          )}
           <div className="flex items-start gap-5">
             <div className="w-16 h-16 rounded-2xl bg-[#5CC0F7] text-white font-heading font-bold text-2xl flex items-center justify-center shrink-0">
               {editedStudent.fullName.slice(0, 2).toUpperCase()}
