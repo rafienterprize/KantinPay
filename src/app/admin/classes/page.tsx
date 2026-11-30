@@ -274,17 +274,28 @@ export default function ClassesPage() {
             {filteredClasses.map((classData) => {
               const unpaid = classData.billing?.remainingAmount || 0;
               const frozen = Boolean(classData.billing?.isFrozen);
+              const hasBill = unpaid > 0;
 
               return (
                 <div
                   key={classData.className}
-                  className="rounded-3xl bg-white p-6 border border-[#D1D1D1]/60 shadow-xs hover:border-[#5CC0F7] transition-all flex flex-col justify-between"
+                  className={`rounded-3xl p-6 border shadow-xs transition-all flex flex-col justify-between ${
+                    hasBill
+                      ? "bg-rose-50/70 border-rose-300 hover:border-rose-400"
+                      : "bg-white border-[#D1D1D1]/60 hover:border-[#5CC0F7]"
+                  }`}
                 >
                   {/* Card Top */}
                   <div>
                     <div className="flex items-start justify-between gap-3 mb-4">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-11 h-11 rounded-2xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center shrink-0">
+                        <div
+                          className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
+                            hasBill
+                              ? "bg-rose-100 text-rose-600"
+                              : "bg-[#D6EFFF] text-[#0284c7]"
+                          }`}
+                        >
                           <GraduationCap className="w-5 h-5" />
                         </div>
                         <div className="min-w-0">
@@ -301,25 +312,31 @@ export default function ClassesPage() {
 
                       {/* Status Pill */}
                       {frozen ? (
-                        <span className="px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-heading font-semibold flex items-center gap-1.5 shrink-0">
+                        <span className="px-3 py-1 rounded-full bg-rose-600 text-white text-[11px] font-heading font-semibold flex items-center gap-1.5 shrink-0">
                           <AlertTriangle className="w-3 h-3" />
                           Dibekukan
                         </span>
-                      ) : unpaid > 0 ? (
-                        <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-heading font-semibold flex items-center gap-1.5 shrink-0">
+                      ) : hasBill ? (
+                        <span className="px-3 py-1 rounded-full bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-heading font-semibold flex items-center gap-1.5 shrink-0">
                           <Clock className="w-3 h-3" />
                           Belum Bayar
                         </span>
                       ) : (
                         <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-heading font-semibold flex items-center gap-1.5 shrink-0">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                          Lunas &amp; Aktif
+                          Aktif
                         </span>
                       )}
                     </div>
 
                     {/* Stats Box */}
-                    <div className="grid grid-cols-3 gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-100 mb-4">
+                    <div
+                      className={`grid grid-cols-3 gap-3 p-4 rounded-2xl border mb-4 ${
+                        hasBill
+                          ? "bg-white/80 border-rose-200/70"
+                          : "bg-slate-50 border-slate-100"
+                      }`}
+                    >
                       <div>
                         <span className="text-[11px] text-slate-500 block mb-0.5">
                           Total Saldo
@@ -342,11 +359,7 @@ export default function ClassesPage() {
                         </span>
                         <span
                           className={`font-heading font-bold text-sm ${
-                            frozen
-                              ? "text-rose-600"
-                              : unpaid > 0
-                              ? "text-amber-700"
-                              : "text-slate-900"
+                            hasBill ? "text-rose-600" : "text-slate-900"
                           }`}
                         >
                           {formatRupiah(unpaid)}
@@ -356,13 +369,21 @@ export default function ClassesPage() {
                   </div>
 
                   {/* Card Footer */}
-                  <div className="flex items-center justify-between gap-3 pt-3.5 border-t border-slate-100">
+                  <div
+                    className={`flex items-center justify-between gap-3 pt-3.5 border-t ${
+                      hasBill ? "border-rose-200/70" : "border-slate-100"
+                    }`}
+                  >
                     {classData.classLeader ? (
                       <a
                         href={`https://wa.me/${classData.classLeader.whatsapp?.replace(/^0/, "62")}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs text-slate-500 hover:text-[#0284c7] font-heading font-medium transition flex items-center gap-1.5"
+                        className={`text-xs font-heading font-medium transition flex items-center gap-1.5 ${
+                          hasBill
+                            ? "text-rose-700 hover:text-rose-900"
+                            : "text-slate-500 hover:text-[#0284c7]"
+                        }`}
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
                         Hubungi Ketua Kelas
@@ -373,7 +394,11 @@ export default function ClassesPage() {
 
                     <Link
                       href={`/admin/classes/${encodeURIComponent(classData.className)}`}
-                      className="px-4 py-2 rounded-2xl bg-[#5CC0F7] hover:bg-[#48b1eb] text-white text-xs font-heading font-semibold transition shadow-2xs"
+                      className={`px-4 py-2 rounded-2xl text-white text-xs font-heading font-semibold transition shadow-2xs ${
+                        hasBill
+                          ? "bg-rose-600 hover:bg-rose-700"
+                          : "bg-[#5CC0F7] hover:bg-[#48b1eb]"
+                      }`}
                     >
                       Lihat Detail Siswa
                     </Link>
