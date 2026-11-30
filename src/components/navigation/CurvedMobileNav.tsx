@@ -25,10 +25,11 @@ interface CurvedMobileNavProps {
 }
 
 const BAR_HEIGHT = 64;
-const CORNER_R = 14;
-const INNER_PAD = 20;
-const NOTCH_HALF = 34;
-const NOTCH_DEPTH = 28;
+const CORNER_R = 16;
+const INNER_PAD = 18;
+const NOTCH_HALF = 36;
+const NOTCH_DEPTH = 30;
+const CIRCLE_SIZE = 44;
 
 function buildNotchPath(width: number, cx: number): string {
   if (width <= 0) return "";
@@ -102,7 +103,9 @@ export function CurvedMobileNav({
     if (!el) return;
 
     const measure = () => {
-      const w = el.getBoundingClientRect().width;
+      // Use clientWidth (unscaled CSS layout width) instead of getBoundingClientRect().width
+      // so transformed mobile simulators or zoomed viewports never misalign the SVG notch and circle.
+      const w = el.clientWidth;
       if (w > 0) setBarWidth(w);
     };
 
@@ -180,8 +183,12 @@ export function CurvedMobileNav({
         <motion.div
           style={{
             x: springCx,
+            width: `${CIRCLE_SIZE}px`,
+            height: `${CIRCLE_SIZE}px`,
+            marginLeft: `-${CIRCLE_SIZE / 2}px`,
+            top: `-20px`,
           }}
-          className="absolute top-0 left-0 -ml-[22px] -mt-[23px] w-11 h-11 rounded-full bg-gradient-to-br from-[#5CC0F7] to-[#38bdf8] text-white flex items-center justify-center shadow-[0_8px_20px_rgba(92,192,247,0.5)] border-2 border-white/85 pointer-events-none z-20"
+          className="absolute left-0 rounded-full bg-gradient-to-br from-[#5CC0F7] to-[#38bdf8] text-white flex items-center justify-center shadow-[0_8px_20px_rgba(92,192,247,0.5)] border-2 border-white/85 pointer-events-none z-20"
         >
           <motion.div
             key={activeItem.id}
