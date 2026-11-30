@@ -275,7 +275,7 @@ export default function LandingPage() {
       <section className="relative min-h-svh flex flex-col justify-center pt-20 pb-8 sm:pt-24 sm:pb-10 px-4 sm:px-6 max-w-6xl mx-auto z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center relative z-10">
           {/* Left Column: Text & CTA */}
-          <div className="lg:col-span-6 text-left">
+          <div className="lg:col-span-6 text-center lg:text-left">
             {/* Pill tag matching reference */}
             <AnimatedFadeIn direction="down" delay={0.05}>
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#D6EFFF] border border-[#5CC0F7]/40 text-slate-800 text-xs font-heading font-semibold mb-6">
@@ -296,14 +296,14 @@ export default function LandingPage() {
 
             {/* Paragraph Description */}
             <AnimatedFadeIn direction="up" delay={0.2}>
-              <p className="mt-5 text-base sm:text-lg text-slate-600 max-w-lg leading-relaxed">
+              <p className="mt-5 text-base sm:text-lg text-slate-600 max-w-lg mx-auto lg:mx-0 leading-relaxed">
                 Solusi pembayaran digital sekolah tertutup yang praktis dan cepat. Tetap bisa bertransaksi di {canteenCount} kantin sekolah meski hanya menggunakan paket chat WhatsApp.
               </p>
             </AnimatedFadeIn>
 
             {/* CTA Buttons & Micro badges with Motion */}
             <AnimatedFadeIn direction="up" delay={0.3}>
-              <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 w-full sm:w-auto">
+              <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3.5 w-full sm:w-auto">
                 <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} className="w-full sm:w-auto">
                   <Link
                     href="/login"
@@ -478,17 +478,17 @@ export default function LandingPage() {
       <section id="fitur" className="relative py-20 sm:py-28 px-4 sm:px-6 max-w-6xl mx-auto scroll-mt-20 z-10">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center relative z-10">
           {/* Left: Large headline + sub-text */}
-          <div className="space-y-6">
+          <div className="space-y-6 text-center lg:text-left">
             <AnimatedHeading
               as="h2"
               text="Ekosistem terpadu. Koperasi & kantin selalu selaras."
               className="text-3xl sm:text-4xl lg:text-5xl font-heading font-bold text-slate-900 leading-[1.12] pb-1"
               scrub={true}
             />
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-md">
+            <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-md mx-auto lg:mx-0">
               KantinPay bertindak sebagai jembatan keuangan tertutup di sekolah. Koperasi mengelola penerimaan dana setoran tunai siswa, sementara kantin fokus melayani pesanan tanpa repot menyiapkan uang kembalian.
             </p>
-            <div className="pt-1">
+            <div className="pt-1 flex justify-center lg:justify-start">
               <span className="inline-flex items-center gap-1.5 text-xs font-heading font-semibold text-[#0284c7]">
                 <CheckCircle2 className="w-4 h-4 text-[#5CC0F7]" />
                 Rekonsiliasi transaksi otomatis setiap saat
@@ -632,7 +632,7 @@ export default function LandingPage() {
           </div>
 
           {/* Right: Service list (like reference — vertical stacked items with separator) */}
-          <div className="space-y-6 order-1 lg:order-2">
+          <div className="space-y-6 order-1 lg:order-2 text-center lg:text-left">
             <AnimatedHeading
               as="h2"
               text="Ketika kuota reguler habis, jajan tetap jalan lancar."
@@ -649,14 +649,14 @@ export default function LandingPage() {
                 { label: "SETTLEMENT HARIAN", desc: "Pencairan dana ke pedagang kantin setiap sore hari" },
               ].map((item, idx) => (
                 <AnimatedFadeIn key={item.label} direction="up" delay={idx * 0.08}>
-                  <div className="py-5 flex items-center justify-between group cursor-default">
+                  <div className="py-5 flex flex-col lg:flex-row items-center lg:justify-between group cursor-default">
                     <div>
                       <h4 className="font-heading font-bold text-sm sm:text-base text-slate-900 uppercase tracking-wider">
                         {item.label}
                       </h4>
                       <p className="text-xs sm:text-sm text-slate-500 mt-0.5">{item.desc}</p>
                     </div>
-                    <div className="w-2 h-2 rounded-full bg-[#5CC0F7] shrink-0 opacity-0 group-hover:opacity-100 transition" />
+                    <div className="hidden lg:block w-2 h-2 rounded-full bg-[#5CC0F7] shrink-0 opacity-0 group-hover:opacity-100 transition" />
                   </div>
                 </AnimatedFadeIn>
               ))}
@@ -720,12 +720,12 @@ export default function LandingPage() {
               delay={idx * 0.06}
               className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/80 shadow-2xs hover:border-[#5CC0F7]/50 hover:shadow-md transition-all"
             >
-              <div className="flex flex-col sm:flex-row items-start gap-4 sm:gap-6">
+              <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-4 sm:gap-6">
                 <div className={`w-11 h-11 rounded-2xl ${item.iconBg} flex items-center justify-center shrink-0`}>
                   {item.icon}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4 mb-1.5">
+                  <div className="flex flex-col sm:flex-row items-center sm:items-center sm:justify-between gap-1 sm:gap-4 mb-1.5">
                     <h4 className="font-heading font-bold text-base sm:text-lg text-slate-900">
                       {item.title}
                     </h4>
@@ -835,24 +835,24 @@ export default function LandingPage() {
           </div>
 
           {/* Right: Text + Bullet Points */}
-          <div className="space-y-5 order-1 lg:order-2">
+          <div className="space-y-5 order-1 lg:order-2 text-center lg:text-left">
             <AnimatedHeading
               as="h2"
               text="Pembayaran instan. Bahkan saat antrean penuh."
               className="text-3xl sm:text-4xl lg:text-5xl font-heading font-bold text-slate-900 leading-[1.12] pb-1"
               scrub={true}
             />
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+            <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-lg mx-auto lg:mx-0">
               Jam istirahat sekolah hanya berlangsung singkat. KantinPay menghilangkan waktu tunggu mencari uang pas dan uang kembalian receh.
             </p>
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+            <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-lg mx-auto lg:mx-0">
               Cukup pilih nomor kantin, ketikkan nominal, dan konfirmasi. Notifikasi masuk seketika ke layar pengelola kantin dalam hitungan 2 detik.
             </p>
 
             {/* 3 Bullet Points */}
-            <div className="space-y-3 pt-2">
+            <div className="space-y-3 pt-2 flex flex-col items-center lg:items-start">
               <AnimatedFadeIn direction="up" delay={0.1}>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center justify-center lg:justify-start gap-2.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#5CC0F7] shrink-0" />
                   <span className="text-sm font-heading font-semibold text-slate-800">
                     Riwayat transaksi abadi, tidak pernah hilang
@@ -860,7 +860,7 @@ export default function LandingPage() {
                 </div>
               </AnimatedFadeIn>
               <AnimatedFadeIn direction="up" delay={0.2}>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center justify-center lg:justify-start gap-2.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
                   <span className="text-sm font-heading font-semibold text-slate-800">
                     Proteksi saldo anti-minus pada setiap pembelian
@@ -868,7 +868,7 @@ export default function LandingPage() {
                 </div>
               </AnimatedFadeIn>
               <AnimatedFadeIn direction="up" delay={0.3}>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center justify-center lg:justify-start gap-2.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0" />
                   <span className="text-sm font-heading font-semibold text-slate-800">
                     Rekap nomor referensi unik untuk setiap transaksi
@@ -886,18 +886,18 @@ export default function LandingPage() {
       <section className="relative py-20 sm:py-28 px-4 sm:px-6 max-w-6xl mx-auto border-t border-slate-100 z-10">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
           {/* Left: Text */}
-          <div className="space-y-5">
+          <div className="space-y-5 text-center lg:text-left">
             <AnimatedHeading
               as="h2"
               text="Bawa riwayatmu ke mana saja."
               className="text-3xl sm:text-4xl lg:text-5xl font-heading font-bold text-slate-900 leading-[1.12] pb-1"
               scrub={true}
             />
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+            <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-lg mx-auto lg:mx-0">
               Semua jejak pembayaran terekam kekal dalam basis data sekolah. Siswa dapat memeriksa pengeluaran uang saku secara mandiri, sementara orang tua dan pengurus koperasi mendapatkan transparansi finansial penuh.
             </p>
 
-            <div className="pt-1">
+            <div className="pt-1 flex justify-center lg:justify-start">
               <span className="inline-flex items-center gap-1.5 text-xs font-heading font-semibold text-[#0284c7]">
                 <Zap className="w-4 h-4 text-[#5CC0F7]" />
                 Rata-rata kecepatan transaksi di bawah 2 detik
@@ -988,7 +988,7 @@ export default function LandingPage() {
           />
 
           <AnimatedCard hoverEffect={true} delay={0.1}>
-            <div className="bg-[#FFFDF9] rounded-3xl p-8 sm:p-12 shadow-md border border-slate-200 text-left space-y-4 relative">
+            <div className="bg-[#FFFDF9] rounded-3xl p-7 sm:p-12 shadow-md border border-slate-200 text-center sm:text-left space-y-4 relative">
               <p className="text-sm sm:text-base text-slate-700 leading-relaxed font-sans">
                 Ide awal dari KantinPay lahir dari sebuah pengamatan sederhana di kantin sekolah kami. Setiap kali jam istirahat berbunyi, ratusan siswa berdesakan di depan {canteenCount} kantin, antre menghitung uang receh, dan banyak yang batal jajan karena waktu istirahat yang sangat terbatas.
               </p>
@@ -999,7 +999,7 @@ export default function LandingPage() {
                 Harapan kami, KantinPay bukan hanya mempermudah siswa jajan dan membantu pedagang kantin merekap penjualan, tetapi juga menjadi sarana edukasi literasi keuangan digital yang bertanggung jawab bagi seluruh siswa sekolah.
               </p>
 
-              <div className="pt-6 border-t border-slate-100 flex items-center justify-between">
+              <div className="pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
                 <div>
                   <h5 className="font-heading font-bold text-slate-900 text-sm">
                     Pengurus Koperasi Sekolah
@@ -1022,7 +1022,7 @@ export default function LandingPage() {
       <section id="faq" className="relative py-20 sm:py-28 px-4 sm:px-6 max-w-6xl mx-auto scroll-mt-20 z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
           {/* Left Sticky Sidebar */}
-          <div className="lg:col-span-4 text-left">
+          <div className="lg:col-span-4 text-center lg:text-left">
             <div className="lg:sticky lg:top-28 space-y-4">
               <span className="text-xs font-heading font-bold text-[#0284c7] uppercase tracking-wider">
                 Bantuan &amp; Panduan
@@ -1033,12 +1033,12 @@ export default function LandingPage() {
                 className="text-3xl sm:text-4xl font-heading font-bold text-slate-900 leading-tight pb-1"
                 scrub={true}
               />
-              <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+              <p className="text-xs sm:text-sm text-slate-500 leading-relaxed max-w-md mx-auto lg:mx-0">
                 Punya pertanyaan seputar cara penggunaan, top-up saldo, atau pendaftaran kantin? Temukan jawabannya di sini.
               </p>
 
               {/* Category Pills */}
-              <div className="pt-4 flex flex-wrap lg:flex-col gap-2">
+              <div className="pt-4 flex flex-wrap justify-center lg:justify-start lg:flex-col gap-2">
                 {[
                   { id: "all", label: "Semua Kategori" },
                   { id: "Dasar KantinPay", label: "Dasar KantinPay" },
@@ -1049,7 +1049,7 @@ export default function LandingPage() {
                   <button
                     key={cat.id}
                     onClick={() => setActiveFaqCategory(cat.id)}
-                    className={`text-left px-3.5 py-2 rounded-xl text-xs font-heading font-semibold transition cursor-pointer ${
+                    className={`text-center lg:text-left px-3.5 py-2 rounded-xl text-xs font-heading font-semibold transition cursor-pointer ${
                       activeFaqCategory === cat.id
                         ? "bg-[#D6EFFF] text-[#0284c7] font-bold"
                         : "text-slate-600 hover:bg-slate-100"
@@ -1071,7 +1071,7 @@ export default function LandingPage() {
               )
               .map((section) => (
                 <div key={section.category} className="space-y-3">
-                  <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
+                  <div className="flex items-center justify-center lg:justify-start gap-2 pb-2 border-b border-slate-100">
                     <span className="w-2 h-2 rounded-full bg-[#5CC0F7]" />
                     <h4 className="font-heading font-bold text-xs uppercase tracking-wider text-slate-400">
                       {section.category}
@@ -1090,9 +1090,9 @@ export default function LandingPage() {
                         >
                           <button
                             onClick={() => toggleFaq(item.id)}
-                            className="w-full p-4 sm:p-5 flex items-center justify-between text-left gap-4 cursor-pointer"
+                            className="w-full p-4 sm:p-5 flex items-center justify-between text-center sm:text-left gap-4 cursor-pointer"
                           >
-                            <span className="font-heading font-bold text-sm text-slate-900">
+                            <span className="font-heading font-bold text-sm text-slate-900 flex-1">
                               {item.question}
                             </span>
                             <span
@@ -1115,7 +1115,7 @@ export default function LandingPage() {
                                 transition={{ duration: 0.28, ease: "easeInOut" }}
                                 className="overflow-hidden"
                               >
-                                <div className="px-5 pb-5 pt-1 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-50">
+                                <div className="px-5 pb-5 pt-1 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-50 text-center sm:text-left">
                                   {item.answer}
                                 </div>
                               </motion.div>
