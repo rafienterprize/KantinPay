@@ -396,7 +396,7 @@ export default function ClassmatesPage() {
             </label>
             <div className="grid grid-cols-2 gap-2">
               {[
-                { value: "default" as const, label: "Default (A-Z)" },
+                { value: "default" as const, label: "Bawaan (A-Z)" },
                 { value: "balance-desc" as const, label: "Saldo Tertinggi" },
                 { value: "balance-asc" as const, label: "Saldo Terendah" },
                 { value: "spent-desc" as const, label: "Jajan Terbanyak" },

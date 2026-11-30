@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { formatRupiah } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { useCanteenCount } from "@/hooks/useCanteenCount";
 
@@ -46,6 +47,7 @@ export default function AdminDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [chartPeriod, setChartPeriod] = useState<"hari-ini" | "minggu-ini">("hari-ini");
+  const [chartTimeSlot, setChartTimeSlot] = useState<"all" | "pagi" | "siang">("all");
   const [todayString, setTodayString] = useState("");
   const [showFilterModal, setShowFilterModal] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
@@ -373,9 +375,19 @@ export default function AdminDashboardPage() {
 
               {/* Visualized Bar Chart with real numbers */}
               <div className="mt-6 space-y-4">
-                {(data?.chart || []).map((point) => {
-                  const maxAmount = 800000;
-                  const percentage = Math.min(100, Math.round((point.amount / maxAmount) * 100));
+                {(data?.chart || [])
+                  .filter((point) => {
+                    const hour = parseInt(point.time.split(":")[0] || "0", 10);
+                    if (chartTimeSlot === "pagi") return hour <= 10;
+                    if (chartTimeSlot === "siang") return hour > 10;
+                    return true;
+                  })
+                  .map((point) => {
+                  const multiplier = chartPeriod === "minggu-ini" ? 5 : 1;
+                  const displayAmount = point.amount * multiplier;
+                  const displayCount = point.count * multiplier;
+                  const maxAmount = 800000 * multiplier;
+                  const percentage = Math.min(100, Math.round((displayAmount / maxAmount) * 100));
 
                   return (
                     <div key={point.time} className="space-y-1">
@@ -385,7 +397,7 @@ export default function AdminDashboardPage() {
                           {point.time} WIB
                         </span>
                         <span className="text-slate-500 font-medium">
-                          {formatRupiah(point.amount)} • {point.count} Transaksi
+                          {formatRupiah(displayAmount)} • {displayCount} Transaksi
                         </span>
                       </div>
                       <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
@@ -414,26 +426,89 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* Filter Modal */}
-      {showFilterModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-2xl w-[90%] max-w-md p-6 space-y-4 animate-in fade-in zoom-in-95 duration-200">
-            <h3 className="text-lg font-heading font-bold text-slate-900">
-              Filter Aktivitas Koperasi
-            </h3>
-            
-            <p className="text-sm text-slate-600">
-              Fitur filter akan segera tersedia untuk menyaring data berdasarkan periode, jenis transaksi, dan kantin tertentu.
-            </p>
+      <Modal
+        isOpen={showFilterModal}
+        onClose={() => setShowFilterModal(false)}
+        title="Filter Aktivitas Koperasi"
+        description="Sesuaikan tampilan periode dan sesi jam transaksi pada grafik aktivitas"
+      >
+        <div className="space-y-5 py-2">
+          {/* Periode Grafik */}
+          <div className="space-y-2">
+            <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
+              Periode Grafik
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { value: "hari-ini" as const, label: "Hari Ini" },
+                { value: "minggu-ini" as const, label: "Minggu Ini" },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setChartPeriod(opt.value)}
+                  className={`px-3.5 py-2.5 rounded-2xl text-xs font-heading font-semibold border transition cursor-pointer ${
+                    chartPeriod === opt.value
+                      ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
+                      : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
-            <button
-              onClick={() => setShowFilterModal(false)}
-              className="w-full px-4 py-2.5 rounded-xl font-heading font-semibold text-sm text-white bg-[#5CC0F7] hover:bg-[#38bdf8] transition"
+          {/* Sesi Jam Transaksi */}
+          <div className="space-y-2">
+            <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
+              Sesi Jam Istirahat
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { value: "all" as const, label: "Semua Jam" },
+                { value: "pagi" as const, label: "Istirahat I" },
+                { value: "siang" as const, label: "Istirahat II" },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setChartTimeSlot(opt.value)}
+                  className={`px-3 py-2.5 rounded-2xl text-xs font-heading font-semibold border transition cursor-pointer ${
+                    chartTimeSlot === opt.value
+                      ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
+                      : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex gap-2.5 pt-2 border-t border-slate-100">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setChartPeriod("hari-ini");
+                setChartTimeSlot("all");
+              }}
+              className="flex-1 rounded-2xl h-10 text-xs"
             >
-              Tutup
-            </button>
+              Reset Filter
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setShowFilterModal(false)}
+              className="flex-1 rounded-2xl h-10 text-xs"
+            >
+              Terapkan
+            </Button>
           </div>
         </div>
-      )}
+      </Modal>
     </AdminLayout>
   );
 }

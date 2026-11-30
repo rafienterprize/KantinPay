@@ -34,6 +34,9 @@ export default function ClassDetailPage({
   const [loading, setLoading] = useState(true);
   const [className, setClassName] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
+  const [filterModalOpen, setFilterModalOpen] = useState(false);
+  const [roleFilter, setRoleFilter] = useState<"all" | "leader" | "member">("all");
+  const [sortBy, setSortBy] = useState<"default" | "balance-desc" | "balance-asc">("default");
   const [currentUser, setCurrentUser] = useState<any>(null);
 
   // Detail Modal
@@ -134,11 +137,21 @@ export default function ClassDetailPage({
     }
   };
 
-  const filteredStudents = students.filter(
-    (s) =>
-      s.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (s.studentId && s.studentId.includes(searchTerm))
-  );
+  const filteredStudents = students
+    .filter((s) => {
+      const matchesSearch =
+        s.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (s.studentId && s.studentId.includes(searchTerm));
+      if (!matchesSearch) return false;
+      if (roleFilter === "leader") return Boolean(s.isClassLeader);
+      if (roleFilter === "member") return !s.isClassLeader;
+      return true;
+    })
+    .sort((a, b) => {
+      if (sortBy === "balance-desc") return b.balance - a.balance;
+      if (sortBy === "balance-asc") return a.balance - b.balance;
+      return 0;
+    });
 
   const totalBalance = students.reduce((sum, s) => sum + s.balance, 0);
   const classLeader = students.find((s) => s.isClassLeader) || null;
@@ -151,6 +164,7 @@ export default function ClassDetailPage({
         pageTitle={`Kelas ${className}`}
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
+        onFilterClick={() => setFilterModalOpen(true)}
       >
         <div className="space-y-6">
           {/* 1. Header Card (Identical to Admin Dashboard & Data Siswa) */}
@@ -648,6 +662,90 @@ export default function ClassDetailPage({
               className="flex-1 rounded-2xl h-10 text-xs"
             >
               Simpan Pengurangan
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Filter Modal */}
+      <Modal
+        isOpen={filterModalOpen}
+        onClose={() => setFilterModalOpen(false)}
+        title={`Filter Siswa Kelas ${className}`}
+        description="Saring dan urutkan daftar siswa di kelas ini"
+      >
+        <div className="space-y-5 py-2">
+          <div className="space-y-2">
+            <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
+              Jabatan di Kelas
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { value: "all" as const, label: "Semua Siswa" },
+                { value: "leader" as const, label: "Ketua Kelas" },
+                { value: "member" as const, label: "Siswa Biasa" },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setRoleFilter(opt.value)}
+                  className={`px-3 py-2.5 rounded-2xl text-xs font-heading font-semibold border transition cursor-pointer ${
+                    roleFilter === opt.value
+                      ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
+                      : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
+              Urutkan Berdasarkan
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { value: "default" as const, label: "Bawaan (A-Z)" },
+                { value: "balance-desc" as const, label: "Saldo Tertinggi" },
+                { value: "balance-asc" as const, label: "Saldo Terendah" },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setSortBy(opt.value)}
+                  className={`px-3 py-2.5 rounded-2xl text-xs font-heading font-semibold border transition cursor-pointer ${
+                    sortBy === opt.value
+                      ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
+                      : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex gap-2.5 pt-2 border-t border-slate-100">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setRoleFilter("all");
+                setSortBy("default");
+              }}
+              className="flex-1 rounded-2xl h-10 text-xs"
+            >
+              Reset Filter
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setFilterModalOpen(false)}
+              className="flex-1 rounded-2xl h-10 text-xs"
+            >
+              Terapkan
             </Button>
           </div>
         </div>

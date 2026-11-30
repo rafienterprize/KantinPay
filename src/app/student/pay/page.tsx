@@ -29,6 +29,9 @@ export default function StudentPayPage() {
   const [billing, setBilling] = useState<ClassBilling | null>(null);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  const [filterModalOpen, setFilterModalOpen] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState<"all" | "Makanan" | "Minuman" | "Snack">("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active">("all");
 
   // Payment form state
   const [selectedCanteen, setSelectedCanteen] = useState<Canteen | null>(null);
@@ -141,12 +144,23 @@ export default function StudentPayPage() {
     }
   };
 
-  const filteredCanteens = canteens.filter(
-    (c) =>
+  const filteredCanteens = canteens.filter((c) => {
+    const matchesSearch =
       c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       c.ownerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (c.category || "").toLowerCase().includes(searchTerm.toLowerCase())
-  );
+      (c.category || "").toLowerCase().includes(searchTerm.toLowerCase());
+    if (!matchesSearch) return false;
+    if (
+      categoryFilter !== "all" &&
+      !(c.category || "").toLowerCase().includes(categoryFilter.toLowerCase())
+    ) {
+      return false;
+    }
+    if (statusFilter === "active" && c.status !== "active") {
+      return false;
+    }
+    return true;
+  });
 
   // Role guard
   if (!loading && user && user.role !== "student") {
@@ -183,6 +197,7 @@ export default function StudentPayPage() {
         user={user ? { ...user, balance } : null}
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
+        onFilterClick={() => setFilterModalOpen(true)}
       >
         <div className="space-y-6">
           {/* 1. Header Card (Matching Admin & Student Dashboard) */}
@@ -591,6 +606,90 @@ export default function StudentPayPage() {
             </div>
           </div>
         )}
+      </Modal>
+
+      {/* Filter Kantin Modal */}
+      <Modal
+        isOpen={filterModalOpen}
+        onClose={() => setFilterModalOpen(false)}
+        title="Filter Daftar Kantin"
+        description="Saring kantin tujuan berdasarkan kategori menu dan status buka"
+      >
+        <div className="space-y-5 py-2">
+          <div className="space-y-2">
+            <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
+              Kategori Menu
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {[
+                { value: "all" as const, label: "Semua" },
+                { value: "Makanan" as const, label: "Makanan" },
+                { value: "Minuman" as const, label: "Minuman" },
+                { value: "Snack" as const, label: "Snack" },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setCategoryFilter(opt.value)}
+                  className={`px-3 py-2.5 rounded-2xl text-xs font-heading font-semibold border transition cursor-pointer ${
+                    categoryFilter === opt.value
+                      ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
+                      : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
+              Status Kantin
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { value: "all" as const, label: "Semua Kantin" },
+                { value: "active" as const, label: "Sedang Buka Saja" },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setStatusFilter(opt.value)}
+                  className={`px-3 py-2.5 rounded-2xl text-xs font-heading font-semibold border transition cursor-pointer ${
+                    statusFilter === opt.value
+                      ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
+                      : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex gap-2.5 pt-2 border-t border-slate-100">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setCategoryFilter("all");
+                setStatusFilter("all");
+              }}
+              className="flex-1 rounded-2xl h-10 text-xs"
+            >
+              Reset Filter
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setFilterModalOpen(false)}
+              className="flex-1 rounded-2xl h-10 text-xs"
+            >
+              Terapkan
+            </Button>
+          </div>
+        </div>
       </Modal>
     </>
   );
