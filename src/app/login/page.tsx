@@ -5,12 +5,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
-  Utensils,
   Mail,
   Lock,
-  Shield,
-  GraduationCap,
-  Store,
   AlertCircle,
   CheckCircle2,
   Info,
@@ -22,16 +18,14 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { CloudflareTurnstile } from "@/components/security/CloudflareTurnstile";
-import { UserRole } from "@/types";
 
 const TURNSTILE_SITE_KEY =
   process.env.NEXT_PUBLIC_CLOUDFLARE_TURNSTILE_SITE_KEY || "";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [role, setRole] = useState<UserRole>("admin");
-  const [email, setEmail] = useState("admin@kantinpay.sch.id");
-  const [password, setPassword] = useState("admin123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -43,22 +37,6 @@ export default function LoginPage() {
   // Modal states
   const [showForgotPasswordModal, setShowForgotPasswordModal] = useState(false);
   const [showRequestAccountModal, setShowRequestAccountModal] = useState(false);
-
-  const handleRoleChange = (selectedRole: UserRole) => {
-    setRole(selectedRole);
-    setErrorMessage("");
-    // Convenient defaults for reviewer testing
-    if (selectedRole === "admin") {
-      setEmail("admin@kantinpay.sch.id");
-      setPassword("admin123");
-    } else if (selectedRole === "student") {
-      setEmail("ahmad@kantinpay.sch.id");
-      setPassword("password123");
-    } else if (selectedRole === "merchant") {
-      setEmail("kantin1@kantinpay.sch.id");
-      setPassword("password123");
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,7 +56,6 @@ export default function LoginPage() {
         body: JSON.stringify({
           email,
           password,
-          role,
           turnstileToken: turnstileToken || undefined,
         }),
       });
@@ -132,53 +109,6 @@ export default function LoginPage() {
 
       {/* Main Login Card */}
       <div className="w-full max-w-md bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-[#D1D1D1]/60">
-        {/* Role Picker */}
-        <div className="mb-6">
-          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
-            Pilih Peran Akun
-          </label>
-          <div className="grid grid-cols-3 gap-2 p-1 bg-slate-100 rounded-2xl border border-slate-200">
-            <button
-              type="button"
-              onClick={() => handleRoleChange("admin")}
-              className={`flex flex-col items-center justify-center py-2 px-1 rounded-xl text-xs font-heading font-semibold transition ${
-                role === "admin"
-                  ? "bg-white text-slate-900 shadow-xs border border-slate-200"
-                  : "text-slate-500 hover:text-slate-800"
-              }`}
-            >
-              <Shield className="w-4 h-4 mb-1 text-[#5CC0F7]" />
-              <span>Koperasi</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleRoleChange("student")}
-              className={`flex flex-col items-center justify-center py-2 px-1 rounded-xl text-xs font-heading font-semibold transition ${
-                role === "student"
-                  ? "bg-white text-slate-900 shadow-xs border border-slate-200"
-                  : "text-slate-500 hover:text-slate-800"
-              }`}
-            >
-              <GraduationCap className="w-4 h-4 mb-1 text-[#5CC0F7]" />
-              <span>Siswa</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleRoleChange("merchant")}
-              className={`flex flex-col items-center justify-center py-2 px-1 rounded-xl text-xs font-heading font-semibold transition ${
-                role === "merchant"
-                  ? "bg-white text-slate-900 shadow-xs border border-slate-200"
-                  : "text-slate-500 hover:text-slate-800"
-              }`}
-            >
-              <Store className="w-4 h-4 mb-1 text-[#5CC0F7]" />
-              <span>Tenant</span>
-            </button>
-          </div>
-        </div>
-
         {/* Feedback messages */}
         {errorMessage && (
           <div className="mb-4 p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
