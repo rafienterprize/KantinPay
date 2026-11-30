@@ -91,12 +91,12 @@ export function Footer({ scrollTo }: FooterProps) {
       </div>
 
       {/* Footer - Light Blue Background */}
-      <footer className="relative bg-[#D6EFFF]/40 pt-16 sm:pt-20">
+      <footer className="relative bg-[#D6EFFF]/40 pt-16 sm:pt-20 pb-20 md:pb-0">
         {/* Footer Links Section */}
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div className="max-w-6xl mx-auto px-5 sm:px-6 py-10 sm:py-12">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-8">
             {/* Logo & Description */}
-            <div className="space-y-4">
+            <div className="col-span-2 lg:col-span-1 space-y-3.5 flex flex-col items-center lg:items-start text-center lg:text-left">
               <div className="flex items-center gap-2">
                 <div className="w-10 h-10 rounded-xl overflow-hidden">
                   <Image
@@ -111,12 +111,13 @@ export function Footer({ scrollTo }: FooterProps) {
                   Kantin<span className="text-[#5CC0F7]">Pay</span>
                 </span>
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                CLOSED-LOOP PAYMENT<br />
+              <p className="text-xs text-slate-600 leading-relaxed max-w-xs">
+                PEMBAYARAN DIGITAL TERTUTUP
+                <br />
                 Ekosistem Digital Kantin Sekolah
               </p>
               {/* Social Media Icons */}
-              <div className="flex items-center gap-3 pt-2">
+              <div className="flex items-center justify-center lg:justify-start gap-2 pt-1">
                 <a
                   href="https://instagram.com"
                   target="_blank"
@@ -219,9 +220,18 @@ export function Footer({ scrollTo }: FooterProps) {
             </div>
 
             {/* Fitur Links */}
-            <div>
-              <h3 className="font-heading font-bold text-sm text-slate-900 mb-4">Fitur</h3>
+            <div className="col-span-1">
+              <h3 className="font-heading font-bold text-sm text-slate-900 mb-3.5">Fitur</h3>
               <ul className="space-y-2.5 text-xs text-slate-600">
+                <li>
+                  <a
+                    href="#fitur"
+                    onClick={(e) => handleSmoothScroll(e, "fitur")}
+                    className="hover:text-[#5CC0F7] transition cursor-pointer"
+                  >
+                    Keunggulan Utama
+                  </a>
+                </li>
                 <li>
                   <a
                     href="#kantin"
@@ -232,25 +242,20 @@ export function Footer({ scrollTo }: FooterProps) {
                   </a>
                 </li>
                 <li>
-                  <Link href="/login" className="hover:text-[#5CC0F7] transition">
-                    Portal Login
-                  </Link>
-                </li>
-                <li>
                   <a
                     href="#faq"
                     onClick={(e) => handleSmoothScroll(e, "faq")}
                     className="hover:text-[#5CC0F7] transition cursor-pointer"
                   >
-                    FAQ
+                    Tanya Jawab (FAQ)
                   </a>
                 </li>
               </ul>
             </div>
 
             {/* Catatan Koperasi Links */}
-            <div>
-              <h3 className="font-heading font-bold text-sm text-slate-900 mb-4">Catatan Koperasi</h3>
+            <div className="col-span-1">
+              <h3 className="font-heading font-bold text-sm text-slate-900 mb-3.5">Koperasi</h3>
               <ul className="space-y-2.5 text-xs text-slate-600">
                 <li>
                   <a
@@ -258,19 +263,32 @@ export function Footer({ scrollTo }: FooterProps) {
                     onClick={(e) => handleSmoothScroll(e, "catatan")}
                     className="hover:text-[#5CC0F7] transition cursor-pointer"
                   >
-                    Portal Login
+                    Catatan Koperasi
+                  </a>
+                </li>
+                <li>
+                  <Link href="/login" className="hover:text-[#5CC0F7] transition">
+                    Masuk Portal
+                  </Link>
+                </li>
+                <li>
+                  <a
+                    href="mailto:info@kantinpay.com"
+                    className="hover:text-[#5CC0F7] transition"
+                  >
+                    Hubungi Koperasi
                   </a>
                 </li>
               </ul>
             </div>
 
-            {/* Contact */}
-            <div>
-              <h3 className="font-heading font-bold text-sm text-slate-900 mb-4">Contact</h3>
-              <div className="space-y-2.5 text-xs text-slate-600">
+            {/* Akses Portal */}
+            <div className="col-span-2 lg:col-span-1 flex flex-col items-center lg:items-start text-center lg:text-left pt-2 lg:pt-0 border-t border-slate-200/70 lg:border-t-0">
+              <h3 className="font-heading font-bold text-sm text-slate-900 mb-3">Akses Cepat</h3>
+              <div className="w-full sm:w-auto">
                 <Link
                   href="/login"
-                  className="inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-slate-900 text-white font-heading font-semibold text-xs hover:bg-slate-800 transition"
+                  className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 rounded-full bg-slate-900 text-white font-heading font-semibold text-xs hover:bg-slate-800 transition shadow-xs"
                 >
                   Buka Portal KantinPay
                 </Link>
@@ -281,13 +299,13 @@ export function Footer({ scrollTo }: FooterProps) {
 
         {/* Copyright Bar */}
         <div className="border-t border-slate-200">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-              <p>© 2026 KantinPay Ecosystem. All rights reserved.</p>
-              <div className="flex items-center gap-4">
-                <a href="#" className="hover:text-slate-900 transition">Privacy Policy</a>
+          <div className="max-w-6xl mx-auto px-5 sm:px-6 py-5">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 text-center sm:text-left">
+              <p>© 2026 Ekosistem KantinPay. Hak cipta dilindungi.</p>
+              <div className="flex items-center justify-center gap-3 sm:gap-4 flex-wrap">
+                <a href="#" className="hover:text-slate-900 transition">Kebijakan Privasi</a>
                 <span>•</span>
-                <a href="#" className="hover:text-slate-900 transition">Terms of Use</a>
+                <a href="#" className="hover:text-slate-900 transition">Syarat &amp; Ketentuan</a>
                 <span>•</span>
                 <a href="#" className="hover:text-slate-900 transition">Legal</a>
               </div>
