@@ -26,36 +26,41 @@ interface CurvedMobileNavProps {
 
 const BAR_HEIGHT = 64;
 const CORNER_R = 16;
-const INNER_PAD = 18;
-const NOTCH_HALF = 36;
-const NOTCH_DEPTH = 30;
-const CIRCLE_SIZE = 44;
+const INNER_PAD = 20;
+const CIRCLE_SIZE = 44; // radius = 22px, centered right at y = 0 (top: -22px)
+const NOTCH_R = 27.5;   // exact concentric circular cradle (5.5px uniform gap)
+const FILLET_R = 11;    // tangent shoulder fillet radius
 
 function buildNotchPath(width: number, cx: number): string {
   if (width <= 0) return "";
   const r = CORNER_R;
   const h = BAR_HEIGHT;
-  const d = NOTCH_DEPTH;
 
-  // Keep left & right curve spans strictly equal (symmetric) on every tab
+  // Exact tangent circle-to-circle geometry so the cutout is a TRUE circular arc (not oval)
+  const sumR = NOTCH_R + FILLET_R;
+  const fullDx = Math.sqrt(sumR * sumR - FILLET_R * FILLET_R); // ~36.9px
+
+  // Scale down proportionally only on ultra-narrow viewports so edge tabs stay symmetric
   const maxAvailableHalf = Math.min(cx - r, width - r - cx);
-  const half = Math.max(12, Math.min(NOTCH_HALF, maxAvailableHalf));
+  const scale = Math.min(1, Math.max(0.65, maxAvailableHalf / fullDx));
 
-  const leftStart = cx - half;
-  const rightEnd = cx + half;
+  const Rn = NOTCH_R * scale;
+  const Rf = FILLET_R * scale;
+  const dx = fullDx * scale;
+  const ratio = Rn / (Rn + Rf);
+  const tx = dx * ratio;
+  const ty = Rf * ratio;
 
-  // Symmetric cubic Bezier handles for an identical S-curve on both sides
-  const lc1x = leftStart + half * 0.42;
-  const lc2x = cx - half * 0.58;
-  const rc1x = cx + half * 0.58;
-  const rc2x = rightEnd - half * 0.42;
+  const leftStart = cx - dx;
+  const rightEnd = cx + dx;
 
   return [
     `M 0 ${r}`,
     `Q 0 0 ${r} 0`,
     `L ${leftStart.toFixed(2)} 0`,
-    `C ${lc1x.toFixed(2)} 0 ${lc2x.toFixed(2)} ${d} ${cx.toFixed(2)} ${d}`,
-    `C ${rc1x.toFixed(2)} ${d} ${rc2x.toFixed(2)} 0 ${rightEnd.toFixed(2)} 0`,
+    `A ${Rf.toFixed(2)} ${Rf.toFixed(2)} 0 0 1 ${(cx - tx).toFixed(2)} ${ty.toFixed(2)}`,
+    `A ${Rn.toFixed(2)} ${Rn.toFixed(2)} 0 0 0 ${(cx + tx).toFixed(2)} ${ty.toFixed(2)}`,
+    `A ${Rf.toFixed(2)} ${Rf.toFixed(2)} 0 0 1 ${rightEnd.toFixed(2)} 0`,
     `L ${(width - r).toFixed(2)} 0`,
     `Q ${width} 0 ${width} ${r}`,
     `L ${width} ${h - r}`,
@@ -186,7 +191,7 @@ export function CurvedMobileNav({
             width: `${CIRCLE_SIZE}px`,
             height: `${CIRCLE_SIZE}px`,
             marginLeft: `-${CIRCLE_SIZE / 2}px`,
-            top: `-20px`,
+            top: `-${CIRCLE_SIZE / 2}px`,
           }}
           className="absolute left-0 rounded-full bg-gradient-to-br from-[#5CC0F7] to-[#38bdf8] text-white flex items-center justify-center shadow-[0_8px_20px_rgba(92,192,247,0.5)] border-2 border-white/85 pointer-events-none z-20"
         >
