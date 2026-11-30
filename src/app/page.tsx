@@ -271,7 +271,7 @@ export default function LandingPage() {
       {/* =========================================================================
           1. HERO SECTION (Text Left, Phone Frame Right with Organic Pastel Blobs)
          ========================================================================= */}
-      <section className="relative min-h-[calc(100vh-80px)] flex flex-col justify-center pt-28 pb-16 sm:pt-32 sm:pb-20 px-4 sm:px-6 max-w-6xl mx-auto z-10">
+      <section className="relative min-h-svh flex flex-col justify-center pt-20 pb-8 sm:pt-24 sm:pb-10 px-4 sm:px-6 max-w-6xl mx-auto z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center relative z-10">
           {/* Left Column: Text & CTA */}
           <div className="lg:col-span-6 text-left">
@@ -334,7 +334,7 @@ export default function LandingPage() {
           {/* Right Column: Phone Mockup with the User's Frame and Organic Pastel Blobs */}
           <div className="lg:col-span-6 flex justify-center relative">
             {/* Soft Organic Pastel Blobs behind the phone */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-96 sm:w-96 sm:h-[480px] bg-gradient-to-br from-[#D6EFFF] via-[#EBF7FF] to-[#D6EFFF]/50 rounded-[56px] -rotate-3 blur-sm" style={{ zIndex: -1 }} />
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-80 sm:w-88 sm:h-[420px] max-h-[70svh] bg-gradient-to-br from-[#D6EFFF] via-[#EBF7FF] to-[#D6EFFF]/50 rounded-[56px] -rotate-3 blur-sm" style={{ zIndex: -1 }} />
             <div className="absolute top-1/3 -right-6 w-36 h-36 bg-[#5CC0F7]/20 rounded-full blur-2xl" style={{ zIndex: -1 }} />
 
             {/* Motion Animated Card Wrapper */}
