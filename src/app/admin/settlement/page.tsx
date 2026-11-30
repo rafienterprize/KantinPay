@@ -26,6 +26,8 @@ export default function SettlementPage() {
   const [processLoading, setProcessLoading] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [showFilterModal, setShowFilterModal] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "processing" | "settled">("all");
+  const [sortBy, setSortBy] = useState<"default" | "amount-desc" | "tx-desc">("default");
   const [showSettleAllModal, setShowSettleAllModal] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
   const [exportDone, setExportDone] = useState(false);
@@ -65,13 +67,21 @@ export default function SettlementPage() {
             s.referenceNumber.toLowerCase().includes(q)
         );
       }
+      if (statusFilter !== "all") {
+        list = list.filter((s) => s.status === statusFilter);
+      }
+      if (sortBy === "amount-desc") {
+        list = [...list].sort((a, b) => b.totalAmount - a.totalAmount);
+      } else if (sortBy === "tx-desc") {
+        list = [...list].sort((a, b) => b.transactionCount - a.transactionCount);
+      }
       setSettlements(list);
     } catch {
       console.error("Failed to load settlements");
     } finally {
       setLoading(false);
     }
-  }, [searchTerm]);
+  }, [searchTerm, statusFilter, sortBy]);
 
   useEffect(() => {
     fetchSettlements();
@@ -435,60 +445,126 @@ export default function SettlementPage() {
       </Modal>
 
       {/* Filter Modal */}
-      {showFilterModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-2xl w-[90%] max-w-md p-6 space-y-4 animate-in fade-in zoom-in-95 duration-200">
-            <h3 className="text-lg font-heading font-bold text-slate-900">
-              Filter Settlement
-            </h3>
-            
-            <p className="text-sm text-slate-600">
-              Fitur filter akan segera tersedia untuk menyaring data berdasarkan status, tenant, dan periode tertentu.
-            </p>
+      <Modal
+        isOpen={showFilterModal}
+        onClose={() => setShowFilterModal(false)}
+        title="Filter Rekap Pencairan"
+        description="Saring daftar pencairan kantin berdasarkan status dan urutan nominal"
+      >
+        <div className="space-y-5 py-2">
+          {/* Status Filter */}
+          <div className="space-y-2">
+            <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
+              Status Pencairan
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { value: "all" as const, label: "Semua Status" },
+                { value: "pending" as const, label: "Menunggu" },
+                { value: "processing" as const, label: "Diproses" },
+                { value: "settled" as const, label: "Selesai Cair" },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setStatusFilter(opt.value)}
+                  className={`px-3 py-2.5 rounded-2xl text-xs font-heading font-semibold border transition cursor-pointer ${
+                    statusFilter === opt.value
+                      ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
+                      : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
-            <button
-              onClick={() => setShowFilterModal(false)}
-              className="w-full px-4 py-2.5 rounded-xl font-heading font-semibold text-sm text-white bg-[#5CC0F7] hover:bg-[#38bdf8] transition"
+          {/* Sort By */}
+          <div className="space-y-2">
+            <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
+              Urutkan Berdasarkan
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {[
+                { value: "default" as const, label: "Bawaan" },
+                { value: "amount-desc" as const, label: "Nominal Tertinggi" },
+                { value: "tx-desc" as const, label: "Transaksi Terbanyak" },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setSortBy(opt.value)}
+                  className={`px-3 py-2.5 rounded-2xl text-xs font-heading font-semibold border transition cursor-pointer ${
+                    sortBy === opt.value
+                      ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
+                      : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex gap-2.5 pt-2 border-t border-slate-100">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setStatusFilter("all");
+                setSortBy("default");
+              }}
+              className="flex-1 rounded-2xl h-10 text-xs"
             >
-              Tutup
-            </button>
+              Reset Filter
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setShowFilterModal(false)}
+              className="flex-1 rounded-2xl h-10 text-xs"
+            >
+              Terapkan
+            </Button>
           </div>
         </div>
-      )}
+      </Modal>
 
       {/* Settle All Confirmation Modal */}
-      {showSettleAllModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-2xl w-[90%] max-w-md p-6 space-y-4 animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-center w-12 h-12 mx-auto rounded-full bg-blue-100">
-              <CheckCircle2 className="w-6 h-6 text-blue-600" />
-            </div>
-
-            <h3 className="text-center text-lg font-heading font-bold text-slate-900">
-              Konfirmasi Pencairan Serentak
-            </h3>
-
-            <p className="text-center text-sm text-slate-600 leading-relaxed">
-              Apakah Anda yakin ingin memproses pencairan serentak untuk seluruh tenant berstatus pending?
-            </p>
-
-            <div className="flex gap-3 pt-2">
-              <button
-                onClick={() => setShowSettleAllModal(false)}
-                className="flex-1 px-4 py-2.5 rounded-xl font-heading font-semibold text-sm text-slate-700 bg-slate-100 hover:bg-slate-200 transition"
-              >
-                Batal
-              </button>
-              <button
-                onClick={handleSettleAll}
-                className="flex-1 px-4 py-2.5 rounded-xl font-heading font-semibold text-sm text-white bg-[#5CC0F7] hover:bg-[#38bdf8] transition"
-              >
-                Ya, Proses Semua
-              </button>
-            </div>
+      <Modal
+        isOpen={showSettleAllModal}
+        onClose={() => setShowSettleAllModal(false)}
+        title="Konfirmasi Pencairan Serentak"
+        description="Proses seluruh pencairan kantin yang masih menunggu"
+      >
+        <div className="space-y-4 py-2 text-center">
+          <div className="flex items-center justify-center w-12 h-12 mx-auto rounded-2xl bg-[#D6EFFF] text-[#0284c7]">
+            <CheckCircle2 className="w-6 h-6" />
+          </div>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            Apakah Anda yakin ingin memproses pencairan serentak untuk seluruh kantin yang belum cair?
+          </p>
+          <div className="flex gap-2.5 pt-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowSettleAllModal(false)}
+              className="flex-1 rounded-2xl h-10 text-xs"
+            >
+              Batal
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleSettleAll}
+              className="flex-1 rounded-2xl h-10 text-xs"
+            >
+              Ya, Proses Semua
+            </Button>
           </div>
         </div>
-      )}
+      </Modal>
     </AdminLayout>
   );
 }

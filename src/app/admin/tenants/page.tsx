@@ -33,6 +33,7 @@ export default function TenantsPage() {
   const [connectionFilter, setConnectionFilter] = useState("all");
   const [sortBy, setSortBy] = useState("name");
   const [viewMode, setViewMode] = useState<"box" | "list">("box");
+  const [showFilterModal, setShowFilterModal] = useState(false);
 
   // Add Tenant Modal
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -126,7 +127,7 @@ export default function TenantsPage() {
       pageTitle="Data Kantin"
       searchTerm={searchTerm}
       onSearchChange={setSearchTerm}
-      onFilterClick={() => setCategoryFilter((prev) => (prev === "all" ? "Makanan" : "all"))}
+      onFilterClick={() => setShowFilterModal(true)}
       actionButton={{
         label: "Tambah Kantin",
         onClick: () => setAddModalOpen(true),
@@ -480,6 +481,119 @@ export default function TenantsPage() {
         onClose={() => setDetailModalOpen(false)}
         tenant={detailTenant}
       />
+
+      {/* FILTER MODAL */}
+      <Modal
+        isOpen={showFilterModal}
+        onClose={() => setShowFilterModal(false)}
+        title="Filter Data Kantin"
+        description="Saring mitra kantin berdasarkan kategori menu, status operasional, dan koneksi"
+      >
+        <div className="space-y-5 py-2">
+          <div className="space-y-2">
+            <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
+              Kategori Menu
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {[
+                { value: "all", label: "Semua" },
+                { value: "Makanan", label: "Makanan" },
+                { value: "Minuman", label: "Minuman" },
+                { value: "Snack", label: "Snack" },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setCategoryFilter(opt.value)}
+                  className={`px-3 py-2.5 rounded-2xl text-xs font-heading font-semibold border transition cursor-pointer ${
+                    categoryFilter === opt.value
+                      ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
+                      : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
+              Status Buka
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { value: "all", label: "Semua Status" },
+                { value: "active", label: "Buka / Aktif" },
+                { value: "closed", label: "Tutup" },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setStatusFilter(opt.value)}
+                  className={`px-3 py-2.5 rounded-2xl text-xs font-heading font-semibold border transition cursor-pointer ${
+                    statusFilter === opt.value
+                      ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
+                      : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
+              Status Koneksi
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { value: "all", label: "Semua Koneksi" },
+                { value: "online", label: "Online" },
+                { value: "offline", label: "Offline" },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setConnectionFilter(opt.value)}
+                  className={`px-3 py-2.5 rounded-2xl text-xs font-heading font-semibold border transition cursor-pointer ${
+                    connectionFilter === opt.value
+                      ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
+                      : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex gap-2.5 pt-2 border-t border-slate-100">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setCategoryFilter("all");
+                setStatusFilter("all");
+                setConnectionFilter("all");
+                setSortBy("name");
+              }}
+              className="flex-1 rounded-2xl h-10 text-xs"
+            >
+              Reset Filter
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setShowFilterModal(false)}
+              className="flex-1 rounded-2xl h-10 text-xs"
+            >
+              Terapkan
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </AdminLayout>
   );
 }

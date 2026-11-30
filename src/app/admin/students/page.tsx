@@ -36,6 +36,7 @@ export default function StudentsPage() {
   const [classFilter, setClassFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [balanceFilter, setBalanceFilter] = useState("all");
+  const [showFilterModal, setShowFilterModal] = useState(false);
 
   // Pagination state matching wireframe footer
   const [page, setPage] = useState(1);
@@ -191,7 +192,7 @@ export default function StudentsPage() {
       pageTitle="Data Siswa"
       searchTerm={searchTerm}
       onSearchChange={setSearchTerm}
-      onFilterClick={() => setClassFilter((prev) => (prev === "all" ? "XII" : "all"))}
+      onFilterClick={() => setShowFilterModal(true)}
       actionButton={{
         label: "Tambah Siswa",
         onClick: () => setAddModalOpen(true),
@@ -648,6 +649,128 @@ export default function StudentsPage() {
         onClose={() => setDetailModalOpen(false)}
         student={detailStudent}
       />
+
+      {/* FILTER MODAL */}
+      <Modal
+        isOpen={showFilterModal}
+        onClose={() => setShowFilterModal(false)}
+        title="Filter Data Siswa"
+        description="Saring daftar siswa berdasarkan tingkat kelas, status akun, dan rentang saldo"
+      >
+        <div className="space-y-5 py-2">
+          <div className="space-y-2">
+            <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
+              Tingkat Kelas
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {[
+                { value: "all", label: "Semua" },
+                { value: "X", label: "Kelas X" },
+                { value: "XI", label: "Kelas XI" },
+                { value: "XII", label: "Kelas XII" },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => {
+                    setClassFilter(opt.value);
+                    setPage(1);
+                  }}
+                  className={`px-3 py-2.5 rounded-2xl text-xs font-heading font-semibold border transition cursor-pointer ${
+                    classFilter === opt.value
+                      ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
+                      : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
+              Status Akun
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { value: "all", label: "Semua Status" },
+                { value: "active", label: "Aktif" },
+                { value: "inactive", label: "Nonaktif" },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter(opt.value);
+                    setPage(1);
+                  }}
+                  className={`px-3 py-2.5 rounded-2xl text-xs font-heading font-semibold border transition cursor-pointer ${
+                    statusFilter === opt.value
+                      ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
+                      : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
+              Rentang Saldo
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { value: "all", label: "Semua Saldo" },
+                { value: "low", label: "< Rp 50.000" },
+                { value: "high", label: "≥ Rp 100.000" },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => {
+                    setBalanceFilter(opt.value);
+                    setPage(1);
+                  }}
+                  className={`px-3 py-2.5 rounded-2xl text-xs font-heading font-semibold border transition cursor-pointer ${
+                    balanceFilter === opt.value
+                      ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
+                      : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex gap-2.5 pt-2 border-t border-slate-100">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setClassFilter("all");
+                setStatusFilter("all");
+                setBalanceFilter("all");
+                setPage(1);
+              }}
+              className="flex-1 rounded-2xl h-10 text-xs"
+            >
+              Reset Filter
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setShowFilterModal(false)}
+              className="flex-1 rounded-2xl h-10 text-xs"
+            >
+              Terapkan
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </AdminLayout>
   );
 }
