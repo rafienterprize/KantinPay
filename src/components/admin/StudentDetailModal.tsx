@@ -72,7 +72,8 @@ export function StudentDetailModal({
       editedStudent.studentId !== originalStudent.studentId ||
       editedStudent.email !== originalStudent.email ||
       editedStudent.whatsappNumber !== originalStudent.whatsappNumber ||
-      editedStudent.className !== originalStudent.className
+      editedStudent.className !== originalStudent.className ||
+      Boolean(editedStudent.isClassLeader) !== Boolean(originalStudent.isClassLeader)
     );
   };
 
@@ -123,6 +124,7 @@ export function StudentDetailModal({
         email: editedStudent.email,
         whatsappNumber: editedStudent.whatsappNumber,
         className: editedStudent.className,
+        isClassLeader: Boolean(editedStudent.isClassLeader),
       };
 
       // Tambahkan password jika diisi
@@ -249,11 +251,35 @@ export function StudentDetailModal({
             />
           </div>
 
-          <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-center">
-            <span className="text-sm text-slate-500 block mb-2">Kelas</span>
-            <span className="font-heading font-bold text-base text-slate-900">
-              {editedStudent.className || "XII SIJA 1"}
+          <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-center gap-1.5">
+            <span className="text-xs text-slate-500 font-semibold uppercase tracking-wider">
+              Jabatan di Kelas
             </span>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => setEditedStudent({ ...editedStudent, isClassLeader: false })}
+                className={`py-1.5 px-2 rounded-xl text-xs font-heading font-semibold border transition cursor-pointer ${
+                  !editedStudent.isClassLeader
+                    ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
+                    : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                }`}
+              >
+                Siswa Biasa
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditedStudent({ ...editedStudent, isClassLeader: true })}
+                className={`py-1.5 px-2 rounded-xl text-xs font-heading font-semibold border transition cursor-pointer flex items-center justify-center gap-1 ${
+                  editedStudent.isClassLeader
+                    ? "bg-amber-50 text-amber-800 border-amber-300"
+                    : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                }`}
+              >
+                <Crown className="w-3.5 h-3.5 text-amber-500" />
+                Ketua
+              </button>
+            </div>
           </div>
         </div>
 

@@ -15,7 +15,7 @@ export async function PATCH(
 
     const { id } = await params;
     const body = await req.json();
-    const { fullName, studentId, email, whatsappNumber, className, password } = body;
+    const { fullName, studentId, email, whatsappNumber, className, isClassLeader, password } = body;
 
     // Validate required fields
     if (!fullName || !studentId || !email || !whatsappNumber) {
@@ -64,6 +64,10 @@ export async function PATCH(
       whatsappNumber,
       className,
     };
+
+    if (typeof isClassLeader === "boolean") {
+      updateData.isClassLeader = isClassLeader;
+    }
 
     // Hash password jika disediakan
     if (password) {

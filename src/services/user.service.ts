@@ -53,6 +53,16 @@ export const userService = {
       return { success: false, message: `NIS ${data.studentId} sudah digunakan.` };
     }
 
+    // If new student is set as Ketua Kelas, demote any previous Ketua Kelas in the same class
+    if (data.isClassLeader) {
+      store
+        .getStudents()
+        .filter((s) => s.className === data.className && s.isClassLeader)
+        .forEach((prevLeader) => {
+          store.updateStudent(prevLeader.id, { isClassLeader: false });
+        });
+    }
+
     const passwordHash = await bcrypt.hash(data.password || "password123", 10);
     const newStudent = store.addStudent({
       fullName: data.fullName,
@@ -74,6 +84,19 @@ export const userService = {
   },
 
   updateStudent(id: string, updates: Partial<User>) {
+    // If promoting to Ketua Kelas, demote any previous Ketua Kelas in the target class
+    if (updates.isClassLeader) {
+      const target = store.getUserById(id);
+      const targetClass = updates.className || target?.className;
+      if (targetClass) {
+        store
+          .getStudents()
+          .filter((s) => s.id !== id && s.className === targetClass && s.isClassLeader)
+          .forEach((prevLeader) => {
+            store.updateStudent(prevLeader.id, { isClassLeader: false });
+          });
+      }
+    }
     return store.updateStudent(id, updates);
   },
 };
