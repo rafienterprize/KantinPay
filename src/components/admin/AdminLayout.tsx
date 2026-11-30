@@ -141,8 +141,8 @@ export function AdminLayout({
           />
         </div>
 
-        {/* Dynamic Content Area with smooth transition */}
-        <main className="flex-1 p-4 sm:p-6 pb-24 md:pb-8 max-w-7xl w-full mx-auto overflow-x-hidden min-h-[calc(100vh-4rem)]">
+        {/* Dynamic Content Area — full fluid width filling the workspace */}
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-24 md:pb-8 w-full min-w-0 overflow-x-hidden min-h-[calc(100vh-4rem)]">
           <motion.div
             key={pageTitle}
             initial={{ opacity: 0, y: 12 }}
