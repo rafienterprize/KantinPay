@@ -185,7 +185,7 @@ export default function ClassDetailPage({
                 ) : (
                   <span className="text-xs font-heading px-3 py-1.5 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5 font-semibold">
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    Lunas &amp; Aktif
+                    Aktif
                   </span>
                 )}
 
