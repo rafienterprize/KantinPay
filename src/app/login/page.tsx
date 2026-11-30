@@ -38,52 +38,17 @@ export default function LoginPage() {
   const [showForgotPasswordModal, setShowForgotPasswordModal] = useState(false);
   const [showRequestAccountModal, setShowRequestAccountModal] = useState(false);
 
-  // Auto-fill saved credentials from Browser/OS Password Manager (survives cache clear)
-  // Works for all roles: Admin, Student/Ketua Kelas, and Tenant
+  // Restore remembered email silently (browser & mobile keyboard handle password autofill natively
+  // via autoComplete="username" + "current-password" without showing intrusive Chrome Sign-in popups)
   useEffect(() => {
-    let active = true;
-
-    // 1. Restore last remembered email if available in localStorage
     try {
       const remembered = localStorage.getItem("kantinpay_remembered_email");
-      if (remembered && active) {
+      if (remembered) {
         setEmail(remembered);
       }
     } catch {
       // ignore storage errors
     }
-
-    // 2. Request saved password credential from Browser/OS Password Manager (Chrome/Android/Edge)
-    const loadSavedCredential = async () => {
-      try {
-        if (
-          typeof window !== "undefined" &&
-          "credentials" in navigator &&
-          typeof navigator.credentials.get === "function"
-        ) {
-          const cred = (await navigator.credentials.get({
-            password: true,
-            mediation: "optional",
-          } as CredentialRequestOptions)) as
-            | (Credential & { id?: string; password?: string })
-            | null;
-
-          if (active && cred && cred.type === "password" && cred.id) {
-            setEmail(cred.id);
-            if (cred.password) {
-              setPassword(cred.password);
-            }
-          }
-        }
-      } catch {
-        // Silently ignore if browser does not support PasswordCredential or user dismissed
-      }
-    };
-
-    loadSavedCredential();
-    return () => {
-      active = false;
-    };
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
