@@ -167,7 +167,7 @@ export function TenantDetailModal({
       <Modal
         isOpen={isOpen}
         onClose={handleClose}
-        title="Edit Profile Tenant"
+        title="Ubah Profil Kantin"
         description="Ubah informasi tenant kantin"
         maxWidth="xl"
         showCloseButton={false}

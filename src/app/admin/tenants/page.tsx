@@ -123,17 +123,17 @@ export default function TenantsPage() {
 
   return (
     <AdminLayout
-      pageTitle="Data Tenant"
+      pageTitle="Data Kantin"
       searchTerm={searchTerm}
       onSearchChange={setSearchTerm}
       onFilterClick={() => setCategoryFilter((prev) => (prev === "all" ? "Makanan" : "all"))}
       actionButton={{
-        label: "Add Tenant",
+        label: "Tambah Kantin",
         onClick: () => setAddModalOpen(true),
       }}
     >
       <div className="space-y-5">
-        {/* Top Header Card matching wireframe: Data Tenant (left) & Status Koneksi (right) */}
+        {/* Top Header Card */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-3xl bg-white border border-[#D1D1D1]/60 shadow-xs">
           <div>
             <div className="flex items-center gap-2">
@@ -142,7 +142,7 @@ export default function TenantsPage() {
               </span>
             </div>
             <h1 className="text-2xl font-heading font-bold text-slate-900 mt-0.5">
-              Data Tenant
+              Data Kantin
             </h1>
             <p className="text-xs text-slate-500">
               Kelola {canteens.length || 8} kantin terdaftar, monitoring penjualan harian, dan koordinasi pedagang.

@@ -219,7 +219,7 @@ export default function StudentDashboardPage() {
                   </span>
                 </div>
                 <h1 className="text-2xl sm:text-3xl font-heading font-bold text-slate-900">
-                  Greetings, {user.fullName}!
+                  Selamat Datang, {user.fullName}!
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-500 mt-1">
                   {user.isClassLeader
@@ -426,7 +426,7 @@ export default function StudentDashboardPage() {
             <div className="rounded-3xl bg-white p-6 border border-[#D1D1D1]/60 shadow-xs hover:border-[#5CC0F7] transition">
               <div className="flex items-center justify-between mb-3">
                 <span className="text-xs font-heading font-bold text-[#0284c7] uppercase tracking-wider">
-                  Quick Action • Pembayaran Web
+                  Aksi Cepat • Pembayaran Web
                 </span>
                 <div className="w-8 h-8 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center">
                   <CreditCard className="w-4 h-4" />
@@ -453,7 +453,7 @@ export default function StudentDashboardPage() {
               <div className="rounded-3xl bg-white p-6 border border-[#D1D1D1]/60 shadow-xs hover:border-[#5CC0F7] transition">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-xs font-heading font-bold text-[#0284c7] uppercase tracking-wider">
-                    Quick Action • Ketua Kelas
+                    Aksi Cepat • Ketua Kelas
                   </span>
                   <div className="w-8 h-8 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center">
                     <UserPlus className="w-4 h-4" />
@@ -478,7 +478,7 @@ export default function StudentDashboardPage() {
               <div className="rounded-3xl bg-white p-6 border border-[#D1D1D1]/60 shadow-xs hover:border-[#5CC0F7] transition">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-xs font-heading font-bold text-[#0284c7] uppercase tracking-wider">
-                    Quick Action
+                    Aksi Cepat
                   </span>
                   <div className="w-8 h-8 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center">
                     <Users className="w-4 h-4" />
@@ -506,7 +506,7 @@ export default function StudentDashboardPage() {
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <span className="text-[10px] font-heading font-bold text-[#0284c7] uppercase tracking-wider block">
-                    Leaderboard {stats?.className || ""}
+                    Peringkat {stats?.className || ""}
                   </span>
                   <h4 className="font-heading font-bold text-base text-slate-900">
                     Siswa Paling Banyak Jajan
@@ -659,7 +659,7 @@ export default function StudentDashboardPage() {
                   Data disinkronkan khusus kategori kelas {stats?.className || "-"}
                 </span>
                 <span className="font-heading font-semibold text-[#0284c7]">
-                  Realtime
+                  Otomatis
                 </span>
               </div>
             </div>

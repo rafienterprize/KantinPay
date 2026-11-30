@@ -296,7 +296,7 @@ export default function LoginPage() {
               }}
               className="font-heading font-semibold text-[#0284c7] hover:underline"
             >
-              Request Admin / Permintaan Akun
+              Hubungi Admin / Minta Akun
             </a>
           </p>
         </div>

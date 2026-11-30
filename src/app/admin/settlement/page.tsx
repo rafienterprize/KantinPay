@@ -130,7 +130,7 @@ export default function SettlementPage() {
 
   return (
     <AdminLayout
-      pageTitle="Rekap Settlement"
+      pageTitle="Rekap Pencairan"
       searchTerm={searchTerm}
       onSearchChange={setSearchTerm}
       onFilterClick={() => setShowFilterModal(true)}
@@ -288,7 +288,7 @@ export default function SettlementPage() {
               className="rounded-2xl text-xs px-6 flex-1 sm:flex-none shadow-xs"
             >
               <CheckCircle2 className="w-4 h-4 mr-1.5" />
-              <span>Quick Action: Selesaikan Semua</span>
+              <span>Selesaikan Semua</span>
             </Button>
           </div>
         </div>
