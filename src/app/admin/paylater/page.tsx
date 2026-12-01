@@ -42,6 +42,10 @@ export default function AdminPayLaterPage() {
     minDueDays: 1,
     cooldownDays: 7,
   });
+  const [configForm, setConfigForm] = useState({
+    maxLimit: "200000",
+    cooldownDays: "7",
+  });
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<
@@ -61,12 +65,12 @@ export default function AdminPayLaterPage() {
   const [repayLoading, setRepayLoading] = useState(false);
   const [repayError, setRepayError] = useState("");
 
-  // Per-Student Days Modal
+  // Per-Student Days Modal (string state so Backspace clears cleanly without leaving a stuck "0")
   const [daysTarget, setDaysTarget] = useState<AdminPayLaterRow | null>(null);
   const [studentDaysForm, setStudentDaysForm] = useState({
-    baseDueDays: 3,
-    reducedDueDays: 2,
-    minDueDays: 1,
+    baseDueDays: "3",
+    reducedDueDays: "2",
+    minDueDays: "1",
     activeDueDays: 3,
   });
   const [daysLoading, setDaysLoading] = useState(false);
@@ -81,7 +85,13 @@ export default function AdminPayLaterPage() {
         setItems(data.items || []);
         setLogs(data.logs || []);
         if (data.summary) setSummary(data.summary);
-        if (data.config) setConfig(data.config);
+        if (data.config) {
+          setConfig(data.config);
+          setConfigForm({
+            maxLimit: String(data.config.maxLimit),
+            cooldownDays: String(data.config.cooldownDays),
+          });
+        }
       }
     } catch (error) {
       console.error("Failed to fetch PayLater data:", error);
@@ -96,6 +106,16 @@ export default function AdminPayLaterPage() {
 
   const handleSaveConfig = async (e: React.FormEvent) => {
     e.preventDefault();
+    const maxLimitNum = Number(configForm.maxLimit);
+    const cooldownDaysNum = Number(configForm.cooldownDays);
+    if (!maxLimitNum || maxLimitNum < 10000 || !cooldownDaysNum || cooldownDaysNum < 1) {
+      setFeedback({
+        type: "error",
+        text: "Limit maksimal minimal Rp 10.000 dan jeda cooldown minimal 1 hari.",
+      });
+      return;
+    }
+
     setSavingConfig(true);
     setFeedback(null);
     try {
@@ -105,6 +125,8 @@ export default function AdminPayLaterPage() {
         body: JSON.stringify({
           action: "update_config",
           ...config,
+          maxLimit: maxLimitNum,
+          cooldownDays: cooldownDaysNum,
         }),
       });
       const data = await res.json();
@@ -124,9 +146,9 @@ export default function AdminPayLaterPage() {
   const handleOpenDaysModal = (row: AdminPayLaterRow) => {
     setDaysTarget(row);
     setStudentDaysForm({
-      baseDueDays: row.payLater.customBaseDueDays ?? config.baseDueDays,
-      reducedDueDays: row.payLater.customReducedDueDays ?? config.reducedDueDays,
-      minDueDays: row.payLater.customMinDueDays ?? config.minDueDays,
+      baseDueDays: String(row.payLater.customBaseDueDays ?? config.baseDueDays),
+      reducedDueDays: String(row.payLater.customReducedDueDays ?? config.reducedDueDays),
+      minDueDays: String(row.payLater.customMinDueDays ?? config.minDueDays),
       activeDueDays: row.payLater.currentDueDays,
     });
     setDaysError("");
@@ -135,6 +157,14 @@ export default function AdminPayLaterPage() {
   const handleSaveStudentDays = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!daysTarget) return;
+    const baseNum = Number(studentDaysForm.baseDueDays);
+    const reducedNum = Number(studentDaysForm.reducedDueDays);
+    const minNum = Number(studentDaysForm.minDueDays);
+    if (!baseNum || baseNum < 1 || !reducedNum || reducedNum < 1 || !minNum || minNum < 1) {
+      setDaysError("Semua kolom batas hari wajib diisi (minimal 1 hari).");
+      return;
+    }
+
     setDaysLoading(true);
     setDaysError("");
     try {
@@ -144,9 +174,9 @@ export default function AdminPayLaterPage() {
         body: JSON.stringify({
           action: "update_student_days",
           studentId: daysTarget.student.id,
-          baseDueDays: studentDaysForm.baseDueDays,
-          reducedDueDays: studentDaysForm.reducedDueDays,
-          minDueDays: studentDaysForm.minDueDays,
+          baseDueDays: baseNum,
+          reducedDueDays: reducedNum,
+          minDueDays: minNum,
           activeDueDays:
             daysTarget.payLater.usedAmount > 0 ? studentDaysForm.activeDueDays : undefined,
         }),
@@ -384,16 +414,28 @@ export default function AdminPayLaterPage() {
               type="number"
               min={10000}
               step={10000}
-              value={config.maxLimit}
-              onChange={(e) => setConfig({ ...config, maxLimit: Number(e.target.value) })}
+              value={configForm.maxLimit}
+              onChange={(e) =>
+                setConfigForm({
+                  ...configForm,
+                  maxLimit: e.target.value.replace(/^0+(?=\d)/, ""),
+                })
+              }
+              placeholder="200000"
             />
             <Input
               label="Jeda Cooldown Setelah Lunas (Hari)"
               type="number"
               min={1}
               max={30}
-              value={config.cooldownDays}
-              onChange={(e) => setConfig({ ...config, cooldownDays: Number(e.target.value) })}
+              value={configForm.cooldownDays}
+              onChange={(e) =>
+                setConfigForm({
+                  ...configForm,
+                  cooldownDays: e.target.value.replace(/^0+(?=\d)/, ""),
+                })
+              }
+              placeholder="7"
             />
           </div>
         </form>
@@ -685,11 +727,11 @@ export default function AdminPayLaterPage() {
         hasUnsavedChanges={Boolean(
           daysTarget &&
             (studentDaysForm.baseDueDays !==
-              (daysTarget.payLater.customBaseDueDays ?? config.baseDueDays) ||
+              String(daysTarget.payLater.customBaseDueDays ?? config.baseDueDays) ||
               studentDaysForm.reducedDueDays !==
-                (daysTarget.payLater.customReducedDueDays ?? config.reducedDueDays) ||
+                String(daysTarget.payLater.customReducedDueDays ?? config.reducedDueDays) ||
               studentDaysForm.minDueDays !==
-                (daysTarget.payLater.customMinDueDays ?? config.minDueDays) ||
+                String(daysTarget.payLater.customMinDueDays ?? config.minDueDays) ||
               (daysTarget.payLater.usedAmount > 0 &&
                 studentDaysForm.activeDueDays !== daysTarget.payLater.currentDueDays))
         )}
@@ -724,8 +766,12 @@ export default function AdminPayLaterPage() {
               max={30}
               value={studentDaysForm.baseDueDays}
               onChange={(e) =>
-                setStudentDaysForm({ ...studentDaysForm, baseDueDays: Number(e.target.value) })
+                setStudentDaysForm({
+                  ...studentDaysForm,
+                  baseDueDays: e.target.value.replace(/^0+(?=\d)/, ""),
+                })
               }
+              placeholder="3"
             />
 
             <Input
@@ -735,8 +781,12 @@ export default function AdminPayLaterPage() {
               max={30}
               value={studentDaysForm.reducedDueDays}
               onChange={(e) =>
-                setStudentDaysForm({ ...studentDaysForm, reducedDueDays: Number(e.target.value) })
+                setStudentDaysForm({
+                  ...studentDaysForm,
+                  reducedDueDays: e.target.value.replace(/^0+(?=\d)/, ""),
+                })
               }
+              placeholder="2"
             />
 
             <Input
@@ -746,8 +796,12 @@ export default function AdminPayLaterPage() {
               max={30}
               value={studentDaysForm.minDueDays}
               onChange={(e) =>
-                setStudentDaysForm({ ...studentDaysForm, minDueDays: Number(e.target.value) })
+                setStudentDaysForm({
+                  ...studentDaysForm,
+                  minDueDays: e.target.value.replace(/^0+(?=\d)/, ""),
+                })
               }
+              placeholder="1"
             />
 
             {daysTarget.payLater.usedAmount > 0 && (
