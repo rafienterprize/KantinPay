@@ -105,7 +105,6 @@ export function ClassLeaderTopUpModal({
       description="Ajukan top-up untuk siswa se-kelas"
       maxWidth="lg"
       showCloseButton={false}
-      disableBackdropClick={true}
     >
       <div className="space-y-5 py-3">
         {/* Class Leader Info */}

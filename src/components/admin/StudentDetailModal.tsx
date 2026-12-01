@@ -201,7 +201,6 @@ export function StudentDetailModal({
         description="Ubah informasi akun dan data siswa"
         maxWidth="xl"
         showCloseButton={false}
-        disableBackdropClick={true}
       >
       <div className="space-y-5 py-3">
         {/* Student Identity Card */}
