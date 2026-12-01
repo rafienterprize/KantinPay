@@ -61,6 +61,17 @@ export default function AdminPayLaterPage() {
   const [repayLoading, setRepayLoading] = useState(false);
   const [repayError, setRepayError] = useState("");
 
+  // Per-Student Days Modal
+  const [daysTarget, setDaysTarget] = useState<AdminPayLaterRow | null>(null);
+  const [studentDaysForm, setStudentDaysForm] = useState({
+    baseDueDays: 3,
+    reducedDueDays: 2,
+    minDueDays: 1,
+    activeDueDays: 3,
+  });
+  const [daysLoading, setDaysLoading] = useState(false);
+  const [daysError, setDaysError] = useState("");
+
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
@@ -110,27 +121,49 @@ export default function AdminPayLaterPage() {
     }
   };
 
-  const handleAdjustDays = async (studentId: string, deltaDays: number) => {
-    setFeedback(null);
+  const handleOpenDaysModal = (row: AdminPayLaterRow) => {
+    setDaysTarget(row);
+    setStudentDaysForm({
+      baseDueDays: row.payLater.customBaseDueDays ?? config.baseDueDays,
+      reducedDueDays: row.payLater.customReducedDueDays ?? config.reducedDueDays,
+      minDueDays: row.payLater.customMinDueDays ?? config.minDueDays,
+      activeDueDays: row.payLater.currentDueDays,
+    });
+    setDaysError("");
+  };
+
+  const handleSaveStudentDays = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!daysTarget) return;
+    setDaysLoading(true);
+    setDaysError("");
     try {
       const res = await fetch("/api/admin/paylater", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          action: "adjust_days",
-          studentId,
-          deltaDays,
+          action: "update_student_days",
+          studentId: daysTarget.student.id,
+          baseDueDays: studentDaysForm.baseDueDays,
+          reducedDueDays: studentDaysForm.reducedDueDays,
+          minDueDays: studentDaysForm.minDueDays,
+          activeDueDays:
+            daysTarget.payLater.usedAmount > 0 ? studentDaysForm.activeDueDays : undefined,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setFeedback({ type: "error", text: data.error || "Gagal mengubah batas hari." });
-      } else {
-        setFeedback({ type: "success", text: data.message });
-        fetchData();
+        setDaysError(data.error || "Gagal menyimpan batas hari siswa.");
+        setDaysLoading(false);
+        return;
       }
+      setFeedback({ type: "success", text: data.message });
+      setDaysTarget(null);
+      fetchData();
     } catch {
-      setFeedback({ type: "error", text: "Terjadi kesalahan jaringan." });
+      setDaysError("Terjadi kesalahan jaringan.");
+    } finally {
+      setDaysLoading(false);
     }
   };
 
@@ -330,7 +363,7 @@ export default function AdminPayLaterPage() {
                   Pengaturan Aturan PayLater Koperasi
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Sesuaikan batas hari awal, penurunan hari saat menambah tagihan, limit maksimal, dan masa jeda cooldown.
+                  Atur limit maksimal PayLater dan masa jeda cooldown setelah pelunasan. Batas hari diatur terpisah per siswa.
                 </p>
               </div>
             </div>
@@ -345,9 +378,9 @@ export default function AdminPayLaterPage() {
             </Button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
-              label="Limit Maksimal (Rp)"
+              label="Limit Maksimal PayLater (Rp)"
               type="number"
               min={10000}
               step={10000}
@@ -355,31 +388,7 @@ export default function AdminPayLaterPage() {
               onChange={(e) => setConfig({ ...config, maxLimit: Number(e.target.value) })}
             />
             <Input
-              label="Batas Hari Awal"
-              type="number"
-              min={1}
-              max={30}
-              value={config.baseDueDays}
-              onChange={(e) => setConfig({ ...config, baseDueDays: Number(e.target.value) })}
-            />
-            <Input
-              label="Hari Saat Nambah Lagi"
-              type="number"
-              min={1}
-              max={30}
-              value={config.reducedDueDays}
-              onChange={(e) => setConfig({ ...config, reducedDueDays: Number(e.target.value) })}
-            />
-            <Input
-              label="Batas Hari Minimal"
-              type="number"
-              min={1}
-              max={30}
-              value={config.minDueDays}
-              onChange={(e) => setConfig({ ...config, minDueDays: Number(e.target.value) })}
-            />
-            <Input
-              label="Jeda Cooldown (Hari)"
+              label="Jeda Cooldown Setelah Lunas (Hari)"
               type="number"
               min={1}
               max={30}
@@ -463,40 +472,30 @@ export default function AdminPayLaterPage() {
                       </span>
                     </div>
 
-                    {/* Due Days + Quick Adjust */}
+                    {/* Due Days Info */}
                     <div className="col-span-2 hidden sm:block">
-                      {payLater.usedAmount > 0 ? (
-                        <div className="space-y-1.5">
-                          <span className="font-heading font-bold text-xs text-slate-800 block">
-                            {payLater.currentDueDays} Hari
-                          </span>
-                          <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => handleAdjustDays(student.id, -1)}
-                              title="Kurangi 1 hari"
-                              className="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center cursor-pointer"
-                            >
-                              <Minus className="w-3 h-3" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleAdjustDays(student.id, 1)}
-                              title="Tambah 1 hari"
-                              className="w-6 h-6 rounded-lg bg-[#D6EFFF] hover:bg-[#5CC0F7]/30 text-[#0284c7] flex items-center justify-center cursor-pointer"
-                            >
-                              <Plus className="w-3 h-3" />
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-slate-400">-</span>
-                      )}
+                      <span className="font-heading font-bold text-xs text-slate-800 block">
+                        {payLater.usedAmount > 0
+                          ? `${payLater.currentDueDays} Hari`
+                          : `${payLater.customBaseDueDays ?? config.baseDueDays} Hari`}
+                      </span>
+                      <span className="text-[10px] text-slate-500">
+                        Nambah → {payLater.customReducedDueDays ?? config.reducedDueDays} hari
+                      </span>
                     </div>
 
                     {/* Actions */}
-                    <div className="col-span-5 sm:col-span-3 flex items-center justify-end gap-2">
-                      {payLater.usedAmount > 0 ? (
+                    <div className="col-span-5 sm:col-span-3 flex items-center justify-end gap-1.5 flex-wrap">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleOpenDaysModal(row)}
+                        className="rounded-2xl px-3 h-8 text-xs"
+                      >
+                        Atur Hari
+                      </Button>
+                      {payLater.usedAmount > 0 && (
                         <Button
                           type="button"
                           variant="primary"
@@ -508,12 +507,8 @@ export default function AdminPayLaterPage() {
                           }}
                           className="rounded-2xl px-3.5 h-8 text-xs"
                         >
-                          Bayar / Kurangi
+                          Bayar
                         </Button>
-                      ) : (
-                        <span className="text-xs font-heading font-semibold text-emerald-600">
-                          Tidak Ada Tagihan
-                        </span>
                       )}
                     </div>
                   </div>
@@ -669,6 +664,130 @@ export default function AdminPayLaterPage() {
               </Button>
             </div>
           </div>
+        )}
+      </Modal>
+
+      {/* Per-Student Due Days Pop-up Modal */}
+      <Modal
+        isOpen={Boolean(daysTarget)}
+        onClose={() => setDaysTarget(null)}
+        title={`Atur Batas Hari — ${daysTarget?.student.fullName || ""}`}
+        description="Sesuaikan batas hari pembayaran PayLater khusus untuk siswa ini"
+      >
+        {daysTarget && (
+          <form onSubmit={handleSaveStudentDays} className="space-y-4 py-2">
+            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between text-xs">
+              <div>
+                <span className="text-slate-500 block">Siswa</span>
+                <span className="font-heading font-bold text-slate-900">
+                  {daysTarget.student.fullName} ({daysTarget.student.className})
+                </span>
+              </div>
+              <div className="text-right">
+                <span className="text-slate-500 block">Tagihan Aktif</span>
+                <span className="font-heading font-bold text-slate-900">
+                  {formatRupiah(daysTarget.payLater.usedAmount)}
+                </span>
+              </div>
+            </div>
+
+            {daysError && (
+              <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+                {daysError}
+              </div>
+            )}
+
+            <Input
+              label="Batas Hari Awal (Hari)"
+              type="number"
+              min={1}
+              max={30}
+              value={studentDaysForm.baseDueDays}
+              onChange={(e) =>
+                setStudentDaysForm({ ...studentDaysForm, baseDueDays: Number(e.target.value) })
+              }
+            />
+
+            <Input
+              label="Penurunan Hari Saat Nambah Tagihan (Hari)"
+              type="number"
+              min={1}
+              max={30}
+              value={studentDaysForm.reducedDueDays}
+              onChange={(e) =>
+                setStudentDaysForm({ ...studentDaysForm, reducedDueDays: Number(e.target.value) })
+              }
+            />
+
+            <Input
+              label="Batas Hari Minimal (Hari)"
+              type="number"
+              min={1}
+              max={30}
+              value={studentDaysForm.minDueDays}
+              onChange={(e) =>
+                setStudentDaysForm({ ...studentDaysForm, minDueDays: Number(e.target.value) })
+              }
+            />
+
+            {daysTarget.payLater.usedAmount > 0 && (
+              <div className="p-3.5 rounded-2xl bg-[#D6EFFF]/40 border border-[#5CC0F7]/30 space-y-2">
+                <span className="text-xs font-heading font-bold text-slate-800 block">
+                  Batas Hari Tagihan Sedang Berjalan
+                </span>
+                <div className="flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setStudentDaysForm((prev) => ({
+                        ...prev,
+                        activeDueDays: Math.max(1, prev.activeDueDays - 1),
+                      }))
+                    }
+                    className="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 flex items-center justify-center cursor-pointer"
+                  >
+                    <Minus className="w-4 h-4 text-slate-700" />
+                  </button>
+                  <span className="font-heading font-bold text-base text-[#0284c7]">
+                    {studentDaysForm.activeDueDays} Hari
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setStudentDaysForm((prev) => ({
+                        ...prev,
+                        activeDueDays: Math.min(30, prev.activeDueDays + 1),
+                      }))
+                    }
+                    className="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 flex items-center justify-center cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4 text-slate-700" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="flex gap-2.5 pt-2 border-t border-slate-100">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setDaysTarget(null)}
+                className="flex-1 rounded-2xl h-10 text-xs"
+              >
+                Batal
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                size="sm"
+                loading={daysLoading}
+                className="flex-1 rounded-2xl h-10 text-xs"
+              >
+                Simpan Batas Hari
+              </Button>
+            </div>
+          </form>
         )}
       </Modal>
 

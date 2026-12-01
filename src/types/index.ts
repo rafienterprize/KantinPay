@@ -111,6 +111,9 @@ export interface StudentPayLaterRecord {
   usedAmount: number;
   borrowCount: number;
   currentDueDays: number;
+  customBaseDueDays?: number;
+  customReducedDueDays?: number;
+  customMinDueDays?: number;
   dueAt: string | null;
   isLimitLocked: boolean;
   cooldownUntil: string | null;

@@ -87,6 +87,29 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(result);
     }
 
+    if (action === "update_student_days") {
+      const { studentId, baseDueDays, reducedDueDays, minDueDays, activeDueDays } = body;
+      if (!studentId || !baseDueDays || !reducedDueDays || !minDueDays) {
+        return NextResponse.json(
+          { error: "Data siswa dan batas hari wajib diisi." },
+          { status: 400 }
+        );
+      }
+
+      const result = store.updateStudentPayLaterDays(String(studentId), {
+        baseDueDays: Number(baseDueDays),
+        reducedDueDays: Number(reducedDueDays),
+        minDueDays: Number(minDueDays),
+        activeDueDays: activeDueDays !== undefined ? Number(activeDueDays) : undefined,
+      });
+
+      if (!result.success) {
+        return NextResponse.json({ error: result.message }, { status: 400 });
+      }
+
+      return NextResponse.json(result);
+    }
+
     return NextResponse.json({ error: "Aksi tidak dikenali." }, { status: 400 });
   } catch (error) {
     console.error("Admin PayLater POST error:", error);
