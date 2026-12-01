@@ -125,7 +125,7 @@ export function FloatingNavbar() {
               className="w-9 h-9 rounded-xl overflow-hidden shadow-xs transition-transform"
             >
               <Image
-                src="/logo.png"
+                src="/logo-kantinpay.png"
                 alt="KantinPay Logo"
                 width={36}
                 height={36}
@@ -197,7 +197,7 @@ export function FloatingNavbar() {
         >
           <div className="w-8 h-8 rounded-xl overflow-hidden shadow-2xs">
             <Image
-              src="/logo.png"
+              src="/logo-kantinpay.png"
               alt="KantinPay Logo"
               width={32}
               height={32}

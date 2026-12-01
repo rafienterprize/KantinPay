@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { getSession } from "@/lib/auth/session";
 import { store } from "@/lib/db/store";
 import { formatRupiah } from "@/lib/utils";
@@ -15,8 +16,14 @@ export default async function MerchantPage() {
       {/* Header */}
       <header className="h-16 bg-white border-b border-[#D1D1D1]/60 px-4 sm:px-6 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-2xl bg-[#5CC0F7] flex items-center justify-center text-white">
-            <Store className="w-4 h-4" />
+          <div className="w-9 h-9 rounded-xl overflow-hidden shadow-2xs">
+            <Image
+              src="/logo-kantinpay.png"
+              alt="KantinPay Logo"
+              width={36}
+              height={36}
+              className="w-full h-full object-cover"
+            />
           </div>
           <span className="font-heading font-bold text-lg text-slate-900">
             Kantin<span className="text-[#5CC0F7]">Pay</span> Merchant

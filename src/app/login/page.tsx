@@ -144,7 +144,7 @@ export default function LoginPage() {
         <Link href="/" className="inline-flex items-center gap-2.5 group mb-3">
           <div className="w-11 h-11 rounded-xl overflow-hidden shadow-sm group-hover:scale-105 transition-transform">
             <Image
-              src="/logo.png"
+              src="/logo-kantinpay.png"
               alt="KantinPay Logo"
               width={44}
               height={44}
