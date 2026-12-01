@@ -32,7 +32,7 @@ export function AdminNavbar({
         <Link href="/admin" className="flex items-center gap-2.5 group">
           <div className="w-10 h-10 rounded-xl overflow-hidden shadow-2xs group-hover:scale-105 transition-transform">
             <Image
-              src="/logo.png"
+              src="/logo-kantinpay.png"
               alt="KantinPay Logo"
               width={40}
               height={40}

@@ -100,7 +100,7 @@ export function Footer({ scrollTo }: FooterProps) {
               <div className="flex items-center gap-2.5">
                 <div className="w-10 h-10 rounded-xl overflow-hidden shadow-2xs">
                   <Image
-                    src="/logo.png"
+                    src="/logo-kantinpay.png"
                     alt="KantinPay Logo"
                     width={40}
                     height={40}
