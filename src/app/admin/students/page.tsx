@@ -563,6 +563,7 @@ export default function StudentsPage() {
             label="Email Siswa"
             type="email"
             required
+            autoComplete="off"
             value={newStudent.email}
             onChange={(e) => setNewStudent({ ...newStudent, email: e.target.value })}
             placeholder="fauzi@kantinpay.sch.id"
@@ -575,6 +576,7 @@ export default function StudentsPage() {
               type={showStudentPassword ? "text" : "password"}
               required
               minLength={6}
+              autoComplete="new-password"
               value={newStudent.password}
               onChange={(e) => setNewStudent({ ...newStudent, password: e.target.value })}
               placeholder="Minimal 6 karakter"
