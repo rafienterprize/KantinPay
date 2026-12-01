@@ -1,0 +1,729 @@
+"use client";
+
+import React, { useState, useEffect, useCallback } from "react";
+import { AdminLayout } from "@/components/admin/AdminLayout";
+import {
+  CreditCard,
+  Clock,
+  AlertTriangle,
+  CheckCircle2,
+  SlidersHorizontal,
+  Minus,
+  Plus,
+  Users,
+  Wallet,
+  History,
+} from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Modal } from "@/components/ui/Modal";
+import { SkeletonCard, SkeletonTable } from "@/components/ui/Skeleton";
+import { formatRupiah } from "@/lib/utils";
+import { PayLaterConfig, StudentPayLaterStatus, PayLaterLog, User } from "@/types";
+
+interface AdminPayLaterRow {
+  student: Omit<User, "passwordHash">;
+  payLater: StudentPayLaterStatus;
+}
+
+export default function AdminPayLaterPage() {
+  const [items, setItems] = useState<AdminPayLaterRow[]>([]);
+  const [logs, setLogs] = useState<PayLaterLog[]>([]);
+  const [summary, setSummary] = useState({
+    totalActiveDebt: 0,
+    activeBorrowersCount: 0,
+    frozenCount: 0,
+    cooldownCount: 0,
+  });
+  const [config, setConfig] = useState<PayLaterConfig>({
+    maxLimit: 200000,
+    baseDueDays: 3,
+    reducedDueDays: 2,
+    minDueDays: 1,
+    cooldownDays: 7,
+  });
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "active" | "frozen" | "cooldown" | "clear"
+  >("all");
+  const [showFilterModal, setShowFilterModal] = useState(false);
+
+  // Config saving
+  const [savingConfig, setSavingConfig] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(
+    null
+  );
+
+  // Repay Modal
+  const [repayTarget, setRepayTarget] = useState<AdminPayLaterRow | null>(null);
+  const [repayAmount, setRepayAmount] = useState("");
+  const [repayLoading, setRepayLoading] = useState(false);
+  const [repayError, setRepayError] = useState("");
+
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/admin/paylater", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        setItems(data.items || []);
+        setLogs(data.logs || []);
+        if (data.summary) setSummary(data.summary);
+        if (data.config) setConfig(data.config);
+      }
+    } catch (error) {
+      console.error("Failed to fetch PayLater data:", error);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const handleSaveConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingConfig(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/admin/paylater", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "update_config",
+          ...config,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFeedback({ type: "error", text: data.error || "Gagal menyimpan aturan PayLater." });
+      } else {
+        setFeedback({ type: "success", text: data.message });
+        fetchData();
+      }
+    } catch {
+      setFeedback({ type: "error", text: "Terjadi kesalahan jaringan." });
+    } finally {
+      setSavingConfig(false);
+    }
+  };
+
+  const handleAdjustDays = async (studentId: string, deltaDays: number) => {
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/admin/paylater", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "adjust_days",
+          studentId,
+          deltaDays,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFeedback({ type: "error", text: data.error || "Gagal mengubah batas hari." });
+      } else {
+        setFeedback({ type: "success", text: data.message });
+        fetchData();
+      }
+    } catch {
+      setFeedback({ type: "error", text: "Terjadi kesalahan jaringan." });
+    }
+  };
+
+  const handleExecuteRepay = async (fullAmount?: number) => {
+    if (!repayTarget) return;
+    const numeric = fullAmount ?? Math.floor(Number(repayAmount));
+    if (!numeric || numeric <= 0) {
+      setRepayError("Masukkan nominal pembayaran yang valid.");
+      return;
+    }
+
+    setRepayLoading(true);
+    setRepayError("");
+    try {
+      const res = await fetch("/api/admin/paylater", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "repay",
+          studentId: repayTarget.student.id,
+          amount: numeric,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setRepayError(data.error || "Gagal memproses pembayaran PayLater.");
+        setRepayLoading(false);
+        return;
+      }
+
+      setFeedback({ type: "success", text: data.message });
+      setRepayTarget(null);
+      setRepayAmount("");
+      fetchData();
+    } catch {
+      setRepayError("Terjadi kesalahan jaringan.");
+    } finally {
+      setRepayLoading(false);
+    }
+  };
+
+  const filteredItems = items.filter(({ student, payLater }) => {
+    const q = searchTerm.toLowerCase();
+    const matchesSearch =
+      !q ||
+      student.fullName.toLowerCase().includes(q) ||
+      (student.studentId || "").includes(q) ||
+      (student.className || "").toLowerCase().includes(q);
+
+    if (!matchesSearch) return false;
+
+    if (statusFilter === "active") return payLater.usedAmount > 0;
+    if (statusFilter === "frozen") return payLater.isBalanceFrozen;
+    if (statusFilter === "cooldown") return payLater.isCooldownActive;
+    if (statusFilter === "clear") return payLater.usedAmount === 0 && !payLater.isCooldownActive;
+    return true;
+  });
+
+  return (
+    <AdminLayout
+      pageTitle="PayLater Siswa"
+      searchTerm={searchTerm}
+      onSearchChange={setSearchTerm}
+      onFilterClick={() => setShowFilterModal(true)}
+    >
+      <div className="space-y-6">
+        {/* Header Card */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-white border border-[#D1D1D1]/60 shadow-xs">
+          <div>
+            <span className="text-xs font-heading font-semibold text-[#0284c7] uppercase tracking-wider">
+              Manajemen Kredit &amp; Tagihan Siswa
+            </span>
+            <h1 className="text-2xl font-heading font-bold text-slate-900 mt-0.5">
+              Kelola PayLater Siswa
+            </h1>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Atur batas hari, penurunan tenggat otomatis, masa jeda 1 minggu setelah lunas, serta catat pembayaran cicilan atau pelunasan siswa.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-[#D6EFFF]/50 border border-[#5CC0F7]/30 text-xs font-heading self-start sm:self-auto">
+            <CreditCard className="w-4 h-4 text-[#0284c7]" />
+            <span className="text-slate-700 font-semibold">Limit Maks:</span>
+            <span className="text-[#0284c7] font-bold">{formatRupiah(config.maxLimit)}</span>
+          </div>
+        </div>
+
+        {/* Feedback Banner */}
+        {feedback && (
+          <div
+            className={`p-4 rounded-2xl border text-xs font-heading font-semibold flex items-center justify-between gap-3 ${
+              feedback.type === "success"
+                ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                : "bg-rose-50 border-rose-200 text-rose-700"
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              {feedback.type === "success" ? (
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+              ) : (
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+              )}
+              <span>{feedback.text}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFeedback(null)}
+              className="text-[11px] underline cursor-pointer"
+            >
+              Tutup
+            </button>
+          </div>
+        )}
+
+        {/* KPI Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {loading ? (
+            Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)
+          ) : (
+            <>
+              <div className="rounded-3xl bg-white p-5 border border-[#D1D1D1]/60 shadow-xs">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-heading font-medium text-slate-500">
+                    Total Tagihan Aktif
+                  </span>
+                  <div className="w-8 h-8 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center">
+                    <Wallet className="w-4 h-4" />
+                  </div>
+                </div>
+                <h3 className="text-2xl font-heading font-bold text-slate-900">
+                  {formatRupiah(summary.totalActiveDebt)}
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-1">Total PayLater belum lunas</p>
+              </div>
+
+              <div className="rounded-3xl bg-white p-5 border border-[#D1D1D1]/60 shadow-xs">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-heading font-medium text-slate-500">
+                    Siswa Pakai PayLater
+                  </span>
+                  <div className="w-8 h-8 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center">
+                    <Users className="w-4 h-4" />
+                  </div>
+                </div>
+                <h3 className="text-2xl font-heading font-bold text-slate-900">
+                  {summary.activeBorrowersCount} Siswa
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-1">Memiliki tagihan berjalan</p>
+              </div>
+
+              <div className="rounded-3xl bg-white p-5 border border-[#D1D1D1]/60 shadow-xs">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-heading font-medium text-slate-500">
+                    Saldo Dibekukan
+                  </span>
+                  <div className="w-8 h-8 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center">
+                    <AlertTriangle className="w-4 h-4" />
+                  </div>
+                </div>
+                <h3 className="text-2xl font-heading font-bold text-rose-600">
+                  {summary.frozenCount} Siswa
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-1">Mentok limit atau jatuh tempo</p>
+              </div>
+
+              <div className="rounded-3xl bg-white p-5 border border-[#D1D1D1]/60 shadow-xs">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-heading font-medium text-slate-500">
+                    Masa Jeda (Cooldown)
+                  </span>
+                  <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
+                    <Clock className="w-4 h-4" />
+                  </div>
+                </div>
+                <h3 className="text-2xl font-heading font-bold text-slate-900">
+                  {summary.cooldownCount} Siswa
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Jeda {config.cooldownDays} hari pasca lunas
+                </p>
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Admin PayLater Rules Config Card */}
+        <form
+          onSubmit={handleSaveConfig}
+          className="rounded-3xl bg-white p-6 border border-[#D1D1D1]/60 shadow-xs space-y-4"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center">
+                <SlidersHorizontal className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="font-heading font-bold text-base text-slate-900">
+                  Pengaturan Aturan PayLater Koperasi
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Sesuaikan batas hari awal, penurunan hari saat menambah tagihan, limit maksimal, dan masa jeda cooldown.
+                </p>
+              </div>
+            </div>
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              loading={savingConfig}
+              className="rounded-2xl px-5 self-start sm:self-auto"
+            >
+              Simpan Pengaturan
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+            <Input
+              label="Limit Maksimal (Rp)"
+              type="number"
+              min={10000}
+              step={10000}
+              value={config.maxLimit}
+              onChange={(e) => setConfig({ ...config, maxLimit: Number(e.target.value) })}
+            />
+            <Input
+              label="Batas Hari Awal"
+              type="number"
+              min={1}
+              max={30}
+              value={config.baseDueDays}
+              onChange={(e) => setConfig({ ...config, baseDueDays: Number(e.target.value) })}
+            />
+            <Input
+              label="Hari Saat Nambah Lagi"
+              type="number"
+              min={1}
+              max={30}
+              value={config.reducedDueDays}
+              onChange={(e) => setConfig({ ...config, reducedDueDays: Number(e.target.value) })}
+            />
+            <Input
+              label="Batas Hari Minimal"
+              type="number"
+              min={1}
+              max={30}
+              value={config.minDueDays}
+              onChange={(e) => setConfig({ ...config, minDueDays: Number(e.target.value) })}
+            />
+            <Input
+              label="Jeda Cooldown (Hari)"
+              type="number"
+              min={1}
+              max={30}
+              value={config.cooldownDays}
+              onChange={(e) => setConfig({ ...config, cooldownDays: Number(e.target.value) })}
+            />
+          </div>
+        </form>
+
+        {/* Student PayLater Table */}
+        <div className="rounded-3xl bg-white border border-[#D1D1D1]/60 shadow-xs overflow-hidden">
+          <div className="bg-[#D6EFFF]/50 border-b border-slate-200/80 px-6 py-3.5 grid grid-cols-12 text-xs font-heading font-bold text-slate-700 uppercase tracking-wider">
+            <div className="col-span-4">Siswa &amp; Kelas</div>
+            <div className="col-span-3">Tagihan / Limit</div>
+            <div className="col-span-2 hidden sm:block">Batas Hari</div>
+            <div className="col-span-5 sm:col-span-3 text-right">Aksi Pembayaran</div>
+          </div>
+
+          {loading ? (
+            <div className="p-6">
+              <SkeletonTable rows={6} />
+            </div>
+          ) : filteredItems.length === 0 ? (
+            <div className="p-10 text-center text-xs text-slate-400">
+              Tidak ada data siswa yang cocok dengan filter saat ini.
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {filteredItems.map((row) => {
+                const { student, payLater } = row;
+                return (
+                  <div
+                    key={student.id}
+                    className={`px-6 py-4 grid grid-cols-12 items-center gap-2 transition ${
+                      payLater.isBalanceFrozen ? "bg-rose-50/40" : "hover:bg-slate-50/70"
+                    }`}
+                  >
+                    {/* Student Identity */}
+                    <div className="col-span-4 min-w-0">
+                      <p className="font-heading font-bold text-sm text-slate-900 truncate">
+                        {student.fullName}
+                      </p>
+                      <p className="text-[11px] text-slate-500 truncate">
+                        {student.className || "-"} • NIS: {student.studentId || "-"}
+                      </p>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Saldo Asli: <strong className="text-slate-700">{formatRupiah(student.balance)}</strong>
+                      </p>
+                    </div>
+
+                    {/* Debt & Status */}
+                    <div className="col-span-3">
+                      <p
+                        className={`font-heading font-bold text-sm ${
+                          payLater.usedAmount > 0 ? "text-rose-600" : "text-slate-900"
+                        }`}
+                      >
+                        {formatRupiah(payLater.usedAmount)}
+                      </p>
+                      <p className="text-[10px] text-slate-500">
+                        Maks. {formatRupiah(payLater.maxLimit)}
+                      </p>
+                      <span
+                        className={`inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full font-heading font-bold ${
+                          payLater.isBalanceFrozen
+                            ? "bg-rose-100 text-rose-700"
+                            : payLater.isCooldownActive
+                            ? "bg-slate-100 text-slate-600"
+                            : payLater.usedAmount > 0
+                            ? "bg-[#D6EFFF] text-[#0284c7]"
+                            : "bg-emerald-50 text-emerald-700"
+                        }`}
+                      >
+                        {payLater.isBalanceFrozen
+                          ? "Limit Mentok • Saldo Beku"
+                          : payLater.isCooldownActive
+                          ? `Cooldown ${payLater.cooldownRemainingDays} Hari`
+                          : payLater.usedAmount > 0
+                          ? "Tagihan Aktif"
+                          : "Lunas / Aktif"}
+                      </span>
+                    </div>
+
+                    {/* Due Days + Quick Adjust */}
+                    <div className="col-span-2 hidden sm:block">
+                      {payLater.usedAmount > 0 ? (
+                        <div className="space-y-1.5">
+                          <span className="font-heading font-bold text-xs text-slate-800 block">
+                            {payLater.currentDueDays} Hari
+                          </span>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleAdjustDays(student.id, -1)}
+                              title="Kurangi 1 hari"
+                              className="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center cursor-pointer"
+                            >
+                              <Minus className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleAdjustDays(student.id, 1)}
+                              title="Tambah 1 hari"
+                              className="w-6 h-6 rounded-lg bg-[#D6EFFF] hover:bg-[#5CC0F7]/30 text-[#0284c7] flex items-center justify-center cursor-pointer"
+                            >
+                              <Plus className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-400">-</span>
+                      )}
+                    </div>
+
+                    {/* Actions */}
+                    <div className="col-span-5 sm:col-span-3 flex items-center justify-end gap-2">
+                      {payLater.usedAmount > 0 ? (
+                        <Button
+                          type="button"
+                          variant="primary"
+                          size="sm"
+                          onClick={() => {
+                            setRepayTarget(row);
+                            setRepayAmount(String(payLater.usedAmount));
+                            setRepayError("");
+                          }}
+                          className="rounded-2xl px-3.5 h-8 text-xs"
+                        >
+                          Bayar / Kurangi
+                        </Button>
+                      ) : (
+                        <span className="text-xs font-heading font-semibold text-emerald-600">
+                          Tidak Ada Tagihan
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Recent PayLater Logs */}
+        {logs.length > 0 && (
+          <div className="rounded-3xl bg-white p-6 border border-[#D1D1D1]/60 shadow-xs space-y-4">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center">
+                <History className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="font-heading font-bold text-base text-slate-900">
+                  Riwayat Aktivitas PayLater
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Catatan pemakaian, cicilan, pelunasan, dan perubahan batas hari siswa
+                </p>
+              </div>
+            </div>
+            <div className="space-y-2">
+              {logs.slice(0, 10).map((log) => (
+                <div
+                  key={log.id}
+                  className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                >
+                  <div>
+                    <p className="font-heading font-bold text-slate-900">
+                      {log.studentName}{" "}
+                      <span className="font-normal text-slate-500">({log.className})</span>
+                    </p>
+                    <p className="text-[11px] text-slate-600 mt-0.5">{log.note}</p>
+                  </div>
+                  <div className="text-left sm:text-right shrink-0">
+                    {log.amount > 0 && (
+                      <span
+                        className={`font-heading font-bold block ${
+                          log.action === "repay" ? "text-emerald-600" : "text-rose-600"
+                        }`}
+                      >
+                        {log.action === "repay" ? "-" : "+"}
+                        {formatRupiah(log.amount)}
+                      </span>
+                    )}
+                    <span className="text-[10px] text-slate-400">
+                      Sisa: {formatRupiah(log.remainingAfter)}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Repay / Partial Payment Modal */}
+      <Modal
+        isOpen={Boolean(repayTarget)}
+        onClose={() => setRepayTarget(null)}
+        title={`Pembayaran PayLater — ${repayTarget?.student.fullName || ""}`}
+        description="Input nominal cicilan (sebagian) atau lunasi penuh tagihan PayLater siswa"
+      >
+        {repayTarget && (
+          <div className="space-y-4 py-2">
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between text-xs">
+              <div>
+                <span className="text-slate-500 block">Sisa Tagihan Saat Ini</span>
+                <span className="font-heading font-bold text-lg text-rose-600">
+                  {formatRupiah(repayTarget.payLater.usedAmount)}
+                </span>
+              </div>
+              <div className="text-right">
+                <span className="text-slate-500 block">Kelas</span>
+                <span className="font-heading font-bold text-slate-800">
+                  {repayTarget.student.className}
+                </span>
+              </div>
+            </div>
+
+            {repayError && (
+              <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+                {repayError}
+              </div>
+            )}
+
+            <Input
+              label="Nominal Pembayaran Diterima (Rp)"
+              type="number"
+              min={1000}
+              max={repayTarget.payLater.usedAmount}
+              step={1000}
+              value={repayAmount}
+              onChange={(e) => {
+                setRepayAmount(e.target.value);
+                setRepayError("");
+              }}
+              placeholder="Contoh: 100000"
+            />
+
+            {/* Quick Partial Presets */}
+            <div className="grid grid-cols-3 gap-2">
+              {[50000, 100000, repayTarget.payLater.usedAmount].map((val, idx) => (
+                <button
+                  key={`${val}-${idx}`}
+                  type="button"
+                  onClick={() => setRepayAmount(String(Math.min(val, repayTarget.payLater.usedAmount)))}
+                  className="py-2 px-2 rounded-xl text-xs font-heading font-semibold bg-slate-50 hover:bg-[#D6EFFF] text-slate-700 hover:text-[#0284c7] border border-slate-200 transition cursor-pointer"
+                >
+                  {idx === 2 ? "Lunasi Semua" : formatRupiah(Math.min(val, repayTarget.payLater.usedAmount))}
+                </button>
+              ))}
+            </div>
+
+            {repayAmount && Number(repayAmount) > 0 && (
+              <div className="p-3 rounded-2xl bg-[#D6EFFF]/40 border border-[#5CC0F7]/30 flex items-center justify-between text-xs">
+                <span className="text-slate-600">Sisa Tagihan Setelah Dibayar</span>
+                <span className="font-heading font-bold text-slate-900">
+                  {formatRupiah(
+                    Math.max(0, repayTarget.payLater.usedAmount - Number(repayAmount))
+                  )}
+                </span>
+              </div>
+            )}
+
+            <p className="text-[11px] text-slate-500 leading-relaxed">
+              Saat tagihan mencapai <strong>Rp 0 (Lunas)</strong>, saldo asli siswa otomatis aktif kembali dan fitur PayLater masuk masa jeda <strong>{config.cooldownDays} hari</strong>.
+            </p>
+
+            <div className="flex gap-2.5 pt-2 border-t border-slate-100">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setRepayTarget(null)}
+                className="flex-1 rounded-2xl h-10 text-xs"
+              >
+                Batal
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                loading={repayLoading}
+                onClick={() => handleExecuteRepay()}
+                className="flex-1 rounded-2xl h-10 text-xs"
+              >
+                Simpan Pembayaran
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Filter Modal */}
+      <Modal
+        isOpen={showFilterModal}
+        onClose={() => setShowFilterModal(false)}
+        title="Filter PayLater Siswa"
+        description="Saring daftar siswa berdasarkan status tagihan PayLater"
+      >
+        <div className="space-y-4 py-2">
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              { value: "all" as const, label: "Semua Siswa" },
+              { value: "active" as const, label: "Tagihan Aktif" },
+              { value: "frozen" as const, label: "Saldo Dibekukan" },
+              { value: "cooldown" as const, label: "Masa Jeda Cooldown" },
+              { value: "clear" as const, label: "Lunas / Tanpa Tagihan" },
+            ].map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setStatusFilter(opt.value)}
+                className={`px-3 py-2.5 rounded-2xl text-xs font-heading font-semibold border transition cursor-pointer ${
+                  statusFilter === opt.value
+                    ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
+                    : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-2.5 pt-2 border-t border-slate-100">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setStatusFilter("all")}
+              className="flex-1 rounded-2xl h-10 text-xs"
+            >
+              Reset Filter
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={() => setShowFilterModal(false)}
+              className="flex-1 rounded-2xl h-10 text-xs"
+            >
+              Terapkan
+            </Button>
+          </div>
+        </div>
+      </Modal>
+    </AdminLayout>
+  );
+}

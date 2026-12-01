@@ -98,6 +98,49 @@ export interface ClassBilling {
   updatedAt: string;
 }
 
+export interface PayLaterConfig {
+  maxLimit: number;        // Batas maksimal PayLater per siswa (default Rp 200.000)
+  baseDueDays: number;     // Batas hari awal (default 3 hari)
+  reducedDueDays: number;  // Penurunan batas hari jika menambah tagihan lagi (default 2 hari)
+  minDueDays: number;      // Batas hari minimum (default 1 hari)
+  cooldownDays: number;    // Masa jeda setelah lunas sebelum bisa PayLater lagi (default 7 hari / 1 minggu)
+}
+
+export interface StudentPayLaterRecord {
+  studentId: string;
+  usedAmount: number;
+  borrowCount: number;
+  currentDueDays: number;
+  dueAt: string | null;
+  isLimitLocked: boolean;
+  cooldownUntil: string | null;
+  updatedAt: string;
+}
+
+export interface StudentPayLaterStatus extends StudentPayLaterRecord {
+  maxLimit: number;
+  remainingLimit: number;
+  isOverdue: boolean;
+  isBalanceFrozen: boolean;
+  isCooldownActive: boolean;
+  cooldownRemainingDays: number;
+  canUsePayLater: boolean;
+  blockReason: string | null;
+}
+
+export interface PayLaterLog {
+  id: string;
+  studentId: string;
+  studentName: string;
+  studentNis: string;
+  className: string;
+  action: "borrow" | "repay" | "adjust_days";
+  amount: number;
+  remainingAfter: number;
+  note: string;
+  createdAt: string;
+}
+
 export type SettlementStatus = "pending" | "processing" | "settled";
 
 export interface MerchantSettlement {

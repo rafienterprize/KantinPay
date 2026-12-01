@@ -25,11 +25,19 @@ import { Skeleton, SkeletonCard } from "@/components/ui/Skeleton";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { useCanteenCount } from "@/hooks/useCanteenCount";
-import { NotificationItem, ClassLeaderTopUpLog, ClassBilling } from "@/types";
+import {
+  NotificationItem,
+  ClassLeaderTopUpLog,
+  ClassBilling,
+  StudentPayLaterStatus,
+  PayLaterConfig,
+} from "@/types";
 
 interface ClassStatsData {
   className: string;
   myBalance: number;
+  payLater?: StudentPayLaterStatus;
+  payLaterConfig?: PayLaterConfig;
   totalBalance: number;
   totalStudents: number;
   totalTransactions: number;
@@ -557,6 +565,102 @@ export default function StudentDashboardPage() {
                 </p>
               )}
             </div>
+
+            {/* Status PayLater Saya Card */}
+            {stats?.payLater && (
+              <div
+                className={`rounded-3xl p-6 border shadow-xs space-y-3.5 ${
+                  stats.payLater.isBalanceFrozen
+                    ? "bg-rose-50/70 border-rose-200"
+                    : "bg-white border-[#D1D1D1]/60"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <span className="text-xs font-heading font-bold text-[#0284c7] uppercase tracking-wider">
+                      PayLater Pribadi
+                    </span>
+                    <h4 className="font-heading font-bold text-base text-slate-900 mt-0.5">
+                      Status PayLater Saya
+                    </h4>
+                  </div>
+                  <span
+                    className={`text-[10px] px-2.5 py-1 rounded-full font-heading font-bold shrink-0 ${
+                      stats.payLater.isBalanceFrozen
+                        ? "bg-rose-100 text-rose-700"
+                        : stats.payLater.isCooldownActive
+                        ? "bg-slate-100 text-slate-600"
+                        : stats.payLater.usedAmount > 0
+                        ? "bg-[#D6EFFF] text-[#0284c7]"
+                        : "bg-emerald-50 text-emerald-700"
+                    }`}
+                  >
+                    {stats.payLater.isBalanceFrozen
+                      ? "Saldo Dibekukan"
+                      : stats.payLater.isCooldownActive
+                      ? `Cooldown ${stats.payLater.cooldownRemainingDays} Hari`
+                      : stats.payLater.usedAmount > 0
+                      ? `Tagihan Aktif (${stats.payLater.currentDueDays} Hari)`
+                      : "Tersedia"}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 text-xs">
+                  <div>
+                    <span className="text-[11px] text-slate-500 block">Tagihan PayLater</span>
+                    <span className="font-heading font-bold text-base text-slate-900">
+                      {formatRupiah(stats.payLater.usedAmount)}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[11px] text-slate-500 block">Sisa Limit</span>
+                    <span className="font-heading font-bold text-base text-[#0284c7]">
+                      {formatRupiah(stats.payLater.remainingLimit)}
+                    </span>
+                  </div>
+                </div>
+
+                {stats.payLater.dueAt && stats.payLater.usedAmount > 0 && (
+                  <p className="text-xs text-slate-600">
+                    Jatuh tempo pelunasan:{" "}
+                    <strong className="text-slate-900">
+                      {new Date(stats.payLater.dueAt).toLocaleDateString("id-ID", {
+                        weekday: "long",
+                        day: "numeric",
+                        month: "long",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}{" "}
+                      WIB
+                    </strong>
+                  </p>
+                )}
+
+                {stats.payLater.isCooldownActive && (
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    PayLater sedang jeda <strong>{stats.payLater.cooldownRemainingDays} hari</strong> setelah pelunasan terakhir. <strong>Saldo asli &amp; top-up Anda tetap aktif</strong> dan dapat dipakai jajan seperti biasa.
+                  </p>
+                )}
+
+                {stats.payLater.isBalanceFrozen && (
+                  <p className="text-xs text-rose-700 leading-relaxed font-medium">
+                    Saldo utama dibekukan karena tagihan PayLater mencapai limit {formatRupiah(stats.payLater.maxLimit)} atau melewati jatuh tempo. Lunasi di Koperasi agar saldo aktif kembali.
+                  </p>
+                )}
+
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <span className="text-slate-500">
+                    Maks. {formatRupiah(stats.payLater.maxLimit)} • Jeda {stats.payLaterConfig?.cooldownDays ?? 7} hari
+                  </span>
+                  <Link
+                    href="/student/pay"
+                    className="font-heading font-semibold text-[#5CC0F7] hover:text-[#48b1eb]"
+                  >
+                    Gunakan di Bayar Kantin
+                  </Link>
+                </div>
+              </div>
+            )}
 
             {/* Quick Action for Ketua Kelas vs Siswa Biasa */}
             {user?.isClassLeader ? (

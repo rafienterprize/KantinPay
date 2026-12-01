@@ -19,12 +19,16 @@ export async function GET(req: NextRequest) {
     const canteens = store.getCanteens();
     const myTransactions = store.getTransactionsByStudent(currentUser.id).slice(0, 15);
     const billing = store.getClassBilling(currentUser.className || "");
+    const payLater = store.getStudentPayLater(currentUser.id);
+    const payLaterConfig = store.getPayLaterConfig();
 
     return NextResponse.json(
       {
         balance: currentUser.balance,
         className: currentUser.className || "",
         billing,
+        payLater,
+        payLaterConfig,
         canteens,
         myTransactions,
       },
@@ -55,10 +59,11 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { canteenId, amount, note } = body as {
+    const { canteenId, amount, note, paymentMethod } = body as {
       canteenId?: string;
       amount?: number;
       note?: string;
+      paymentMethod?: "balance" | "paylater";
     };
 
     if (!canteenId) {
@@ -95,12 +100,10 @@ export async function POST(req: NextRequest) {
       ? `Pembayaran ${note.trim()} di ${canteen.name} (Web)`
       : `Pembayaran jajan di ${canteen.name} (Web)`;
 
-    const result = store.processPayment(
-      currentUser.id,
-      canteen.id,
-      numericAmount,
-      description
-    );
+    const result =
+      paymentMethod === "paylater"
+        ? store.borrowPayLater(currentUser.id, canteen.id, numericAmount, description)
+        : store.processPayment(currentUser.id, canteen.id, numericAmount, description);
 
     if (!result.success) {
       return NextResponse.json({ error: result.message }, { status: 400 });
@@ -111,6 +114,8 @@ export async function POST(req: NextRequest) {
       message: result.message,
       transaction: result.transaction,
       remainingBalance: result.remainingBalance,
+      payLater: store.getStudentPayLater(currentUser.id),
+      paymentMethod: paymentMethod || "balance",
     });
   } catch (error) {
     console.error("Student pay POST error:", error);
