@@ -33,7 +33,7 @@ export default function StudentPayPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterModalOpen, setFilterModalOpen] = useState(false);
-  const [categoryFilter, setCategoryFilter] = useState<"all" | "Makanan" | "Minuman" | "Snack">("all");
+  const [sortBy, setSortBy] = useState<"name" | "sales" | "transactions">("name");
   const [statusFilter, setStatusFilter] = useState<"all" | "active">("all");
 
   // Payment form state
@@ -175,23 +175,23 @@ export default function StudentPayPage() {
     }
   };
 
-  const filteredCanteens = canteens.filter((c) => {
-    const matchesSearch =
-      c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.ownerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (c.category || "").toLowerCase().includes(searchTerm.toLowerCase());
-    if (!matchesSearch) return false;
-    if (
-      categoryFilter !== "all" &&
-      !(c.category || "").toLowerCase().includes(categoryFilter.toLowerCase())
-    ) {
-      return false;
-    }
-    if (statusFilter === "active" && c.status !== "active") {
-      return false;
-    }
-    return true;
-  });
+  const filteredCanteens = canteens
+    .filter((c) => {
+      const matchesSearch =
+        c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        c.ownerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (c.category || "").toLowerCase().includes(searchTerm.toLowerCase());
+      if (!matchesSearch) return false;
+      if (statusFilter === "active" && c.status !== "active") {
+        return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      if (sortBy === "sales") return (b.dailyTotal || 0) - (a.dailyTotal || 0);
+      if (sortBy === "transactions") return (b.dailyCount || 0) - (a.dailyCount || 0);
+      return a.name.localeCompare(b.name);
+    });
 
   // Role guard
   if (!loading && user && user.role !== "student") {
@@ -778,26 +778,25 @@ export default function StudentPayPage() {
         isOpen={filterModalOpen}
         onClose={() => setFilterModalOpen(false)}
         title="Filter Daftar Kantin"
-        description="Saring kantin tujuan berdasarkan kategori menu dan status buka"
+        description="Urutkan berdasarkan penjualan terbanyak serta saring status buka kantin"
       >
         <div className="space-y-5 py-2">
           <div className="space-y-2">
             <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
-              Kategori Menu
+              Urutkan Penjualan
             </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {[
-                { value: "all" as const, label: "Semua" },
-                { value: "Makanan" as const, label: "Makanan" },
-                { value: "Minuman" as const, label: "Minuman" },
-                { value: "Snack" as const, label: "Snack" },
+                { value: "name" as const, label: "Nama (A-Z)" },
+                { value: "sales" as const, label: "Penjualan Tertinggi" },
+                { value: "transactions" as const, label: "Transaksi Terbanyak" },
               ].map((opt) => (
                 <button
                   key={opt.value}
                   type="button"
-                  onClick={() => setCategoryFilter(opt.value)}
+                  onClick={() => setSortBy(opt.value)}
                   className={`px-3 py-2.5 rounded-2xl text-xs font-heading font-semibold border transition cursor-pointer ${
-                    categoryFilter === opt.value
+                    sortBy === opt.value
                       ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
                       : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
                   }`}
@@ -838,7 +837,7 @@ export default function StudentPayPage() {
               variant="outline"
               size="sm"
               onClick={() => {
-                setCategoryFilter("all");
+                setSortBy("name");
                 setStatusFilter("all");
               }}
               className="flex-1 rounded-2xl h-10 text-xs"

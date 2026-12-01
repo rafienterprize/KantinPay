@@ -244,17 +244,6 @@ export default function ClassDetailPage({
                   </span>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDueDaysInput(String(billing?.dueDays ?? 2));
-                    setDueDaysModalOpen(true);
-                  }}
-                  className="px-4 py-1.5 rounded-2xl border border-[#5CC0F7]/50 bg-[#D6EFFF]/50 hover:bg-[#D6EFFF] text-xs font-heading font-semibold text-[#0284c7] transition cursor-pointer"
-                >
-                  Atur Tenggat ({billing?.dueDays ?? 2} Hari)
-                </button>
-
                 <Link
                   href="/admin/classes"
                   className="px-4 py-1.5 rounded-2xl border border-[#D1D1D1] bg-white hover:bg-slate-50 text-xs font-heading font-semibold text-slate-700 transition"
@@ -341,21 +330,33 @@ export default function ClassDetailPage({
                   >
                     {formatRupiah(unpaidAmount)}
                   </h3>
-                  <p
-                    className={`text-[11px] font-heading font-semibold mt-1 ${
-                      isFrozen
-                        ? "text-rose-600"
+                  <div className="mt-1 flex items-center justify-between gap-2">
+                    <p
+                      className={`text-[11px] font-heading font-semibold ${
+                        isFrozen
+                          ? "text-rose-600"
+                          : unpaidAmount > 0
+                          ? "text-amber-700"
+                          : "text-emerald-600"
+                      }`}
+                    >
+                      {isFrozen
+                        ? `Lewat Tenggat ${billing?.dueDays ?? 2} Hari`
                         : unpaidAmount > 0
-                        ? "text-amber-700"
-                        : "text-emerald-600"
-                    }`}
-                  >
-                    {isFrozen
-                      ? `Lewat Tenggat ${billing?.dueDays ?? 2} Hari`
-                      : unpaidAmount > 0
-                      ? `Menunggu Setoran (${billing?.dueDays ?? 2} Hari)`
-                      : `Lunas • Tenggat ${billing?.dueDays ?? 2} Hari`}
-                  </p>
+                        ? `Tenggat ${billing?.dueDays ?? 2} Hari`
+                        : `Tenggat ${billing?.dueDays ?? 2} Hari`}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDueDaysInput(String(billing?.dueDays ?? 2));
+                        setDueDaysModalOpen(true);
+                      }}
+                      className="px-2.5 py-1 rounded-xl bg-[#5CC0F7] hover:bg-[#48b1eb] text-white text-[11px] font-heading font-semibold transition cursor-pointer shrink-0"
+                    >
+                      Atur Tenggat
+                    </button>
+                  </div>
                 </div>
 
                 {/* KPI 4: Ketua Kelas */}
