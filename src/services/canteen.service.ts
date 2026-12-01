@@ -1,3 +1,4 @@
+import bcrypt from "bcryptjs";
 import { store } from "@/lib/db/store";
 import { Canteen } from "@/types";
 
@@ -34,14 +35,41 @@ export const canteenService = {
     name: string;
     ownerName: string;
     whatsappNumber: string;
+    email?: string;
+    password?: string;
     description?: string;
     category?: string;
-  }): { success: boolean; message: string; canteen?: Canteen } {
+  }): { success: boolean; message: string; error?: string; canteen?: Canteen } {
+    let merchantUserId: string | undefined;
+
+    if (data.email && data.password) {
+      const normalizedEmail = data.email.trim().toLowerCase();
+      if (store.getUserByEmail(normalizedEmail)) {
+        return {
+          success: false,
+          message: "Email sudah terdaftar.",
+          error: "Email akun kantin tersebut sudah terdaftar. Gunakan email lain.",
+        };
+      }
+
+      const passwordHash = bcrypt.hashSync(data.password, 10);
+      const merchantUser = store.addMerchant({
+        fullName: data.ownerName.trim(),
+        email: normalizedEmail,
+        passwordHash,
+        whatsappNumber: data.whatsappNumber.trim(),
+        balance: 0,
+        status: "active",
+      });
+      merchantUserId = merchantUser.id;
+    }
+
     const newCanteen = store.addCanteen({
-      name: data.name,
-      ownerName: data.ownerName,
-      whatsappNumber: data.whatsappNumber,
-      description: data.description,
+      name: data.name.trim(),
+      ownerName: data.ownerName.trim(),
+      whatsappNumber: data.whatsappNumber.trim(),
+      merchantUserId,
+      description: data.description?.trim(),
       category: data.category || "Makanan & Minuman",
       status: "active",
       connectionStatus: "online",
@@ -49,7 +77,7 @@ export const canteenService = {
 
     return {
       success: true,
-      message: `Kantin ${newCanteen.name} berhasil didaftarkan!`,
+      message: `Kantin ${newCanteen.name} beserta akun login berhasil didaftarkan!`,
       canteen: newCanteen,
     };
   },

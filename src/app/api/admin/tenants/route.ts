@@ -30,19 +30,38 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json();
-    const { name, ownerName, whatsappNumber, description, category } = body;
+    const { name, ownerName, whatsappNumber, email, password, description, category } = body;
 
-    if (!name || !ownerName || !whatsappNumber) {
-      return NextResponse.json({ error: "Nama kantin, pemilik, dan WhatsApp wajib diisi." }, { status: 400 });
+    if (!name || !ownerName || !whatsappNumber || !email || !password) {
+      return NextResponse.json(
+        { error: "Nama kantin, pemilik, WhatsApp, email, dan kata sandi wajib diisi." },
+        { status: 400 }
+      );
+    }
+
+    if (String(password).length < 6) {
+      return NextResponse.json(
+        { error: "Kata sandi akun kantin minimal 6 karakter." },
+        { status: 400 }
+      );
     }
 
     const result = canteenService.createCanteen({
       name,
       ownerName,
       whatsappNumber,
+      email,
+      password,
       description,
       category,
     });
+
+    if (!result.success) {
+      return NextResponse.json(
+        { error: result.error || result.message },
+        { status: 400 }
+      );
+    }
 
     return NextResponse.json(result);
   } catch (err) {

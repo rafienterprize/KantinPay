@@ -995,6 +995,18 @@ class DataStore {
     return newUser;
   }
 
+  addMerchant(merchant: Omit<User, "id" | "role" | "createdAt" | "updatedAt">): User {
+    const newUser: User = {
+      id: `usr-mer-${Date.now()}`,
+      role: "merchant",
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      ...merchant,
+    };
+    this.users.unshift(newUser);
+    return newUser;
+  }
+
   updateCanteen(id: string, updates: Partial<Canteen>): Canteen | null {
     const index = this.canteens.findIndex((c) => c.id === id);
     if (index === -1) return null;
