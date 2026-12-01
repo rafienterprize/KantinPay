@@ -557,10 +557,10 @@ export function StudentLayout({
           </div>
 
           {/* Mode Privasi Saldo & Transaksi */}
-          <div className="p-4 rounded-2xl bg-[#D6EFFF]/35 border border-[#5CC0F7]/30 space-y-2.5">
+          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-xl bg-white border border-[#5CC0F7]/30 text-[#0284c7] flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center shrink-0">
                   {privacyEnabled ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </div>
                 <div className="min-w-0">
@@ -590,7 +590,7 @@ export function StudentLayout({
               </button>
             </div>
             <p className="text-[11px] text-slate-600 leading-relaxed">
-              Berlaku <strong>timbal balik</strong> seperti WhatsApp: jika ON, teman tidak bisa melihat saldo/transaksi Anda dan Anda juga tidak bisa melihat milik teman (mencegah diutangi teman). <strong>Ketua Kelas &amp; Admin Koperasi tetap dapat melihat</strong>.
+              Berlaku <strong className="text-slate-800">timbal balik</strong>: jika ON, teman tidak dapat melihat saldo/transaksi Anda dan Anda juga tidak dapat melihat milik teman. <strong className="text-slate-800">Ketua Kelas &amp; Admin Koperasi tetap dapat melihat</strong>.
             </p>
           </div>
 
