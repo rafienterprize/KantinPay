@@ -569,9 +569,18 @@ export default function AdminPayLaterPage() {
       {/* Repay / Partial Payment Modal */}
       <Modal
         isOpen={Boolean(repayTarget)}
-        onClose={() => setRepayTarget(null)}
+        onClose={() => {
+          setRepayTarget(null);
+          setRepayAmount("");
+          setRepayError("");
+        }}
         title={`Pembayaran PayLater ${repayTarget?.student.fullName || ""}`.trim()}
         description="Input nominal cicilan (sebagian) atau lunasi penuh tagihan PayLater siswa"
+        hasUnsavedChanges={Boolean(
+          repayTarget &&
+            repayAmount.trim() !== "" &&
+            Number(repayAmount) !== repayTarget.payLater.usedAmount
+        )}
       >
         {repayTarget && (
           <div className="space-y-4 py-2">
@@ -667,9 +676,23 @@ export default function AdminPayLaterPage() {
       {/* Per-Student Due Days Pop-up Modal */}
       <Modal
         isOpen={Boolean(daysTarget)}
-        onClose={() => setDaysTarget(null)}
+        onClose={() => {
+          setDaysTarget(null);
+          setDaysError("");
+        }}
         title={`Atur Batas Hari ${daysTarget?.student.fullName || ""}`.trim()}
         description="Sesuaikan batas hari pembayaran PayLater khusus untuk siswa ini"
+        hasUnsavedChanges={Boolean(
+          daysTarget &&
+            (studentDaysForm.baseDueDays !==
+              (daysTarget.payLater.customBaseDueDays ?? config.baseDueDays) ||
+              studentDaysForm.reducedDueDays !==
+                (daysTarget.payLater.customReducedDueDays ?? config.reducedDueDays) ||
+              studentDaysForm.minDueDays !==
+                (daysTarget.payLater.customMinDueDays ?? config.minDueDays) ||
+              (daysTarget.payLater.usedAmount > 0 &&
+                studentDaysForm.activeDueDays !== daysTarget.payLater.currentDueDays))
+        )}
       >
         {daysTarget && (
           <form onSubmit={handleSaveStudentDays} className="space-y-4 py-2">
