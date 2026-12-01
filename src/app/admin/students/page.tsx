@@ -21,6 +21,7 @@ import {
   Lock,
   Eye,
   EyeOff,
+  MessageCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -68,6 +69,15 @@ export default function StudentsPage() {
   });
   const [addLoading, setAddLoading] = useState(false);
   const [addError, setAddError] = useState("");
+  const [waBotResult, setWaBotResult] = useState<{
+    delivered: boolean;
+    mode: "live" | "demo";
+    targetPhone: string;
+    recipientName: string;
+    message: string;
+    waLink: string;
+    gatewayStatus?: string;
+  } | null>(null);
 
   // Detail Modal state
   const [detailModalOpen, setDetailModalOpen] = useState(false);
@@ -186,6 +196,9 @@ export default function StudentsPage() {
         isClassLeader: false,
         initialBalance: 0,
       });
+      if (data.whatsappBot) {
+        setWaBotResult(data.whatsappBot);
+      }
       fetchStudents();
     } catch {
       setAddError("Terjadi gangguan jaringan.");
@@ -592,14 +605,20 @@ export default function StudentsPage() {
             </button>
           </div>
 
-          <Input
-            label="Nomor WhatsApp (Untuk Bot)"
-            required
-            value={newStudent.whatsappNumber}
-            onChange={(e) => setNewStudent({ ...newStudent, whatsappNumber: e.target.value })}
-            placeholder="082199887711"
-            icon={<Phone className="w-4 h-4" />}
-          />
+          <div>
+            <Input
+              label="Nomor WhatsApp (Untuk Bot WA)"
+              required
+              autoComplete="off"
+              value={newStudent.whatsappNumber}
+              onChange={(e) => setNewStudent({ ...newStudent, whatsappNumber: e.target.value })}
+              placeholder="082199887711"
+              icon={<Phone className="w-4 h-4" />}
+            />
+            <p className="text-[11px] text-slate-500 mt-1.5 leading-relaxed">
+              Bot WhatsApp KantinPay akan otomatis mengirim pesan sambutan ke nomor ini agar siswa menyimpan nomor bot.
+            </p>
+          </div>
 
           <Input
             label="Saldo Awal Setoran (Opsional)"
@@ -679,6 +698,64 @@ export default function StudentsPage() {
         onClose={() => setDetailModalOpen(false)}
         student={detailStudent}
       />
+
+      {/* WHATSAPP BOT ONBOARDING CONFIRMATION MODAL */}
+      <Modal
+        isOpen={Boolean(waBotResult)}
+        onClose={() => setWaBotResult(null)}
+        title="Pesan Bot WhatsApp Diproses"
+        description="Bot KantinPay otomatis menghubungi siswa untuk menyimpan nomor bot"
+      >
+        {waBotResult && (
+          <div className="space-y-4 py-2">
+            <div className="p-3.5 rounded-2xl bg-[#D6EFFF]/50 border border-[#5CC0F7]/40 flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#5CC0F7] text-white flex items-center justify-center shrink-0">
+                <MessageCircle className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-heading font-bold text-slate-900">
+                  {waBotResult.mode === "live" && waBotResult.delivered
+                    ? "Pesan Otomatis Terkirim ke WhatsApp"
+                    : "Pesan Bot WA Siap (Mode Demo Lokal)"}
+                </p>
+                <p className="text-[11px] text-slate-600 truncate">
+                  Tujuan: +{waBotResult.targetPhone} ({waBotResult.recipientName})
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="text-[11px] font-heading font-bold text-slate-500 uppercase tracking-wider block">
+                Isi Pesan Otomatis dari Bot
+              </span>
+              <pre className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 text-xs text-slate-700 whitespace-pre-wrap font-sans leading-relaxed max-h-56 overflow-y-auto">
+                {waBotResult.message}
+              </pre>
+            </div>
+
+            <div className="flex gap-2.5 pt-2 border-t border-slate-100">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => window.open(waBotResult.waLink, "_blank")}
+                className="flex-1 rounded-2xl h-10 text-xs"
+              >
+                Buka di WhatsApp
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => setWaBotResult(null)}
+                className="flex-1 rounded-2xl h-10 text-xs"
+              >
+                Selesai
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       {/* FILTER MODAL */}
       <Modal
