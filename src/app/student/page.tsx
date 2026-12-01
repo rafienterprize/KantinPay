@@ -551,8 +551,9 @@ export default function StudentDashboardPage() {
               </div>
 
               {privacyNotice && (
-                <p className="text-[11px] font-heading font-semibold text-[#0284c7]">
-                  {privacyNotice}
+                <p className="text-xs text-slate-600 leading-relaxed flex items-start gap-2">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#5CC0F7] shrink-0 mt-0.5" />
+                  <span>{privacyNotice}</span>
                 </p>
               )}
             </div>
