@@ -297,12 +297,12 @@ export default function StudentPayPage() {
                     : "Saldo Akun Anda Dibekukan (Limit PayLater Tercapai)"}
                 </h3>
                 <p className="text-xs text-rose-700 mt-1 leading-relaxed">
-                  Hanya akun pribadi Anda yang dibekukan sementara karena tagihan PayLater sebesar{" "}
+                  Saldo akun Anda dibekukan sementara karena tagihan PayLater sebesar{" "}
                   <strong>{formatRupiah(payLater.usedAmount)}</strong>{" "}
                   {payLater.isOverdue
                     ? "telah melewati batas waktu pelunasan"
                     : `telah mencapai limit maksimal ${formatRupiah(payLater.maxLimit)}`}
-                  . Lunasi tagihan PayLater di Koperasi Sekolah agar saldo Anda aktif kembali (tidak memengaruhi teman sekelas).
+                  . Lunasi tagihan PayLater di Koperasi Sekolah agar saldo Anda aktif kembali.
                 </p>
               </div>
             </div>
