@@ -479,9 +479,6 @@ export default function AdminPayLaterPage() {
                           ? `${payLater.currentDueDays} Hari`
                           : `${payLater.customBaseDueDays ?? config.baseDueDays} Hari`}
                       </span>
-                      <span className="text-[10px] text-slate-500">
-                        Nambah → {payLater.customReducedDueDays ?? config.reducedDueDays} hari
-                      </span>
                     </div>
 
                     {/* Actions */}
@@ -573,7 +570,7 @@ export default function AdminPayLaterPage() {
       <Modal
         isOpen={Boolean(repayTarget)}
         onClose={() => setRepayTarget(null)}
-        title={`Pembayaran PayLater — ${repayTarget?.student.fullName || ""}`}
+        title={`Pembayaran PayLater ${repayTarget?.student.fullName || ""}`.trim()}
         description="Input nominal cicilan (sebagian) atau lunasi penuh tagihan PayLater siswa"
       >
         {repayTarget && (
@@ -671,7 +668,7 @@ export default function AdminPayLaterPage() {
       <Modal
         isOpen={Boolean(daysTarget)}
         onClose={() => setDaysTarget(null)}
-        title={`Atur Batas Hari — ${daysTarget?.student.fullName || ""}`}
+        title={`Atur Batas Hari ${daysTarget?.student.fullName || ""}`.trim()}
         description="Sesuaikan batas hari pembayaran PayLater khusus untuk siswa ini"
       >
         {daysTarget && (
