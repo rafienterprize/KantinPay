@@ -413,7 +413,20 @@ export default function TenantsPage() {
       {/* ADD TENANT MODAL */}
       <Modal
         isOpen={addModalOpen}
-        onClose={() => setAddModalOpen(false)}
+        onClose={() => {
+          setAddModalOpen(false);
+          setAddError("");
+          setShowTenantPassword(false);
+          setNewTenant({
+            name: "",
+            ownerName: "",
+            whatsappNumber: "",
+            email: "",
+            password: "",
+            category: "Makanan Berat",
+            description: "",
+          });
+        }}
         title="Daftarkan Kantin Baru"
         description="Tambahkan unit kantin sekolah beserta akun login pedagang ke KantinPay"
         hasUnsavedChanges={Boolean(

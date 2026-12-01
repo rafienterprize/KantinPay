@@ -44,7 +44,7 @@ export function TenantDetailModal({
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false);
 
   React.useEffect(() => {
-    if (tenant) {
+    if (tenant && isOpen) {
       setEditedTenant({ ...tenant });
       setOriginalTenant({ ...tenant });
       setMessage(null);
@@ -54,7 +54,7 @@ export function TenantDetailModal({
       setShowConfirmPassword(false);
       setShowUnsavedWarning(false);
     }
-  }, [tenant]);
+  }, [tenant, isOpen]);
 
   if (!tenant || !editedTenant || !originalTenant) return null;
 
@@ -89,6 +89,13 @@ export function TenantDetailModal({
 
   const handleForceClose = () => {
     setShowUnsavedWarning(false);
+    if (tenant) {
+      setEditedTenant({ ...tenant });
+      setOriginalTenant({ ...tenant });
+    }
+    setNewPassword("");
+    setConfirmPassword("");
+    setMessage(null);
     onClose();
   };
 

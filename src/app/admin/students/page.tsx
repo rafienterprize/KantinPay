@@ -522,7 +522,21 @@ export default function StudentsPage() {
       {/* ADD STUDENT MODAL */}
       <Modal
         isOpen={addModalOpen}
-        onClose={() => setAddModalOpen(false)}
+        onClose={() => {
+          setAddModalOpen(false);
+          setAddError("");
+          setShowStudentPassword(false);
+          setNewStudent({
+            fullName: "",
+            studentId: "",
+            email: "",
+            password: "",
+            whatsappNumber: "",
+            className: "XII SIJA 1",
+            isClassLeader: false,
+            initialBalance: 0,
+          });
+        }}
         title="Tambah Data Siswa Baru"
         description="Daftarkan akun siswa baru ke dalam ekosistem KantinPay"
         hasUnsavedChanges={Boolean(

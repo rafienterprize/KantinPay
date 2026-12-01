@@ -48,7 +48,7 @@ export function StudentDetailModal({
   const [deleting, setDeleting] = useState(false);
 
   React.useEffect(() => {
-    if (student) {
+    if (student && isOpen) {
       setEditedStudent({ ...student });
       setOriginalStudent({ ...student });
       setMessage(null);
@@ -59,7 +59,7 @@ export function StudentDetailModal({
       setShowUnsavedWarning(false);
       setShowDeleteConfirm(false);
     }
-  }, [student]);
+  }, [student, isOpen]);
 
   if (!student || !editedStudent || !originalStudent) return null;
 
@@ -87,6 +87,13 @@ export function StudentDetailModal({
 
   const handleForceClose = () => {
     setShowUnsavedWarning(false);
+    if (student) {
+      setEditedStudent({ ...student });
+      setOriginalStudent({ ...student });
+    }
+    setNewPassword("");
+    setConfirmPassword("");
+    setMessage(null);
     onClose();
   };
 
