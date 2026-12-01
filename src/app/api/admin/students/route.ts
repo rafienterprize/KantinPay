@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { userService } from "@/services/user.service";
+import { whatsappService } from "@/services/whatsapp.service";
 import { getSession } from "@/lib/auth/session";
 
 export async function GET(request: Request) {
@@ -65,7 +66,20 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: result.message }, { status: 400 });
     }
 
-    return NextResponse.json({ success: true, message: result.message, user: result.user });
+    // Automatically trigger WhatsApp Bot onboarding chat asking student to save bot contact
+    const whatsappBot = await whatsappService.sendStudentOnboardingMessage({
+      fullName,
+      className,
+      whatsappNumber,
+      email,
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: result.message,
+      user: result.user,
+      whatsappBot,
+    });
   } catch (err) {
     console.error("Add student error:", err);
     return NextResponse.json({ error: "Gagal menambahkan data siswa." }, { status: 500 });

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { canteenService } from "@/services/canteen.service";
+import { whatsappService } from "@/services/whatsapp.service";
 import { getSession } from "@/lib/auth/session";
 
 export async function GET(request: Request) {
@@ -63,7 +64,18 @@ export async function POST(request: Request) {
       );
     }
 
-    return NextResponse.json(result);
+    // Automatically trigger WhatsApp Bot onboarding chat asking canteen owner to save bot contact
+    const whatsappBot = await whatsappService.sendCanteenOnboardingMessage({
+      canteenName: result.canteen?.name || name,
+      ownerName: result.canteen?.ownerName || ownerName,
+      whatsappNumber: result.canteen?.whatsappNumber || whatsappNumber,
+      email,
+    });
+
+    return NextResponse.json({
+      ...result,
+      whatsappBot,
+    });
   } catch (err) {
     console.error("Create tenant error:", err);
     return NextResponse.json({ error: "Gagal menambahkan kantin." }, { status: 500 });
