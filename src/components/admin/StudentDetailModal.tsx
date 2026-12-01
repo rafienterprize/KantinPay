@@ -21,6 +21,7 @@ import {
   EyeOff,
   Trash2,
   Crown,
+  MessageCircle,
 } from "lucide-react";
 
 interface StudentDetailModalProps {
