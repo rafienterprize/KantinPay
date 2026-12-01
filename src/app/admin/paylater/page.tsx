@@ -464,8 +464,11 @@ export default function AdminPayLaterPage() {
                 return (
                   <div
                     key={student.id}
-                    className={`px-6 py-4 grid grid-cols-12 items-center gap-2 transition ${
-                      payLater.isBalanceFrozen ? "bg-rose-50/40" : "hover:bg-slate-50/70"
+                    onClick={() => handleOpenDaysModal(row)}
+                    className={`px-6 py-4 grid grid-cols-12 items-center gap-2 transition cursor-pointer ${
+                      payLater.isBalanceFrozen
+                        ? "bg-rose-50/40 hover:bg-rose-50/70"
+                        : "hover:bg-slate-50/90"
                     }`}
                   >
                     {/* Student Identity */}
@@ -524,7 +527,10 @@ export default function AdminPayLaterPage() {
                     </div>
 
                     {/* Actions */}
-                    <div className="col-span-5 sm:col-span-3 flex items-center justify-end gap-1.5 flex-wrap">
+                    <div
+                      className="col-span-5 sm:col-span-3 flex items-center justify-end gap-1.5 flex-wrap"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <Button
                         type="button"
                         variant="outline"
