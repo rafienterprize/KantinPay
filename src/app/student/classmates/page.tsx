@@ -12,7 +12,7 @@ import {
   EyeOff,
 } from "lucide-react";
 import { formatRupiah } from "@/lib/utils";
-import { User } from "@/types";
+import { User, StudentPayLaterStatus } from "@/types";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { SkeletonCard, SkeletonTable } from "@/components/ui/Skeleton";
@@ -24,6 +24,7 @@ interface ClassmateRow extends Omit<User, "balance"> {
   totalSpent?: number | null;
   privacyMode?: boolean;
   isPrivateMasked?: boolean;
+  payLater?: StudentPayLaterStatus;
 }
 
 export default function ClassmatesPage() {
@@ -320,6 +321,20 @@ export default function ClassmatesPage() {
                         <p className="text-xs text-slate-500">
                           NIS: {student.studentId || "-"}
                         </p>
+                        {user?.isClassLeader && student.payLater && student.payLater.usedAmount > 0 && (
+                          <span
+                            className={`inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full font-heading font-bold ${
+                              student.payLater.isBalanceFrozen
+                                ? "bg-rose-100 text-rose-700"
+                                : "bg-[#D6EFFF] text-[#0284c7]"
+                            }`}
+                          >
+                            PayLater {formatRupiah(student.payLater.usedAmount)} •{" "}
+                            {student.payLater.isBalanceFrozen
+                              ? "Saldo Beku"
+                              : `${student.payLater.currentDueDays} Hari`}
+                          </span>
+                        )}
                       </div>
                     </div>
 

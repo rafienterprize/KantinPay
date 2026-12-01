@@ -38,6 +38,18 @@ interface ClassStatsData {
   myBalance: number;
   payLater?: StudentPayLaterStatus;
   payLaterConfig?: PayLaterConfig;
+  classPayLaters?: Array<{
+    studentId: string;
+    fullName: string;
+    nis: string;
+    usedAmount: number;
+    maxLimit: number;
+    currentDueDays: number;
+    dueAt: string | null;
+    isBalanceFrozen: boolean;
+    isCooldownActive: boolean;
+    cooldownRemainingDays: number;
+  }>;
   totalBalance: number;
   totalStudents: number;
   totalTransactions: number;
@@ -659,6 +671,66 @@ export default function StudentDashboardPage() {
                     Gunakan di Bayar Kantin
                   </Link>
                 </div>
+              </div>
+            )}
+
+            {/* Monitor PayLater Teman Sekelas (Khusus Ketua Kelas) */}
+            {user?.isClassLeader && (
+              <div className="rounded-3xl bg-white p-6 border border-[#D1D1D1]/60 shadow-xs space-y-3.5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <span className="text-xs font-heading font-bold text-[#0284c7] uppercase tracking-wider">
+                      Pantauan Ketua Kelas
+                    </span>
+                    <h4 className="font-heading font-bold text-base text-slate-900 mt-0.5">
+                      PayLater Teman Sekelas {stats?.className || ""}
+                    </h4>
+                  </div>
+                  <div className="w-8 h-8 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center shrink-0">
+                    <CreditCard className="w-4 h-4" />
+                  </div>
+                </div>
+
+                {stats?.classPayLaters && stats.classPayLaters.length > 0 ? (
+                  <div className="space-y-2">
+                    {stats.classPayLaters.map((item) => (
+                      <div
+                        key={item.studentId}
+                        className={`p-3.5 rounded-2xl border flex items-center justify-between gap-3 ${
+                          item.isBalanceFrozen
+                            ? "bg-rose-50/70 border-rose-200"
+                            : "bg-slate-50 border-slate-100"
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <p className="font-heading font-bold text-xs text-slate-900 truncate">
+                            {item.fullName}
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            {item.isBalanceFrozen
+                              ? "Saldo Beku • Limit Mentok"
+                              : item.isCooldownActive
+                              ? `Cooldown ${item.cooldownRemainingDays} hari`
+                              : `Batas ${item.currentDueDays} hari`}
+                          </p>
+                        </div>
+                        <span
+                          className={`font-heading font-bold text-xs shrink-0 ${
+                            item.usedAmount > 0 ? "text-rose-600" : "text-slate-500"
+                          }`}
+                        >
+                          {item.usedAmount > 0
+                            ? formatRupiah(item.usedAmount)
+                            : "Lunas"}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 text-center text-xs text-slate-500">
+                    Belum ada teman sekelas yang memiliki tagihan PayLater aktif.
+                  </div>
+                )}
               </div>
             )}
 
