@@ -1649,6 +1649,9 @@ class DataStore {
       usedAmount: 0,
       borrowCount: 0,
       currentDueDays: cfg.baseDueDays,
+      customBaseDueDays: cfg.baseDueDays,
+      customReducedDueDays: cfg.reducedDueDays,
+      customMinDueDays: cfg.minDueDays,
       dueAt: null,
       isLimitLocked: false,
       cooldownUntil: null,
@@ -1781,21 +1784,22 @@ class DataStore {
     }
 
     const cfg = this.payLaterConfig;
+    const baseDays = status.customBaseDueDays ?? cfg.baseDueDays;
+    const reducedDays = status.customReducedDueDays ?? cfg.reducedDueDays;
+    const minDays = status.customMinDueDays ?? cfg.minDueDays;
+
     const nextBorrowCount = status.borrowCount + 1;
     const nextUsedAmount = status.usedAmount + amount;
 
-    // Dynamic deadline:
-    // 1st borrow = baseDueDays (default 3 hari)
-    // 2nd borrow = reducedDueDays (default 2 hari)
-    // 3rd+ borrow = decreases further down to minDueDays (default 1 hari)
-    let nextDueDays = cfg.baseDueDays;
+    // Dynamic deadline using per-student configured days:
+    // 1st borrow = baseDays (default 3 hari)
+    // 2nd borrow = reducedDays (default 2 hari)
+    // 3rd+ borrow = decreases further down to minDays (default 1 hari)
+    let nextDueDays = baseDays;
     if (nextBorrowCount === 2) {
-      nextDueDays = cfg.reducedDueDays;
+      nextDueDays = reducedDays;
     } else if (nextBorrowCount >= 3) {
-      nextDueDays = Math.max(
-        cfg.minDueDays,
-        cfg.reducedDueDays - (nextBorrowCount - 2)
-      );
+      nextDueDays = Math.max(minDays, reducedDays - (nextBorrowCount - 2));
     }
 
     const nextDueAt = new Date(
@@ -1809,6 +1813,9 @@ class DataStore {
       usedAmount: nextUsedAmount,
       borrowCount: nextBorrowCount,
       currentDueDays: nextDueDays,
+      customBaseDueDays: baseDays,
+      customReducedDueDays: reducedDays,
+      customMinDueDays: minDays,
       dueAt: nextDueAt,
       isLimitLocked: status.isLimitLocked || hitLimit,
       cooldownUntil: null,
@@ -1916,7 +1923,10 @@ class DataStore {
         studentId: student.id,
         usedAmount: 0,
         borrowCount: 0,
-        currentDueDays: cfg.baseDueDays,
+        currentDueDays: current.customBaseDueDays ?? cfg.baseDueDays,
+        customBaseDueDays: current.customBaseDueDays ?? cfg.baseDueDays,
+        customReducedDueDays: current.customReducedDueDays ?? cfg.reducedDueDays,
+        customMinDueDays: current.customMinDueDays ?? cfg.minDueDays,
         dueAt: null,
         isLimitLocked: false,
         cooldownUntil,
@@ -1928,6 +1938,9 @@ class DataStore {
         usedAmount: remaining,
         borrowCount: current.borrowCount,
         currentDueDays: current.currentDueDays,
+        customBaseDueDays: current.customBaseDueDays ?? cfg.baseDueDays,
+        customReducedDueDays: current.customReducedDueDays ?? cfg.reducedDueDays,
+        customMinDueDays: current.customMinDueDays ?? cfg.minDueDays,
         dueAt: current.dueAt,
         isLimitLocked: current.isLimitLocked,
         cooldownUntil: null,
@@ -2025,6 +2038,78 @@ class DataStore {
     return {
       success: true,
       message: `Batas pembayaran PayLater ${student.fullName} diubah menjadi ${nextDays} hari.`,
+      payLater: this.getStudentPayLater(student.id),
+    };
+  }
+
+  updateStudentPayLaterDays(
+    studentId: string,
+    settings: {
+      baseDueDays: number;
+      reducedDueDays: number;
+      minDueDays: number;
+      activeDueDays?: number;
+    }
+  ): { success: boolean; message: string; payLater?: StudentPayLaterStatus } {
+    this.ensurePayLaterState();
+    const student = this.getUserById(studentId);
+    if (!student || student.role !== "student") {
+      return { success: false, message: "Siswa tidak ditemukan." };
+    }
+
+    const current = this.getStudentPayLater(student.id);
+    const baseDueDays = Math.max(1, Math.min(30, Math.floor(settings.baseDueDays)));
+    const minDueDays = Math.max(1, Math.min(baseDueDays, Math.floor(settings.minDueDays)));
+    const reducedDueDays = Math.max(
+      minDueDays,
+      Math.min(baseDueDays, Math.floor(settings.reducedDueDays))
+    );
+
+    let nextCurrentDueDays = current.usedAmount > 0 ? current.currentDueDays : baseDueDays;
+    let nextDueAt = current.dueAt;
+
+    if (current.usedAmount > 0 && settings.activeDueDays !== undefined) {
+      const clampedActive = Math.max(1, Math.min(30, Math.floor(settings.activeDueDays)));
+      const deltaDays = clampedActive - current.currentDueDays;
+      nextCurrentDueDays = clampedActive;
+      const baseMs = current.dueAt ? new Date(current.dueAt).getTime() : Date.now();
+      nextDueAt = new Date(
+        Math.max(Date.now() + 60 * 60 * 1000, baseMs + deltaDays * 24 * 60 * 60 * 1000)
+      ).toISOString();
+    }
+
+    const updatedRecord: StudentPayLaterRecord = {
+      studentId: student.id,
+      usedAmount: current.usedAmount,
+      borrowCount: current.borrowCount,
+      currentDueDays: nextCurrentDueDays,
+      customBaseDueDays: baseDueDays,
+      customReducedDueDays: reducedDueDays,
+      customMinDueDays: minDueDays,
+      dueAt: nextDueAt,
+      isLimitLocked: current.isLimitLocked,
+      cooldownUntil: current.cooldownUntil,
+      updatedAt: new Date().toISOString(),
+    };
+
+    this.payLaterRecords.set(student.id, updatedRecord);
+
+    this.payLaterLogs.unshift({
+      id: `pllog-${Date.now()}`,
+      studentId: student.id,
+      studentName: student.fullName,
+      studentNis: student.studentId || "-",
+      className: student.className || "-",
+      action: "adjust_days",
+      amount: 0,
+      remainingAfter: current.usedAmount,
+      note: `Admin mengatur batas hari PayLater khusus ${student.fullName}: awal ${baseDueDays} hari, nambah ${reducedDueDays} hari, min ${minDueDays} hari.`,
+      createdAt: new Date().toISOString(),
+    });
+
+    return {
+      success: true,
+      message: `Pengaturan batas hari PayLater untuk ${student.fullName} berhasil disimpan!`,
       payLater: this.getStudentPayLater(student.id),
     };
   }
