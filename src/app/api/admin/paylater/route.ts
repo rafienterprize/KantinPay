@@ -1,0 +1,98 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getSession } from "@/lib/auth/session";
+import { store } from "@/lib/db/store";
+
+export async function GET(req: NextRequest) {
+  const session = await getSession(req);
+  if (!session || session.role !== "admin") {
+    return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
+  }
+
+  const items = store.getAllStudentPayLaters();
+  const config = store.getPayLaterConfig();
+  const logs = store.getPayLaterLogs().slice(0, 30);
+
+  const summary = {
+    totalActiveDebt: items.reduce((sum, i) => sum + i.payLater.usedAmount, 0),
+    activeBorrowersCount: items.filter((i) => i.payLater.usedAmount > 0).length,
+    frozenCount: items.filter((i) => i.payLater.isBalanceFrozen).length,
+    cooldownCount: items.filter((i) => i.payLater.isCooldownActive).length,
+  };
+
+  return NextResponse.json({
+    config,
+    summary,
+    items,
+    logs,
+  });
+}
+
+export async function POST(req: NextRequest) {
+  const session = await getSession(req);
+  if (!session || session.role !== "admin") {
+    return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
+  }
+
+  try {
+    const body = await req.json();
+    const { action } = body;
+
+    if (action === "update_config") {
+      const updated = store.updatePayLaterConfig({
+        maxLimit: body.maxLimit !== undefined ? Number(body.maxLimit) : undefined,
+        baseDueDays: body.baseDueDays !== undefined ? Number(body.baseDueDays) : undefined,
+        reducedDueDays: body.reducedDueDays !== undefined ? Number(body.reducedDueDays) : undefined,
+        minDueDays: body.minDueDays !== undefined ? Number(body.minDueDays) : undefined,
+        cooldownDays: body.cooldownDays !== undefined ? Number(body.cooldownDays) : undefined,
+      });
+
+      return NextResponse.json({
+        success: true,
+        message: "Pengaturan aturan PayLater berhasil diperbarui!",
+        config: updated,
+      });
+    }
+
+    if (action === "repay") {
+      const { studentId, amount } = body;
+      if (!studentId || !amount || Number(amount) <= 0) {
+        return NextResponse.json(
+          { error: "Pilih siswa dan masukkan nominal pembayaran yang valid." },
+          { status: 400 }
+        );
+      }
+
+      const result = store.repayPayLater(String(studentId), Number(amount));
+      if (!result.success) {
+        return NextResponse.json({ error: result.message }, { status: 400 });
+      }
+
+      return NextResponse.json(result);
+    }
+
+    if (action === "adjust_days") {
+      const { studentId, deltaDays } = body;
+      if (!studentId || !deltaDays) {
+        return NextResponse.json(
+          { error: "Parameter siswa dan perubahan hari wajib diisi." },
+          { status: 400 }
+        );
+      }
+
+      const result = store.adjustStudentPayLaterDays(String(studentId), Number(deltaDays));
+      if (!result.success) {
+        return NextResponse.json({ error: result.message }, { status: 400 });
+      }
+
+      return NextResponse.json(result);
+    }
+
+    return NextResponse.json({ error: "Aksi tidak dikenali." }, { status: 400 });
+  } catch (error) {
+    console.error("Admin PayLater POST error:", error);
+    return NextResponse.json(
+      { error: "Gagal memproses permintaan PayLater." },
+      { status: 500 }
+    );
+  }
+}

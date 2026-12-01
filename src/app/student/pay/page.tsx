@@ -15,7 +15,7 @@ import {
   Utensils,
 } from "lucide-react";
 import { formatRupiah } from "@/lib/utils";
-import { Canteen, Transaction, ClassBilling } from "@/types";
+import { Canteen, Transaction, ClassBilling, StudentPayLaterStatus, PayLaterConfig } from "@/types";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
@@ -27,6 +27,9 @@ export default function StudentPayPage() {
   const [canteens, setCanteens] = useState<Canteen[]>([]);
   const [myTransactions, setMyTransactions] = useState<Transaction[]>([]);
   const [billing, setBilling] = useState<ClassBilling | null>(null);
+  const [payLater, setPayLater] = useState<StudentPayLaterStatus | null>(null);
+  const [payLaterConfig, setPayLaterConfig] = useState<PayLaterConfig | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<"balance" | "paylater">("balance");
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterModalOpen, setFilterModalOpen] = useState(false);
@@ -69,6 +72,8 @@ export default function StudentPayPage() {
             setCanteens(payData.canteens || []);
             setMyTransactions(payData.myTransactions || []);
             setBilling(payData.billing || null);
+            setPayLater(payData.payLater || null);
+            setPayLaterConfig(payData.payLaterConfig || null);
             if (!selectedCanteen && payData.canteens?.length > 0) {
               const firstActive =
                 payData.canteens.find((c: Canteen) => c.status === "active") ||
@@ -86,8 +91,14 @@ export default function StudentPayPage() {
   };
 
   const numericAmount = Math.floor(Number(amount)) || 0;
-  const isInsufficient = numericAmount > balance;
-  const isFrozen = Boolean(billing?.isFrozen);
+  const isPayLaterMode = paymentMethod === "paylater";
+  const isInsufficient = isPayLaterMode
+    ? numericAmount > (payLater?.remainingLimit ?? 0)
+    : numericAmount > balance;
+  const isClassFrozen = Boolean(billing?.isFrozen);
+  const isPayLaterFrozen = Boolean(payLater?.isBalanceFrozen);
+  const isFrozen = isClassFrozen || isPayLaterFrozen;
+  const payLaterBlocked = isPayLaterMode && Boolean(payLater && !payLater.canUsePayLater);
 
   const handlePay = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,13 +112,27 @@ export default function StudentPayPage() {
       setErrorMessage("Masukkan nominal pembayaran yang valid.");
       return;
     }
-    if (isInsufficient) {
-      setErrorMessage("Saldo Anda tidak mencukupi untuk transaksi ini.");
-      return;
-    }
-    if (isFrozen) {
+    if (isClassFrozen) {
       setErrorMessage(
         "Saldo kelas sedang dibekukan karena tagihan ketua kelas melewati batas 1x24 jam."
+      );
+      return;
+    }
+    if (isPayLaterFrozen) {
+      setErrorMessage(
+        "Saldo Anda sedang dibekukan karena limit PayLater mentok / melewati jatuh tempo. Lunasi tagihan PayLater di Koperasi terlebih dahulu."
+      );
+      return;
+    }
+    if (payLaterBlocked) {
+      setErrorMessage(payLater?.blockReason || "PayLater sedang tidak tersedia.");
+      return;
+    }
+    if (isInsufficient) {
+      setErrorMessage(
+        isPayLaterMode
+          ? `Nominal melebihi sisa limit PayLater Anda (${formatRupiah(payLater?.remainingLimit ?? 0)}).`
+          : "Saldo Anda tidak mencukupi untuk transaksi ini."
       );
       return;
     }
@@ -121,6 +146,7 @@ export default function StudentPayPage() {
           canteenId: selectedCanteen.id,
           amount: numericAmount,
           note: note.trim() || undefined,
+          paymentMethod,
         }),
       });
       const data = await res.json();
@@ -132,8 +158,13 @@ export default function StudentPayPage() {
       }
 
       setReceiptTx(data.transaction);
-      setReceiptBalance(data.remainingBalance ?? balance - numericAmount);
-      setBalance(data.remainingBalance ?? balance - numericAmount);
+      setReceiptBalance(data.remainingBalance ?? balance);
+      if (!isPayLaterMode) {
+        setBalance(data.remainingBalance ?? balance - numericAmount);
+      }
+      if (data.payLater) {
+        setPayLater(data.payLater);
+      }
       setAmount("");
       setNote("");
       fetchData();
@@ -373,6 +404,96 @@ export default function StudentPayPage() {
                   </div>
                 </div>
 
+                {/* Payment Method Selector: Saldo KantinPay vs PayLater */}
+                <div className="space-y-2">
+                  <label className="block text-xs font-heading font-bold text-slate-600 uppercase tracking-wider">
+                    Metode Pembayaran
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaymentMethod("balance");
+                        setErrorMessage("");
+                      }}
+                      className={`p-3 rounded-2xl border text-left transition cursor-pointer ${
+                        paymentMethod === "balance"
+                          ? "bg-[#D6EFFF] border-[#5CC0F7] text-[#0284c7]"
+                          : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
+                      }`}
+                    >
+                      <span className="font-heading font-bold text-xs block">Saldo Asli</span>
+                      <span className="text-[11px] font-medium text-slate-600">
+                        {formatRupiah(balance)}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaymentMethod("paylater");
+                        setErrorMessage("");
+                      }}
+                      className={`p-3 rounded-2xl border text-left transition cursor-pointer ${
+                        paymentMethod === "paylater"
+                          ? "bg-[#D6EFFF] border-[#5CC0F7] text-[#0284c7]"
+                          : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
+                      }`}
+                    >
+                      <span className="font-heading font-bold text-xs block">PayLater</span>
+                      <span className="text-[11px] font-medium text-slate-600">
+                        {payLater?.isCooldownActive
+                          ? `Jeda ${payLater.cooldownRemainingDays} hari`
+                          : `Limit ${formatRupiah(payLater?.remainingLimit ?? 200000)}`}
+                      </span>
+                    </button>
+                  </div>
+
+                  {/* PayLater Status Info Box */}
+                  {isPayLaterMode && payLater && (
+                    <div
+                      className={`p-3.5 rounded-2xl border text-[11px] leading-relaxed space-y-1 ${
+                        !payLater.canUsePayLater
+                          ? "bg-rose-50 border-rose-200 text-rose-700"
+                          : "bg-slate-50 border-slate-200 text-slate-600"
+                      }`}
+                    >
+                      {!payLater.canUsePayLater ? (
+                        <p className="font-medium">{payLater.blockReason}</p>
+                      ) : (
+                        <>
+                          <div className="flex items-center justify-between">
+                            <span className="font-heading font-semibold text-slate-700">
+                              Tagihan Aktif / Limit
+                            </span>
+                            <span className="font-heading font-bold text-slate-900">
+                              {formatRupiah(payLater.usedAmount)} / {formatRupiah(payLater.maxLimit)}
+                            </span>
+                          </div>
+                          <p>
+                            Batas bayar:{" "}
+                            <strong className="text-slate-800">
+                              {payLater.borrowCount === 0
+                                ? `${payLaterConfig?.baseDueDays ?? 3} hari`
+                                : `${payLaterConfig?.reducedDueDays ?? 2} hari (menurun karena menambah tagihan)`}
+                            </strong>
+                            . Jika menyentuh limit {formatRupiah(payLater.maxLimit)}, saldo dibekukan hingga lunas &amp; jeda {payLaterConfig?.cooldownDays ?? 7} hari setelah lunas.
+                          </p>
+                        </>
+                      )}
+                    </div>
+                  )}
+
+                  {isPayLaterFrozen && (
+                    <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>
+                        <strong>Saldo Dibekukan:</strong> Tagihan PayLater Anda telah mencapai limit maksimal atau melewati jatuh tempo. Lunasi tagihan di Koperasi untuk membuka kembali saldo Anda.
+                      </span>
+                    </div>
+                  )}
+                </div>
+
                 {/* Amount Input */}
                 <div className="space-y-2.5">
                   <Input
@@ -422,7 +543,7 @@ export default function StudentPayPage() {
                   disabled={submitting || isFrozen}
                 />
 
-                {/* Balance Preview */}
+                {/* Balance / PayLater Preview */}
                 {numericAmount > 0 && (
                   <div
                     className={`p-3.5 rounded-2xl border flex items-center justify-between text-xs ${
@@ -432,10 +553,20 @@ export default function StudentPayPage() {
                     }`}
                   >
                     <span className="font-heading font-semibold">
-                      {isInsufficient ? "Saldo Tidak Mencukupi" : "Sisa Saldo Setelah Bayar"}
+                      {isPayLaterMode
+                        ? isInsufficient
+                          ? "Melebihi Sisa Limit PayLater"
+                          : "Total Tagihan PayLater Nanti"
+                        : isInsufficient
+                        ? "Saldo Tidak Mencukupi"
+                        : "Sisa Saldo Setelah Bayar"}
                     </span>
                     <span className="font-heading font-bold text-sm">
-                      {isInsufficient
+                      {isPayLaterMode
+                        ? isInsufficient
+                          ? `Sisa ${formatRupiah(payLater?.remainingLimit ?? 0)}`
+                          : formatRupiah((payLater?.usedAmount ?? 0) + numericAmount)
+                        : isInsufficient
                         ? `Kurang ${formatRupiah(numericAmount - balance)}`
                         : formatRupiah(balance - numericAmount)}
                     </span>
@@ -456,12 +587,22 @@ export default function StudentPayPage() {
                   variant="primary"
                   size="lg"
                   loading={submitting}
-                  disabled={!selectedCanteen || numericAmount <= 0 || isInsufficient || isFrozen}
+                  disabled={
+                    !selectedCanteen ||
+                    numericAmount <= 0 ||
+                    isInsufficient ||
+                    isFrozen ||
+                    payLaterBlocked
+                  }
                   className="w-full rounded-2xl"
                 >
                   <span>
                     {numericAmount > 0
-                      ? `Bayar ${formatRupiah(numericAmount)}`
+                      ? isPayLaterMode
+                        ? `Bayar PayLater ${formatRupiah(numericAmount)}`
+                        : `Bayar ${formatRupiah(numericAmount)}`
+                      : isPayLaterMode
+                      ? "Bayar dengan PayLater"
                       : "Bayar Sekarang"}
                   </span>
                 </Button>

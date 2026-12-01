@@ -155,9 +155,15 @@ export async function GET(req: NextRequest) {
       .filter((n) => n.userId === currentUser.id)
       .slice(0, 10);
 
+    // Personal PayLater status
+    const payLater = store.getStudentPayLater(currentUser.id);
+    const payLaterConfig = store.getPayLaterConfig();
+
     return NextResponse.json({
       className: userClassName,
       myBalance: currentUser.balance,
+      payLater,
+      payLaterConfig,
       totalBalance,
       totalStudents,
       totalTransactions,

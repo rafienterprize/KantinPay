@@ -7,6 +7,10 @@ import {
   TopUpRecord,
   ClassLeaderTopUpLog,
   ClassBilling,
+  PayLaterConfig,
+  StudentPayLaterRecord,
+  StudentPayLaterStatus,
+  PayLaterLog,
 } from "@/types";
 import bcrypt from "bcryptjs";
 
@@ -950,6 +954,33 @@ class DataStore {
   private notifications: NotificationItem[] = [...initialNotifications];
   private classLeaderTopUpLogs: ClassLeaderTopUpLog[] = [];
   private classBillings: Map<string, Omit<ClassBilling, "isFrozen">> = new Map();
+  private payLaterConfig: PayLaterConfig = {
+    maxLimit: 200000,
+    baseDueDays: 3,
+    reducedDueDays: 2,
+    minDueDays: 1,
+    cooldownDays: 7,
+  };
+  private payLaterRecords: Map<string, StudentPayLaterRecord> = new Map();
+  private payLaterLogs: PayLaterLog[] = [];
+
+  private ensurePayLaterState() {
+    if (!this.payLaterConfig) {
+      this.payLaterConfig = {
+        maxLimit: 200000,
+        baseDueDays: 3,
+        reducedDueDays: 2,
+        minDueDays: 1,
+        cooldownDays: 7,
+      };
+    }
+    if (!this.payLaterRecords) {
+      this.payLaterRecords = new Map();
+    }
+    if (!this.payLaterLogs) {
+      this.payLaterLogs = [];
+    }
+  }
 
   // Users
   getUsers(): User[] {
@@ -1166,6 +1197,17 @@ class DataStore {
       return {
         success: false,
         message: `Saldo kelas ${student.className} sedang dibekukan sementara karena tagihan top-up ketua kelas melewati batas 1x24 jam. Silakan selesaikan setoran ke Koperasi Sekolah.`,
+      };
+    }
+
+    // Check personal PayLater freeze (limit Rp 200.000 reached or overdue)
+    const payLater = this.getStudentPayLater(student.id);
+    if (payLater.isBalanceFrozen) {
+      return {
+        success: false,
+        message: payLater.isOverdue
+          ? `Saldo Anda sedang dibekukan karena tagihan PayLater sebesar Rp${payLater.usedAmount.toLocaleString("id-ID")} melewati batas jatuh tempo. Silakan lunasi di Koperasi terlebih dahulu.`
+          : `Saldo Anda sedang dibekukan karena limit PayLater Rp${payLater.maxLimit.toLocaleString("id-ID")} telah mentok. Lunasi tagihan PayLater di Koperasi agar saldo dapat digunakan kembali.`,
       };
     }
 
@@ -1557,6 +1599,434 @@ class DataStore {
         this.transactions.push({ ...seedTx });
       }
     }
+
+    this.ensurePayLaterState();
+  }
+
+  // =========================================================================
+  // STUDENT PAYLATER ENGINE (Per-Account Limit, Dynamic Days, Freeze & Cooldown)
+  // =========================================================================
+
+  getPayLaterConfig(): PayLaterConfig {
+    this.ensurePayLaterState();
+    return { ...this.payLaterConfig };
+  }
+
+  updatePayLaterConfig(updates: Partial<PayLaterConfig>): PayLaterConfig {
+    this.ensurePayLaterState();
+    const nextBase = Math.max(1, Math.min(30, Math.floor(updates.baseDueDays ?? this.payLaterConfig.baseDueDays)));
+    const nextMin = Math.max(1, Math.min(nextBase, Math.floor(updates.minDueDays ?? this.payLaterConfig.minDueDays)));
+    const nextReduced = Math.max(
+      nextMin,
+      Math.min(nextBase, Math.floor(updates.reducedDueDays ?? this.payLaterConfig.reducedDueDays))
+    );
+    const nextMaxLimit = Math.max(
+      10000,
+      Math.min(1000000, Math.floor(updates.maxLimit ?? this.payLaterConfig.maxLimit))
+    );
+    const nextCooldown = Math.max(
+      1,
+      Math.min(30, Math.floor(updates.cooldownDays ?? this.payLaterConfig.cooldownDays))
+    );
+
+    this.payLaterConfig = {
+      maxLimit: nextMaxLimit,
+      baseDueDays: nextBase,
+      reducedDueDays: nextReduced,
+      minDueDays: nextMin,
+      cooldownDays: nextCooldown,
+    };
+    return { ...this.payLaterConfig };
+  }
+
+  getStudentPayLater(studentId: string): StudentPayLaterStatus {
+    this.ensurePayLaterState();
+    const cfg = this.payLaterConfig;
+    const now = Date.now();
+
+    const record: StudentPayLaterRecord = this.payLaterRecords.get(studentId) || {
+      studentId,
+      usedAmount: 0,
+      borrowCount: 0,
+      currentDueDays: cfg.baseDueDays,
+      dueAt: null,
+      isLimitLocked: false,
+      cooldownUntil: null,
+      updatedAt: new Date().toISOString(),
+    };
+
+    const isOverdue = Boolean(
+      record.usedAmount > 0 && record.dueAt && now > new Date(record.dueAt).getTime()
+    );
+
+    // Real balance is frozen whenever PayLater hits max limit (or limit-locked until paid off) OR is overdue
+    const isBalanceFrozen = Boolean(
+      record.usedAmount > 0 &&
+        (record.usedAmount >= cfg.maxLimit || record.isLimitLocked || isOverdue)
+    );
+
+    const cooldownEndMs = record.cooldownUntil ? new Date(record.cooldownUntil).getTime() : 0;
+    const isCooldownActive = record.usedAmount === 0 && cooldownEndMs > now;
+    const cooldownRemainingDays = isCooldownActive
+      ? Math.max(1, Math.ceil((cooldownEndMs - now) / (24 * 60 * 60 * 1000)))
+      : 0;
+
+    const remainingLimit = Math.max(0, cfg.maxLimit - record.usedAmount);
+
+    let blockReason: string | null = null;
+    if (isCooldownActive) {
+      blockReason = `PayLater sedang masa jeda (cooldown) selama ${cooldownRemainingDays} hari lagi setelah pelunasan. Saldo asli tetap dapat digunakan.`;
+    } else if (isOverdue) {
+      blockReason = `Tagihan PayLater melewati batas jatuh tempo. Lunasi tagihan di Koperasi terlebih dahulu.`;
+    } else if (record.isLimitLocked || record.usedAmount >= cfg.maxLimit) {
+      blockReason = `Limit PayLater Rp${cfg.maxLimit.toLocaleString("id-ID")} telah tercapai. Lunasi seluruh tagihan hingga Rp 0 terlebih dahulu.`;
+    }
+
+    const canUsePayLater = !blockReason && remainingLimit > 0;
+
+    return {
+      ...record,
+      maxLimit: cfg.maxLimit,
+      remainingLimit,
+      isOverdue,
+      isBalanceFrozen,
+      isCooldownActive,
+      cooldownRemainingDays,
+      canUsePayLater,
+      blockReason,
+    };
+  }
+
+  getAllStudentPayLaters(): Array<{
+    student: Omit<User, "passwordHash">;
+    payLater: StudentPayLaterStatus;
+  }> {
+    this.ensurePayLaterState();
+    return this.getStudents()
+      .map((s) => {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { passwordHash, ...safeStudent } = s;
+        return {
+          student: safeStudent,
+          payLater: this.getStudentPayLater(s.id),
+        };
+      })
+      .sort((a, b) => {
+        if (b.payLater.usedAmount !== a.payLater.usedAmount) {
+          return b.payLater.usedAmount - a.payLater.usedAmount;
+        }
+        if (b.payLater.isCooldownActive !== a.payLater.isCooldownActive) {
+          return b.payLater.isCooldownActive ? 1 : -1;
+        }
+        return a.student.fullName.localeCompare(b.student.fullName);
+      });
+  }
+
+  getPayLaterLogs(): PayLaterLog[] {
+    this.ensurePayLaterState();
+    return [...this.payLaterLogs];
+  }
+
+  borrowPayLater(
+    studentId: string,
+    canteenId: string,
+    amount: number,
+    description?: string
+  ): {
+    success: boolean;
+    message: string;
+    transaction?: Transaction;
+    payLater?: StudentPayLaterStatus;
+    remainingBalance?: number;
+  } {
+    this.ensurePayLaterState();
+    if (amount <= 0) {
+      return { success: false, message: "Nominal pembayaran PayLater tidak valid." };
+    }
+
+    const student = this.getUserById(studentId);
+    if (!student || student.role !== "student") {
+      return { success: false, message: "Akun siswa tidak valid." };
+    }
+
+    if (student.status !== "active") {
+      return { success: false, message: "Akun siswa sedang tidak aktif." };
+    }
+
+    if (student.className && this.isClassFrozen(student.className)) {
+      return {
+        success: false,
+        message: `Saldo kelas ${student.className} sedang dibekukan sementara karena tagihan kelas melewati batas 1x24 jam.`,
+      };
+    }
+
+    const status = this.getStudentPayLater(student.id);
+    if (!status.canUsePayLater) {
+      return {
+        success: false,
+        message: status.blockReason || "Fitur PayLater tidak tersedia saat ini.",
+      };
+    }
+
+    if (amount > status.remainingLimit) {
+      return {
+        success: false,
+        message: `Nominal melebihi sisa limit PayLater Anda (Sisa limit: Rp${status.remainingLimit.toLocaleString("id-ID")} dari maksimal Rp${status.maxLimit.toLocaleString("id-ID")}).`,
+      };
+    }
+
+    const canteen = this.getCanteenById(canteenId);
+    if (!canteen) {
+      return { success: false, message: "Kantin tujuan tidak ditemukan." };
+    }
+
+    const cfg = this.payLaterConfig;
+    const nextBorrowCount = status.borrowCount + 1;
+    const nextUsedAmount = status.usedAmount + amount;
+
+    // Dynamic deadline:
+    // 1st borrow = baseDueDays (default 3 hari)
+    // 2nd borrow = reducedDueDays (default 2 hari)
+    // 3rd+ borrow = decreases further down to minDueDays (default 1 hari)
+    let nextDueDays = cfg.baseDueDays;
+    if (nextBorrowCount === 2) {
+      nextDueDays = cfg.reducedDueDays;
+    } else if (nextBorrowCount >= 3) {
+      nextDueDays = Math.max(
+        cfg.minDueDays,
+        cfg.reducedDueDays - (nextBorrowCount - 2)
+      );
+    }
+
+    const nextDueAt = new Date(
+      Date.now() + nextDueDays * 24 * 60 * 60 * 1000
+    ).toISOString();
+
+    const hitLimit = nextUsedAmount >= cfg.maxLimit;
+
+    const updatedRecord: StudentPayLaterRecord = {
+      studentId: student.id,
+      usedAmount: nextUsedAmount,
+      borrowCount: nextBorrowCount,
+      currentDueDays: nextDueDays,
+      dueAt: nextDueAt,
+      isLimitLocked: status.isLimitLocked || hitLimit,
+      cooldownUntil: null,
+      updatedAt: new Date().toISOString(),
+    };
+
+    this.payLaterRecords.set(student.id, updatedRecord);
+
+    // Credit canteen sales immediately
+    canteen.dailyTotal += amount;
+    canteen.dailyCount += 1;
+    canteen.updatedAt = new Date().toISOString();
+
+    const txRef = `PL-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const transaction: Transaction = {
+      id: `tx-pl-${Date.now()}`,
+      referenceNumber: txRef,
+      studentId: student.id,
+      studentName: student.fullName,
+      studentNis: student.studentId,
+      canteenId: canteen.id,
+      canteenName: canteen.name,
+      type: "payment",
+      amount,
+      status: "success",
+      description: description
+        ? `[PayLater] ${description}`
+        : `[PayLater] Jajan di ${canteen.name}`,
+      createdAt: new Date().toISOString(),
+    };
+    this.transactions.unshift(transaction);
+
+    this.payLaterLogs.unshift({
+      id: `pllog-${Date.now()}`,
+      studentId: student.id,
+      studentName: student.fullName,
+      studentNis: student.studentId || "-",
+      className: student.className || "-",
+      action: "borrow",
+      amount,
+      remainingAfter: nextUsedAmount,
+      note: `PayLater ke ${canteen.name} (Batas bayar: ${nextDueDays} hari)${hitLimit ? " — Limit mentok, saldo dibekukan" : ""}`,
+      createdAt: new Date().toISOString(),
+    });
+
+    this.notifications.unshift({
+      id: `notif-pl-${Date.now()}`,
+      userId: student.id,
+      title: hitLimit ? "Limit PayLater Mentok (Saldo Dibekukan)" : "Pembayaran PayLater Berhasil",
+      message: hitLimit
+        ? `Tagihan PayLater Anda mencapai batas maksimal Rp${cfg.maxLimit.toLocaleString("id-ID")}. Saldo utama dibekukan sementara sampai tagihan PayLater dilunasi di Koperasi.`
+        : `PayLater Rp${amount.toLocaleString("id-ID")} di ${canteen.name} berhasil. Total tagihan: Rp${nextUsedAmount.toLocaleString("id-ID")} (batas bayar: ${nextDueDays} hari).`,
+      type: hitLimit ? "warning" : "info",
+      createdAt: new Date().toISOString(),
+    });
+
+    const freshStatus = this.getStudentPayLater(student.id);
+
+    return {
+      success: true,
+      message: hitLimit
+        ? `Pembayaran PayLater berhasil. Limit Rp${cfg.maxLimit.toLocaleString("id-ID")} tercapai — saldo dibekukan sampai tagihan lunas.`
+        : `Pembayaran PayLater Rp${amount.toLocaleString("id-ID")} di ${canteen.name} berhasil! Batas pelunasan: ${nextDueDays} hari.`,
+      transaction,
+      payLater: freshStatus,
+      remainingBalance: student.balance,
+    };
+  }
+
+  repayPayLater(
+    studentId: string,
+    amount: number
+  ): {
+    success: boolean;
+    message: string;
+    payLater?: StudentPayLaterStatus;
+  } {
+    this.ensurePayLaterState();
+    const student = this.getUserById(studentId);
+    if (!student || student.role !== "student") {
+      return { success: false, message: "Siswa tidak ditemukan." };
+    }
+
+    const current = this.getStudentPayLater(student.id);
+    if (current.usedAmount <= 0) {
+      return { success: false, message: `${student.fullName} tidak memiliki tagihan PayLater aktif.` };
+    }
+
+    const payAmount = Math.floor(Number(amount));
+    if (!payAmount || payAmount <= 0) {
+      return { success: false, message: "Masukkan nominal pembayaran yang valid." };
+    }
+
+    const applied = Math.min(current.usedAmount, payAmount);
+    const remaining = Math.max(0, current.usedAmount - applied);
+    const cfg = this.payLaterConfig;
+
+    let updatedRecord: StudentPayLaterRecord;
+    if (remaining === 0) {
+      // Fully paid off -> unfreeze real balance & start 1-week (cooldownDays) cooldown on PayLater!
+      const cooldownUntil = new Date(
+        Date.now() + cfg.cooldownDays * 24 * 60 * 60 * 1000
+      ).toISOString();
+      updatedRecord = {
+        studentId: student.id,
+        usedAmount: 0,
+        borrowCount: 0,
+        currentDueDays: cfg.baseDueDays,
+        dueAt: null,
+        isLimitLocked: false,
+        cooldownUntil,
+        updatedAt: new Date().toISOString(),
+      };
+    } else {
+      updatedRecord = {
+        studentId: student.id,
+        usedAmount: remaining,
+        borrowCount: current.borrowCount,
+        currentDueDays: current.currentDueDays,
+        dueAt: current.dueAt,
+        isLimitLocked: current.isLimitLocked,
+        cooldownUntil: null,
+        updatedAt: new Date().toISOString(),
+      };
+    }
+
+    this.payLaterRecords.set(student.id, updatedRecord);
+
+    this.payLaterLogs.unshift({
+      id: `pllog-${Date.now()}`,
+      studentId: student.id,
+      studentName: student.fullName,
+      studentNis: student.studentId || "-",
+      className: student.className || "-",
+      action: "repay",
+      amount: applied,
+      remainingAfter: remaining,
+      note:
+        remaining === 0
+          ? `Pelunasan penuh PayLater. Saldo utama aktif kembali; PayLater cooldown ${cfg.cooldownDays} hari.`
+          : `Pembayaran cicilan PayLater Rp${applied.toLocaleString("id-ID")}. Sisa tagihan: Rp${remaining.toLocaleString("id-ID")}.`,
+      createdAt: new Date().toISOString(),
+    });
+
+    this.notifications.unshift({
+      id: `notif-pl-repay-${Date.now()}`,
+      userId: student.id,
+      title: remaining === 0 ? "Tagihan PayLater Lunas!" : "Pembayaran PayLater Diterima",
+      message:
+        remaining === 0
+          ? `Tagihan PayLater Anda sebesar Rp${applied.toLocaleString("id-ID")} telah LUNAS! Saldo asli & top-up Anda aktif kembali. Fitur PayLater masuk masa jeda ${cfg.cooldownDays} hari.`
+          : `Koperasi mencatat pembayaran PayLater sebesar Rp${applied.toLocaleString("id-ID")}. Sisa tagihan Anda sekarang Rp${remaining.toLocaleString("id-ID")}.`,
+      type: "success",
+      createdAt: new Date().toISOString(),
+    });
+
+    return {
+      success: true,
+      message:
+        remaining === 0
+          ? `PayLater ${student.fullName} LUNAS! Saldo asli aktif kembali dan PayLater masuk jeda ${cfg.cooldownDays} hari.`
+          : `Tagihan PayLater ${student.fullName} dikurangi Rp${applied.toLocaleString("id-ID")}. Sisa tagihan: Rp${remaining.toLocaleString("id-ID")}.`,
+      payLater: this.getStudentPayLater(student.id),
+    };
+  }
+
+  adjustStudentPayLaterDays(
+    studentId: string,
+    deltaDays: number
+  ): { success: boolean; message: string; payLater?: StudentPayLaterStatus } {
+    this.ensurePayLaterState();
+    const student = this.getUserById(studentId);
+    if (!student || student.role !== "student") {
+      return { success: false, message: "Siswa tidak ditemukan." };
+    }
+
+    const current = this.getStudentPayLater(student.id);
+    if (current.usedAmount <= 0 || !current.dueAt) {
+      return { success: false, message: "Siswa belum memiliki tagihan PayLater aktif." };
+    }
+
+    const nextDays = Math.max(1, Math.min(30, current.currentDueDays + deltaDays));
+    const currentDueMs = new Date(current.dueAt).getTime();
+    const nextDueMs = Math.max(
+      Date.now() + 60 * 60 * 1000,
+      currentDueMs + deltaDays * 24 * 60 * 60 * 1000
+    );
+
+    const updatedRecord: StudentPayLaterRecord = {
+      studentId: student.id,
+      usedAmount: current.usedAmount,
+      borrowCount: current.borrowCount,
+      currentDueDays: nextDays,
+      dueAt: new Date(nextDueMs).toISOString(),
+      isLimitLocked: current.isLimitLocked,
+      cooldownUntil: null,
+      updatedAt: new Date().toISOString(),
+    };
+    this.payLaterRecords.set(student.id, updatedRecord);
+
+    this.payLaterLogs.unshift({
+      id: `pllog-${Date.now()}`,
+      studentId: student.id,
+      studentName: student.fullName,
+      studentNis: student.studentId || "-",
+      className: student.className || "-",
+      action: "adjust_days",
+      amount: 0,
+      remainingAfter: current.usedAmount,
+      note: `Admin mengubah batas hari PayLater (${deltaDays > 0 ? `+${deltaDays}` : deltaDays} hari → ${nextDays} hari).`,
+      createdAt: new Date().toISOString(),
+    });
+
+    return {
+      success: true,
+      message: `Batas pembayaran PayLater ${student.fullName} diubah menjadi ${nextDays} hari.`,
+      payLater: this.getStudentPayLater(student.id),
+    };
   }
 }
 
