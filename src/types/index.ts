@@ -12,6 +12,7 @@ export interface User {
   studentId?: string; // NIS / Nomor Induk Siswa
   className?: string; // Kelas
   isClassLeader?: boolean; // Flag untuk ketua kelas
+  privacyMode?: boolean; // Mode privasi saldo & transaksi (menyembunyikan dari sesama siswa biasa)
   balance: number;
   status: AccountStatus;
   createdAt: string;

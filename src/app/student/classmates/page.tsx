@@ -9,6 +9,7 @@ import {
   Wallet,
   Sparkles,
   CheckCircle2,
+  EyeOff,
 } from "lucide-react";
 import { formatRupiah } from "@/lib/utils";
 import { User } from "@/types";
@@ -18,8 +19,11 @@ import { SkeletonCard, SkeletonTable } from "@/components/ui/Skeleton";
 import { ClassLeaderTopUpModal } from "@/components/admin/ClassLeaderTopUpModal";
 import { useCanteenCount } from "@/hooks/useCanteenCount";
 
-interface ClassmateRow extends User {
-  totalSpent?: number;
+interface ClassmateRow extends Omit<User, "balance"> {
+  balance: number | null;
+  totalSpent?: number | null;
+  privacyMode?: boolean;
+  isPrivateMasked?: boolean;
 }
 
 export default function ClassmatesPage() {
@@ -80,16 +84,17 @@ export default function ClassmatesPage() {
       return matchesSearch && matchesRole;
     })
     .sort((a, b) => {
-      if (sortBy === "balance-desc") return b.balance - a.balance;
-      if (sortBy === "balance-asc") return a.balance - b.balance;
-      if (sortBy === "spent-desc") return (b.totalSpent || 0) - (a.totalSpent || 0);
+      if (sortBy === "balance-desc") return (b.balance ?? -1) - (a.balance ?? -1);
+      if (sortBy === "balance-asc")
+        return (a.balance ?? Number.MAX_SAFE_INTEGER) - (b.balance ?? Number.MAX_SAFE_INTEGER);
+      if (sortBy === "spent-desc") return (b.totalSpent ?? -1) - (a.totalSpent ?? -1);
       if (a.isClassLeader && !b.isClassLeader) return -1;
       if (!a.isClassLeader && b.isClassLeader) return 1;
       return a.fullName.localeCompare(b.fullName);
     });
 
-  const totalBalance = classmates.reduce((sum, s) => sum + s.balance, 0);
-  const totalClassSpent = classmates.reduce((sum, s) => sum + (s.totalSpent || 0), 0);
+  const totalBalance = classmates.reduce((sum, s) => sum + (s.balance ?? 0), 0);
+  const totalClassSpent = classmates.reduce((sum, s) => sum + (s.totalSpent ?? 0), 0);
   const classLeader = classmates.find((s) => s.isClassLeader) || null;
 
   if (!loading && user && user.role !== "student") {
@@ -291,6 +296,15 @@ export default function ClassmatesPage() {
                               ANDA
                             </span>
                           )}
+                          {student.privacyMode && (
+                            <span
+                              title="Siswa ini mengaktifkan Mode Privasi"
+                              className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold"
+                            >
+                              <EyeOff className="w-3 h-3 text-[#0284c7]" />
+                              Privasi
+                            </span>
+                          )}
                         </div>
                         <p className="text-xs text-slate-500">
                           NIS: {student.studentId || "-"}
@@ -300,19 +314,38 @@ export default function ClassmatesPage() {
 
                     {/* Balance */}
                     <div className="col-span-3">
-                      <span className="font-heading font-bold text-sm text-slate-900 block">
-                        {formatRupiah(student.balance)}
-                      </span>
-                      <span className="text-[10px] text-emerald-600 font-medium">
-                        Aktif
-                      </span>
+                      {student.isPrivateMasked || student.balance === null ? (
+                        <>
+                          <span className="font-heading font-bold text-sm text-slate-400 tracking-wider block">
+                            Rp ••••••
+                          </span>
+                          <span className="text-[10px] text-[#0284c7] font-medium">
+                            Disembunyikan
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="font-heading font-bold text-sm text-slate-900 block">
+                            {formatRupiah(student.balance)}
+                          </span>
+                          <span className="text-[10px] text-emerald-600 font-medium">
+                            Aktif
+                          </span>
+                        </>
+                      )}
                     </div>
 
                     {/* Total Jajan */}
                     <div className="col-span-2 hidden sm:block">
-                      <span className="font-heading font-semibold text-xs text-slate-700">
-                        {formatRupiah(student.totalSpent || 0)}
-                      </span>
+                      {student.isPrivateMasked || student.totalSpent === null ? (
+                        <span className="font-heading font-semibold text-xs text-slate-400 tracking-wider">
+                          Rp ••••••
+                        </span>
+                      ) : (
+                        <span className="font-heading font-semibold text-xs text-slate-700">
+                          {formatRupiah(student.totalSpent || 0)}
+                        </span>
+                      )}
                     </div>
 
                     {/* Action / Status */}
@@ -322,7 +355,10 @@ export default function ClassmatesPage() {
                           variant="primary"
                           size="sm"
                           onClick={() => {
-                            setTopUpTargetStudent(student);
+                            setTopUpTargetStudent({
+                              ...student,
+                              balance: student.balance ?? 0,
+                            });
                             setTopUpModalOpen(true);
                           }}
                           className="rounded-2xl px-3.5 py-1.5 h-8 text-xs bg-[#5CC0F7] hover:bg-[#48b1eb]"
@@ -348,7 +384,7 @@ export default function ClassmatesPage() {
         isOpen={topUpModalOpen}
         onClose={() => setTopUpModalOpen(false)}
         targetStudent={topUpTargetStudent}
-        classLeader={classLeader}
+        classLeader={classLeader ? { ...classLeader, balance: classLeader.balance ?? 0 } : null}
         onSuccess={() => {
           fetchData();
         }}

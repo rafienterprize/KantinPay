@@ -21,6 +21,7 @@ export async function GET() {
           studentId: user.studentId,
           className: user.className,
           isClassLeader: Boolean(user.isClassLeader),
+          privacyMode: Boolean(user.privacyMode),
           whatsappNumber: user.whatsappNumber,
           status: user.status,
         }
