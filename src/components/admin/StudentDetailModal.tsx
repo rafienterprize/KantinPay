@@ -410,6 +410,32 @@ export function StudentDetailModal({
             </Button>
           </div>
           
+          {/* Contact Student via WhatsApp (Admin Only, All Students) */}
+          {editedStudent.whatsappNumber && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const digits = editedStudent.whatsappNumber.replace(/\D/g, "");
+                const waNum = digits.startsWith("0")
+                  ? `62${digits.slice(1)}`
+                  : digits.startsWith("8")
+                  ? `62${digits}`
+                  : digits;
+                const text = encodeURIComponent(
+                  `Halo ${editedStudent.fullName}${editedStudent.className ? ` (${editedStudent.className})` : ""}, kami dari Pengurus Koperasi KantinPay ingin menghubungi terkait akun KantinPay Anda.`
+                );
+                window.open(`https://wa.me/${waNum}?text=${text}`, "_blank");
+              }}
+              disabled={saving}
+              className="w-full rounded-xl h-10 mb-2.5 text-[#0284c7] border-[#5CC0F7]/50 bg-[#D6EFFF]/35 hover:bg-[#D6EFFF]/70"
+            >
+              <MessageCircle className="w-4 h-4 mr-2" />
+              Hubungi Siswa via WhatsApp ({editedStudent.whatsappNumber})
+            </Button>
+          )}
+
           {/* Delete Account Button */}
           <Button
             variant="outline"
