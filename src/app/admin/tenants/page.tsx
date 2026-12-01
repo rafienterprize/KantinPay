@@ -172,17 +172,16 @@ export default function TenantsPage() {
 
         {/* Three Filter Controls matching wireframe */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {/* Filter 1: Kategori */}
+          {/* Filter 1: Urutan Penjualan */}
           <Select
-            value={categoryFilter}
-            onChange={(value) => setCategoryFilter(value)}
+            value={sortBy}
+            onChange={(value) => setSortBy(value)}
             options={[
-              { value: "all", label: "Semua Kategori" },
-              { value: "Makanan", label: "Makanan" },
-              { value: "Minuman", label: "Minuman" },
-              { value: "Snack", label: "Snack" },
+              { value: "name", label: "Semua Kantin (A-Z)" },
+              { value: "sales", label: "Penjualan Tertinggi" },
+              { value: "transactions", label: "Transaksi Terbanyak" },
             ]}
-            placeholder="Kategori"
+            placeholder="Urutkan Penjualan"
             className="w-full"
           />
 
@@ -439,53 +438,35 @@ export default function TenantsPage() {
             icon={<Phone className="w-4 h-4" />}
           />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Input
+            label="Email Akun Kantin"
+            type="email"
+            required
+            value={newTenant.email}
+            onChange={(e) => setNewTenant({ ...newTenant, email: e.target.value })}
+            placeholder="kantin9@kantinpay.sch.id"
+            icon={<Mail className="w-4 h-4" />}
+          />
+
+          <div className="relative">
             <Input
-              label="Email Akun Kantin"
-              type="email"
+              label="Kata Sandi Akun"
+              type={showTenantPassword ? "text" : "password"}
               required
-              value={newTenant.email}
-              onChange={(e) => setNewTenant({ ...newTenant, email: e.target.value })}
-              placeholder="kantin9@kantinpay.sch.id"
-              icon={<Mail className="w-4 h-4" />}
+              minLength={6}
+              value={newTenant.password}
+              onChange={(e) => setNewTenant({ ...newTenant, password: e.target.value })}
+              placeholder="Minimal 6 karakter"
+              icon={<Lock className="w-4 h-4" />}
             />
-
-            <div className="relative">
-              <Input
-                label="Kata Sandi Akun"
-                type={showTenantPassword ? "text" : "password"}
-                required
-                minLength={6}
-                value={newTenant.password}
-                onChange={(e) => setNewTenant({ ...newTenant, password: e.target.value })}
-                placeholder="Minimal 6 karakter"
-                icon={<Lock className="w-4 h-4" />}
-              />
-              <button
-                type="button"
-                onClick={() => setShowTenantPassword((prev) => !prev)}
-                className="absolute right-3.5 top-[34px] text-slate-400 hover:text-slate-600 transition cursor-pointer"
-                aria-label={showTenantPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-              >
-                {showTenantPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <Select
-              label="Kategori Menu Utama"
-              value={newTenant.category}
-              onChange={(value) => setNewTenant({ ...newTenant, category: value })}
-              options={[
-                { value: "Makanan Berat", label: "Makanan Berat" },
-                { value: "Mie & Bakso", label: "Mie & Bakso" },
-                { value: "Minuman Segar", label: "Minuman Segar" },
-                { value: "Snack & Gorengan", label: "Snack & Gorengan" },
-                { value: "Kue & Bakery", label: "Kue & Bakery" },
-              ]}
-              icon={<Utensils className="w-4 h-4" />}
-            />
+            <button
+              type="button"
+              onClick={() => setShowTenantPassword((prev) => !prev)}
+              className="absolute right-3.5 top-[34px] text-slate-400 hover:text-slate-600 transition cursor-pointer"
+              aria-label={showTenantPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+            >
+              {showTenantPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
           </div>
 
           <Input
@@ -530,26 +511,25 @@ export default function TenantsPage() {
         isOpen={showFilterModal}
         onClose={() => setShowFilterModal(false)}
         title="Filter Data Kantin"
-        description="Saring mitra kantin berdasarkan kategori menu, status operasional, dan koneksi"
+        description="Urutkan berdasarkan penjualan serta saring status operasional dan koneksi kantin"
       >
         <div className="space-y-5 py-2">
           <div className="space-y-2">
             <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
-              Kategori Menu
+              Urutkan Penjualan
             </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {[
-                { value: "all", label: "Semua" },
-                { value: "Makanan", label: "Makanan" },
-                { value: "Minuman", label: "Minuman" },
-                { value: "Snack", label: "Snack" },
+                { value: "name", label: "Nama (A-Z)" },
+                { value: "sales", label: "Penjualan Tertinggi" },
+                { value: "transactions", label: "Transaksi Terbanyak" },
               ].map((opt) => (
                 <button
                   key={opt.value}
                   type="button"
-                  onClick={() => setCategoryFilter(opt.value)}
+                  onClick={() => setSortBy(opt.value)}
                   className={`px-3 py-2.5 rounded-2xl text-xs font-heading font-semibold border transition cursor-pointer ${
-                    categoryFilter === opt.value
+                    sortBy === opt.value
                       ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
                       : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
                   }`}
