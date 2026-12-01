@@ -34,11 +34,18 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json();
-    const { fullName, studentId, email, whatsappNumber, className, isClassLeader, initialBalance } = body;
+    const { fullName, studentId, email, password, whatsappNumber, className, isClassLeader, initialBalance } = body;
 
-    if (!fullName || !studentId || !email || !whatsappNumber || !className) {
+    if (!fullName || !studentId || !email || !password || !whatsappNumber || !className) {
       return NextResponse.json(
-        { error: "Nama lengkap, NIS, email, nomor WhatsApp, dan kelas wajib diisi." },
+        { error: "Nama lengkap, NIS, email, kata sandi, nomor WhatsApp, dan kelas wajib diisi." },
+        { status: 400 }
+      );
+    }
+
+    if (String(password).length < 6) {
+      return NextResponse.json(
+        { error: "Kata sandi akun siswa minimal 6 karakter." },
         { status: 400 }
       );
     }
@@ -47,6 +54,7 @@ export async function POST(request: Request) {
       fullName,
       studentId,
       email,
+      password,
       whatsappNumber,
       className,
       isClassLeader: Boolean(isClassLeader),
