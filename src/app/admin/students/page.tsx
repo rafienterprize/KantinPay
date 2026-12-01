@@ -18,6 +18,9 @@ import {
   Phone,
   Mail,
   Crown,
+  Lock,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -52,10 +55,12 @@ export default function StudentsPage() {
 
   // Add Student Modal state
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [showStudentPassword, setShowStudentPassword] = useState(false);
   const [newStudent, setNewStudent] = useState({
     fullName: "",
     studentId: "",
     email: "",
+    password: "",
     whatsappNumber: "",
     className: "XII SIJA 1",
     isClassLeader: false,
@@ -170,10 +175,12 @@ export default function StudentsPage() {
       }
 
       setAddModalOpen(false);
+      setShowStudentPassword(false);
       setNewStudent({
         fullName: "",
         studentId: "",
         email: "",
+        password: "",
         whatsappNumber: "",
         className: "XII SIJA 1",
         isClassLeader: false,
@@ -561,6 +568,27 @@ export default function StudentsPage() {
             placeholder="fauzi@kantinpay.sch.id"
             icon={<Mail className="w-4 h-4" />}
           />
+
+          <div className="relative">
+            <Input
+              label="Kata Sandi Akun"
+              type={showStudentPassword ? "text" : "password"}
+              required
+              minLength={6}
+              value={newStudent.password}
+              onChange={(e) => setNewStudent({ ...newStudent, password: e.target.value })}
+              placeholder="Minimal 6 karakter"
+              icon={<Lock className="w-4 h-4" />}
+            />
+            <button
+              type="button"
+              onClick={() => setShowStudentPassword((prev) => !prev)}
+              className="absolute right-3.5 top-[34px] text-slate-400 hover:text-slate-600 transition cursor-pointer"
+              aria-label={showStudentPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+            >
+              {showStudentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          </div>
 
           <Input
             label="Nomor WhatsApp (Untuk Bot)"
