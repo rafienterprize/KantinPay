@@ -964,6 +964,14 @@ class DataStore {
     return this.users.find((u) => u.id === id);
   }
 
+  setUserPrivacyMode(userId: string, privacyMode: boolean): User | null {
+    const user = this.users.find((u) => u.id === userId);
+    if (!user) return null;
+    user.privacyMode = Boolean(privacyMode);
+    user.updatedAt = new Date().toISOString();
+    return user;
+  }
+
   getUserByEmail(email: string): User | undefined {
     return this.users.find(
       (u) => u.email.toLowerCase() === email.toLowerCase().trim()

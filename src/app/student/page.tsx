@@ -16,6 +16,9 @@ import {
   Award,
   Clock,
   CreditCard,
+  EyeOff,
+  Eye,
+  Lock,
 } from "lucide-react";
 import { formatRupiah } from "@/lib/utils";
 import { Skeleton, SkeletonCard } from "@/components/ui/Skeleton";
@@ -42,26 +45,33 @@ interface ClassStatsData {
     id: string;
     name: string;
     nis: string;
-    amount: number;
-    count: number;
+    amount: number | null;
+    count: number | null;
     isClassLeader: boolean;
+    privacyMode?: boolean;
+    isPrivateMasked?: boolean;
   } | null;
   topSpenders: Array<{
     id: string;
     name: string;
     nis: string;
-    amount: number;
-    count: number;
+    amount: number | null;
+    count: number | null;
     isClassLeader: boolean;
+    privacyMode?: boolean;
+    isPrivateMasked?: boolean;
   }>;
   recentTransactions: Array<{
     id: string;
+    studentId?: string;
     studentName: string;
     canteenName: string;
     type: string;
-    amount: number;
+    amount: number | null;
     description: string;
     timestamp: string;
+    privacyMode?: boolean;
+    isPrivateMasked?: boolean;
   }>;
   chart: Array<{ time: string; amount: number; count: number }>;
   pendingTopUps: ClassLeaderTopUpLog[];
@@ -79,6 +89,29 @@ export default function StudentDashboardPage() {
   const [leaderboardSort, setLeaderboardSort] = useState<"amount" | "count">("amount");
   const [filterModalOpen, setFilterModalOpen] = useState(false);
   const [todayString, setTodayString] = useState("");
+  const [privacyLoading, setPrivacyLoading] = useState(false);
+  const [privacyNotice, setPrivacyNotice] = useState<string | null>(null);
+
+  const handleTogglePrivacy = async () => {
+    if (!user || privacyLoading) return;
+    const nextVal = !Boolean(user.privacyMode);
+    setPrivacyLoading(true);
+    setPrivacyNotice(null);
+    try {
+      const res = await fetch("/api/student/privacy", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ privacyMode: nextVal }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setUser((prev) => (prev ? { ...prev, privacyMode: Boolean(data.privacyMode) } : prev));
+        setPrivacyNotice(data.message);
+      }
+    } finally {
+      setPrivacyLoading(false);
+    }
+  };
 
   useEffect(() => {
     setTodayString(
@@ -123,7 +156,11 @@ export default function StudentDashboardPage() {
 
   const filteredTopSpenders = [...(stats?.topSpenders || [])]
     .filter((item) => item.name.toLowerCase().includes(searchTerm.toLowerCase()))
-    .sort((a, b) => (leaderboardSort === "count" ? b.count - a.count : b.amount - a.amount));
+    .sort((a, b) =>
+      leaderboardSort === "count"
+        ? (b.count ?? -1) - (a.count ?? -1)
+        : (b.amount ?? -1) - (a.amount ?? -1)
+    );
 
   const filteredRecentTx = (stats?.recentTransactions || []).filter((tx) => {
     const matchesSearch =
@@ -448,6 +485,73 @@ export default function StudentDashboardPage() {
               </div>
             </div>
 
+            {/* Mode Privasi Saldo & Transaksi Card */}
+            <div className="rounded-3xl bg-white p-6 border border-[#D1D1D1]/60 shadow-xs space-y-3.5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <span className="text-xs font-heading font-bold text-[#0284c7] uppercase tracking-wider">
+                    Pengaturan Privasi
+                  </span>
+                  <h4 className="font-heading font-bold text-base text-slate-900 mt-0.5 flex items-center gap-2">
+                    <span>Privasi Saldo &amp; Transaksi</span>
+                    <span
+                      className={`text-[10px] px-2 py-0.5 rounded-full font-heading font-bold ${
+                        user?.privacyMode
+                          ? "bg-[#D6EFFF] text-[#0284c7]"
+                          : "bg-slate-100 text-slate-500"
+                      }`}
+                    >
+                      {user?.privacyMode ? "ON" : "OFF"}
+                    </span>
+                  </h4>
+                </div>
+
+                {/* ON / OFF Switch */}
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={Boolean(user?.privacyMode)}
+                  aria-label="Aktifkan Mode Privasi Saldo dan Transaksi"
+                  disabled={privacyLoading || !user}
+                  onClick={handleTogglePrivacy}
+                  className={`relative inline-flex h-7 w-13 shrink-0 items-center rounded-full transition-colors cursor-pointer mt-1 ${
+                    user?.privacyMode ? "bg-[#5CC0F7]" : "bg-slate-300"
+                  } ${privacyLoading ? "opacity-60" : ""}`}
+                >
+                  <span
+                    className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform ${
+                      user?.privacyMode ? "translate-x-7" : "translate-x-1"
+                    }`}
+                  />
+                </button>
+              </div>
+
+              <p className="text-xs text-slate-500 leading-relaxed">
+                {user?.privacyMode ? (
+                  <>
+                    <strong className="text-slate-800">Mode Privasi Aktif:</strong> Nominal saldo &amp; riwayat jajan Anda disembunyikan (<span className="font-heading font-bold text-slate-700">Rp ••••••</span>) dari sesama siswa biasa agar tidak mudah diutangi teman.
+                  </>
+                ) : (
+                  <>
+                    Aktifkan agar nominal saldo &amp; riwayat transaksi Anda disembunyikan dari teman sekelas (mencegah pinjam/utang saldo antar teman).
+                  </>
+                )}
+              </p>
+
+              <div className="p-3 rounded-2xl bg-[#D6EFFF]/40 border border-[#5CC0F7]/30 flex items-start gap-2.5 text-[11px] text-slate-700 leading-relaxed">
+                <Lock className="w-3.5 h-3.5 text-[#0284c7] shrink-0 mt-0.5" />
+                <span>
+                  <strong>Catatan:</strong> Pengaturan privasi ini <strong>tidak berlaku bagi Ketua Kelas</strong> &amp; Admin Koperasi. Ketua Kelas tetap dapat melihat saldo serta transaksi Anda untuk kebutuhan top-up dan menjaga transparansi kelas.
+                </span>
+              </div>
+
+              {privacyNotice && (
+                <p className="text-[11px] font-heading font-semibold text-[#0284c7]">
+                  {privacyNotice}
+                </p>
+              )}
+            </div>
+
             {/* Quick Action for Ketua Kelas vs Siswa Biasa */}
             {user?.isClassLeader ? (
               <div className="rounded-3xl bg-white p-6 border border-[#D1D1D1]/60 shadow-xs hover:border-[#5CC0F7] transition">
@@ -545,20 +649,39 @@ export default function StudentDashboardPage() {
                           {idx === 0 ? <Crown className="w-4 h-4" /> : `#${idx + 1}`}
                         </div>
                         <div className="min-w-0">
-                          <p className="font-heading font-bold text-xs text-slate-900 truncate">
-                            {spender.name}
-                          </p>
+                          <div className="flex items-center gap-1.5">
+                            <p className="font-heading font-bold text-xs text-slate-900 truncate">
+                              {spender.name}
+                            </p>
+                            {spender.privacyMode && (
+                              <span
+                                title="Mode Privasi Aktif"
+                                className="inline-flex items-center gap-0.5 text-[9px] px-1.5 py-0.5 rounded-full bg-[#D6EFFF] text-[#0284c7] font-heading font-bold shrink-0"
+                              >
+                                <EyeOff className="w-2.5 h-2.5" />
+                                Privasi
+                              </span>
+                            )}
+                          </div>
                           <p className="text-[11px] text-slate-500">
-                            {spender.count}x jajan di kantin
+                            {spender.isPrivateMasked || spender.count === null
+                              ? "Disembunyikan (Mode Privasi)"
+                              : `${spender.count}x jajan di kantin`}
                           </p>
                         </div>
                       </div>
                       <span
                         className={`font-heading font-bold text-xs shrink-0 ${
-                          idx === 0 ? "text-amber-700" : "text-slate-900"
+                          spender.isPrivateMasked || spender.amount === null
+                            ? "text-slate-400 tracking-wider"
+                            : idx === 0
+                            ? "text-amber-700"
+                            : "text-slate-900"
                         }`}
                       >
-                        {formatRupiah(spender.amount)}
+                        {spender.isPrivateMasked || spender.amount === null
+                          ? "Rp ••••••"
+                          : formatRupiah(spender.amount)}
                       </span>
                     </div>
                   ))}
@@ -694,9 +817,17 @@ export default function StudentDashboardPage() {
                       className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
-                        <p className="text-xs font-heading font-bold text-slate-900 truncate">
-                          {tx.studentName}
-                        </p>
+                        <div className="flex items-center gap-1.5">
+                          <p className="text-xs font-heading font-bold text-slate-900 truncate">
+                            {tx.studentName}
+                          </p>
+                          {tx.privacyMode && (
+                            <span className="inline-flex items-center gap-0.5 text-[9px] px-1.5 py-0.5 rounded-full bg-[#D6EFFF] text-[#0284c7] font-heading font-bold shrink-0">
+                              <EyeOff className="w-2.5 h-2.5" />
+                              Privasi
+                            </span>
+                          )}
+                        </div>
                         <p className="text-[11px] text-slate-500 truncate">
                           {tx.canteenName} •{" "}
                           {new Date(tx.timestamp).toLocaleTimeString("id-ID", {
@@ -708,11 +839,16 @@ export default function StudentDashboardPage() {
                       </div>
                       <span
                         className={`text-xs font-heading font-bold shrink-0 ${
-                          tx.type === "topup" ? "text-emerald-600" : "text-rose-500"
+                          tx.isPrivateMasked || tx.amount === null
+                            ? "text-slate-400 tracking-wider"
+                            : tx.type === "topup"
+                            ? "text-emerald-600"
+                            : "text-rose-500"
                         }`}
                       >
-                        {tx.type === "topup" ? "+" : "-"}
-                        {formatRupiah(tx.amount)}
+                        {tx.isPrivateMasked || tx.amount === null
+                          ? "Rp ••••••"
+                          : `${tx.type === "topup" ? "+" : "-"}${formatRupiah(tx.amount)}`}
                       </span>
                     </div>
                   ))}

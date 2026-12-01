@@ -39,14 +39,26 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const enrichedStudents = students.map((s) => ({
-      ...s,
-      passwordHash: undefined,
-      totalSpent: spendingMap.get(s.id) || 0,
-    }));
+    const viewerIsLeader = Boolean(currentUser.isClassLeader);
+
+    const enrichedStudents = students.map((s) => {
+      const hasPrivacy = Boolean(s.privacyMode);
+      // Class Leader & the student themselves can always see real amounts; regular classmates see masked values
+      const shouldMask = hasPrivacy && !viewerIsLeader && s.id !== currentUser.id;
+
+      return {
+        ...s,
+        passwordHash: undefined,
+        privacyMode: hasPrivacy,
+        isPrivateMasked: shouldMask,
+        balance: shouldMask ? null : s.balance,
+        totalSpent: shouldMask ? null : spendingMap.get(s.id) || 0,
+      };
+    });
 
     return NextResponse.json({
       className: userClassName,
+      viewerIsLeader,
       students: enrichedStudents,
     });
   } catch (error) {

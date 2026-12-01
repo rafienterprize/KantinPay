@@ -67,23 +67,53 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    const viewerIsLeader = Boolean(currentUser.isClassLeader);
+    const privacyMap = new Map<string, boolean>();
+    for (const s of classmates) {
+      privacyMap.set(s.id, Boolean(s.privacyMode));
+    }
+
+    const shouldMaskStudent = (targetStudentId?: string) => {
+      if (!targetStudentId) return false;
+      if (viewerIsLeader || targetStudentId === currentUser.id) return false;
+      return Boolean(privacyMap.get(targetStudentId));
+    };
+
     const topSpenders = Array.from(spendingByStudent.values())
       .filter((item) => item.amount > 0)
       .sort((a, b) => b.amount - a.amount)
-      .slice(0, 5);
+      .slice(0, 5)
+      .map((item) => {
+        const masked = shouldMaskStudent(item.id);
+        return {
+          ...item,
+          privacyMode: Boolean(privacyMap.get(item.id)),
+          isPrivateMasked: masked,
+          amount: masked ? null : item.amount,
+          count: masked ? null : item.count,
+        };
+      });
 
     const topSpender = topSpenders.length > 0 ? topSpenders[0] : null;
 
     // Recent class transactions (payments & topups)
-    const recentTransactions = classTransactions.slice(0, 6).map((t) => ({
-      id: t.id,
-      studentName: t.studentName || "Siswa",
-      canteenName: t.canteenName || (t.type === "topup" ? "Koperasi Sekolah" : "Kantin"),
-      type: t.type,
-      amount: t.amount,
-      description: t.description,
-      timestamp: t.createdAt,
-    }));
+    const recentTransactions = classTransactions.slice(0, 6).map((t) => {
+      const masked = shouldMaskStudent(t.studentId);
+      return {
+        id: t.id,
+        studentId: t.studentId,
+        studentName: t.studentName || "Siswa",
+        canteenName: masked
+          ? "Transaksi Privat"
+          : t.canteenName || (t.type === "topup" ? "Koperasi Sekolah" : "Kantin"),
+        type: t.type,
+        amount: masked ? null : t.amount,
+        description: masked ? "Disembunyikan oleh Mode Privasi" : t.description,
+        timestamp: t.createdAt,
+        privacyMode: Boolean(t.studentId && privacyMap.get(t.studentId)),
+        isPrivateMasked: masked,
+      };
+    });
 
     // Hourly activity chart matching Admin Dashboard structure
     const timeSlots = [
