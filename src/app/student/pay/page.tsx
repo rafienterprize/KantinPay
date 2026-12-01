@@ -266,19 +266,43 @@ export default function StudentPayPage() {
             </div>
           </div>
 
-          {/* Freeze Warning Banner if class is overdue > 24h */}
-          {isFrozen && (
+          {/* Freeze Warning Banner 1: Class Billing Overdue > 24h (Ketua Kelas Top-Up) */}
+          {isClassFrozen && (
             <div className="rounded-3xl p-5 bg-rose-50 border border-rose-200 flex items-start gap-3.5">
               <div className="w-10 h-10 rounded-2xl bg-rose-600 text-white flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-5 h-5" />
               </div>
               <div>
                 <h3 className="font-heading font-bold text-sm text-rose-900">
-                  Pembayaran Sementara Dibekukan (Lewat Tenggat 1x24 Jam)
+                  Pembayaran Kelas Dibekukan (Lewat Tenggat 1x24 Jam)
                 </h3>
                 <p className="text-xs text-rose-700 mt-1 leading-relaxed">
                   Saldo kelas {user?.className} tidak dapat digunakan sementara karena tagihan top-up Ketua Kelas sebesar{" "}
                   <strong>{formatRupiah(billing?.remainingAmount || 0)}</strong> telah melewati batas 1x24 jam. Pembayaran akan aktif otomatis setelah disetor ke Koperasi Sekolah.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Freeze Warning Banner 2: Personal PayLater Freeze (ONLY this student's account) */}
+          {isPayLaterFrozen && payLater && (
+            <div className="rounded-3xl p-5 bg-rose-50 border border-rose-200 flex items-start gap-3.5">
+              <div className="w-10 h-10 rounded-2xl bg-rose-600 text-white flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-heading font-bold text-sm text-rose-900">
+                  {payLater.isOverdue
+                    ? "Saldo Akun Anda Dibekukan (PayLater Lewat Jatuh Tempo)"
+                    : "Saldo Akun Anda Dibekukan (Limit PayLater Tercapai)"}
+                </h3>
+                <p className="text-xs text-rose-700 mt-1 leading-relaxed">
+                  Hanya akun pribadi Anda yang dibekukan sementara karena tagihan PayLater sebesar{" "}
+                  <strong>{formatRupiah(payLater.usedAmount)}</strong>{" "}
+                  {payLater.isOverdue
+                    ? "telah melewati batas waktu pelunasan"
+                    : `telah mencapai limit maksimal ${formatRupiah(payLater.maxLimit)}`}
+                  . Lunasi tagihan PayLater di Koperasi Sekolah agar saldo Anda aktif kembali (tidak memengaruhi teman sekelas).
                 </p>
               </div>
             </div>
