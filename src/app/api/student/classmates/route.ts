@@ -59,6 +59,7 @@ export async function GET(req: NextRequest) {
         isPrivateMasked: shouldMask,
         balance: shouldMask ? null : s.balance,
         totalSpent: shouldMask ? null : spendingMap.get(s.id) || 0,
+        payLater: viewerIsLeader ? store.getStudentPayLater(s.id) : undefined,
       };
     });
 

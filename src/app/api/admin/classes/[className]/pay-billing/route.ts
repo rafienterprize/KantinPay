@@ -15,7 +15,29 @@ export async function POST(
     const { className } = await params;
     const decodedClassName = decodeURIComponent(className);
     const body = await req.json().catch(() => ({}));
-    const { mode = "full", amount } = body as { mode?: "full" | "partial"; amount?: number };
+    const { mode = "full", amount, dueDays } = body as {
+      mode?: "full" | "partial" | "set_due_days";
+      amount?: number;
+      dueDays?: number;
+    };
+
+    if (mode === "set_due_days") {
+      if (!dueDays || Number(dueDays) < 1 || Number(dueDays) > 30) {
+        return NextResponse.json(
+          { error: "Tenggat hari harus antara 1 sampai 30 hari." },
+          { status: 400 }
+        );
+      }
+      const result = store.setClassBillingDueDays(decodedClassName, Number(dueDays));
+      if (!result.success) {
+        return NextResponse.json({ error: result.message }, { status: 400 });
+      }
+      return NextResponse.json({
+        success: true,
+        message: result.message,
+        billing: result.billing,
+      });
+    }
 
     if (mode === "partial" && (!amount || Number(amount) <= 0)) {
       return NextResponse.json(

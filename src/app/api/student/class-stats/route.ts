@@ -159,11 +159,34 @@ export async function GET(req: NextRequest) {
     const payLater = store.getStudentPayLater(currentUser.id);
     const payLaterConfig = store.getPayLaterConfig();
 
+    // Classmates PayLater monitoring (ONLY exposed to Ketua Kelas)
+    const classPayLaters = viewerIsLeader
+      ? classmates
+          .map((s) => {
+            const pl = store.getStudentPayLater(s.id);
+            return {
+              studentId: s.id,
+              fullName: s.fullName,
+              nis: s.studentId || "-",
+              usedAmount: pl.usedAmount,
+              maxLimit: pl.maxLimit,
+              currentDueDays: pl.currentDueDays,
+              dueAt: pl.dueAt,
+              isBalanceFrozen: pl.isBalanceFrozen,
+              isCooldownActive: pl.isCooldownActive,
+              cooldownRemainingDays: pl.cooldownRemainingDays,
+            };
+          })
+          .filter((item) => item.usedAmount > 0 || item.isCooldownActive)
+          .sort((a, b) => b.usedAmount - a.usedAmount)
+      : [];
+
     return NextResponse.json({
       className: userClassName,
       myBalance: currentUser.balance,
       payLater,
       payLaterConfig,
+      classPayLaters,
       totalBalance,
       totalStudents,
       totalTransactions,

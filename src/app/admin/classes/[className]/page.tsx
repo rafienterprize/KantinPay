@@ -57,6 +57,9 @@ export default function ClassDetailPage({
   } | null>(null);
   const [partialModalOpen, setPartialModalOpen] = useState(false);
   const [partialAmount, setPartialAmount] = useState("");
+  const [dueDaysModalOpen, setDueDaysModalOpen] = useState(false);
+  const [dueDaysInput, setDueDaysInput] = useState("2");
+  const [dueDaysLoading, setDueDaysLoading] = useState(false);
 
   useEffect(() => {
     const initClass = async () => {
@@ -137,6 +140,44 @@ export default function ClassDetailPage({
     }
   };
 
+  const handleSaveDueDays = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const numericDays = Number(dueDaysInput);
+    if (!numericDays || numericDays < 1 || numericDays > 30) {
+      setBillingFeedback({ type: "error", text: "Tenggat hari harus antara 1 sampai 30 hari." });
+      return;
+    }
+    setDueDaysLoading(true);
+    setBillingFeedback(null);
+    try {
+      const res = await fetch(
+        `/api/admin/classes/${encodeURIComponent(className)}/pay-billing`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: "set_due_days",
+            dueDays: numericDays,
+          }),
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        setBillingFeedback({ type: "error", text: data.error || "Gagal menyimpan tenggat hari." });
+        setDueDaysLoading(false);
+        return;
+      }
+      setBilling(data.billing);
+      setBillingFeedback({ type: "success", text: data.message });
+      setDueDaysModalOpen(false);
+      fetchStudents(className);
+    } catch {
+      setBillingFeedback({ type: "error", text: "Terjadi gangguan jaringan." });
+    } finally {
+      setDueDaysLoading(false);
+    }
+  };
+
   const filteredStudents = students
     .filter((s) => {
       const matchesSearch =
@@ -202,6 +243,17 @@ export default function ClassDetailPage({
                     Aktif
                   </span>
                 )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDueDaysInput(String(billing?.dueDays ?? 2));
+                    setDueDaysModalOpen(true);
+                  }}
+                  className="px-4 py-1.5 rounded-2xl border border-[#5CC0F7]/50 bg-[#D6EFFF]/50 hover:bg-[#D6EFFF] text-xs font-heading font-semibold text-[#0284c7] transition cursor-pointer"
+                >
+                  Atur Tenggat ({billing?.dueDays ?? 2} Hari)
+                </button>
 
                 <Link
                   href="/admin/classes"
@@ -299,10 +351,10 @@ export default function ClassDetailPage({
                     }`}
                   >
                     {isFrozen
-                      ? "Lewat Tenggat 1x24 Jam"
+                      ? `Lewat Tenggat ${billing?.dueDays ?? 2} Hari`
                       : unpaidAmount > 0
-                      ? "Menunggu Setoran 1x24 Jam"
-                      : "Semua Tagihan Lunas"}
+                      ? `Menunggu Setoran (${billing?.dueDays ?? 2} Hari)`
+                      : `Lunas • Tenggat ${billing?.dueDays ?? 2} Hari`}
                   </p>
                 </div>
 
@@ -665,6 +717,54 @@ export default function ClassDetailPage({
             </Button>
           </div>
         </div>
+      </Modal>
+
+      {/* Set Class Billing Due Days Modal */}
+      <Modal
+        isOpen={dueDaysModalOpen}
+        onClose={() => setDueDaysModalOpen(false)}
+        title={`Atur Tenggat Tagihan Kelas ${className}`}
+        description="Ubah batas waktu penyetoran tagihan kelas ke Koperasi (default 2 hari)"
+        hasUnsavedChanges={dueDaysInput !== String(billing?.dueDays ?? 2)}
+      >
+        <form onSubmit={handleSaveDueDays} className="space-y-4 py-2">
+          <Input
+            label="Tenggat Waktu Pembayaran (Hari)"
+            type="number"
+            min={1}
+            max={30}
+            value={dueDaysInput}
+            onChange={(e) =>
+              setDueDaysInput(e.target.value.replace(/^0+(?=\d)/, ""))
+            }
+            placeholder="2"
+          />
+
+          <p className="text-xs text-slate-500 leading-relaxed">
+            Default sistem adalah <strong>2 hari</strong> jika tidak diubah. Jika melewati batas hari yang ditentukan, saldo kelas akan otomatis dibekukan sementara sampai setoran diterima Koperasi.
+          </p>
+
+          <div className="flex gap-2.5 pt-2 border-t border-slate-100">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setDueDaysModalOpen(false)}
+              className="flex-1 rounded-2xl h-10 text-xs"
+            >
+              Batal
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              loading={dueDaysLoading}
+              className="flex-1 rounded-2xl h-10 text-xs"
+            >
+              Simpan Tenggat
+            </Button>
+          </div>
+        </form>
       </Modal>
 
       {/* Filter Modal */}

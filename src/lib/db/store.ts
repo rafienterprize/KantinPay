@@ -1310,7 +1310,7 @@ class DataStore {
     return this.classLeaderTopUpLogs.filter((log) => log.status === "pending");
   }
 
-  // Class Billing & 1x24h Freeze Management
+  // Class Billing & Configurable Deadline (Default 2 Hari) Freeze Management
   getClassBilling(className: string): ClassBilling {
     if (!(this.classBillings instanceof Map)) {
       this.classBillings = new Map();
@@ -1322,6 +1322,7 @@ class DataStore {
         totalBilled: 0,
         paidAmount: 0,
         remainingAmount: 0,
+        dueDays: 2,
         dueAt: null,
         isFrozen: false,
         updatedAt: new Date().toISOString(),
@@ -1334,7 +1335,54 @@ class DataStore {
 
     return {
       ...existing,
+      dueDays: existing.dueDays ?? 2,
       isFrozen,
+    };
+  }
+
+  setClassBillingDueDays(
+    className: string,
+    dueDays: number
+  ): { success: boolean; message: string; billing?: ClassBilling } {
+    if (!(this.classBillings instanceof Map)) {
+      this.classBillings = new Map();
+    }
+    const clampedDays = Math.max(1, Math.min(30, Math.floor(Number(dueDays))));
+    if (!clampedDays || Number.isNaN(clampedDays)) {
+      return { success: false, message: "Masukkan jumlah hari tenggat yang valid (1–30 hari)." };
+    }
+
+    const current = this.getClassBilling(className);
+    const oldDays = current.dueDays ?? 2;
+    const now = new Date().toISOString();
+
+    let nextDueAt = current.dueAt;
+    if (current.remainingAmount > 0) {
+      if (current.dueAt) {
+        const deltaMs = (clampedDays - oldDays) * 24 * 60 * 60 * 1000;
+        nextDueAt = new Date(
+          Math.max(Date.now() + 60 * 60 * 1000, new Date(current.dueAt).getTime() + deltaMs)
+        ).toISOString();
+      } else {
+        nextDueAt = new Date(Date.now() + clampedDays * 24 * 60 * 60 * 1000).toISOString();
+      }
+    }
+
+    this.classBillings.set(className, {
+      className,
+      totalBilled: current.totalBilled,
+      paidAmount: current.paidAmount,
+      remainingAmount: current.remainingAmount,
+      dueDays: clampedDays,
+      dueAt: nextDueAt,
+      lastPaymentAt: current.lastPaymentAt,
+      updatedAt: now,
+    });
+
+    return {
+      success: true,
+      message: `Tenggat tagihan kelas ${className} ke Koperasi diatur menjadi ${clampedDays} hari.`,
+      billing: this.getClassBilling(className),
     };
   }
 
@@ -1379,6 +1427,7 @@ class DataStore {
       totalBilled: isSettled ? 0 : current.totalBilled,
       paidAmount: isSettled ? 0 : newPaid,
       remainingAmount: newRemaining,
+      dueDays: current.dueDays ?? 2,
       dueAt: isSettled ? null : current.dueAt,
       lastPaymentAt: now,
       updatedAt: now,
@@ -1456,21 +1505,23 @@ class DataStore {
       });
     }
 
-    // Update class billing & set 1x24h deadline if not already set
+    // Update class billing & set deadline (default 2 hari, or custom admin setting) if not already set
     if (!(this.classBillings instanceof Map)) {
       this.classBillings = new Map();
     }
     const existingBill = this.classBillings.get(data.className);
-    const deadline24h = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    const dueDays = existingBill?.dueDays ?? 2;
+    const deadlineIso = new Date(Date.now() + dueDays * 24 * 60 * 60 * 1000).toISOString();
 
     this.classBillings.set(data.className, {
       className: data.className,
       totalBilled: (existingBill?.totalBilled || 0) + data.amount,
       paidAmount: existingBill?.paidAmount || 0,
       remainingAmount: (existingBill?.remainingAmount || 0) + data.amount,
+      dueDays,
       dueAt: existingBill && existingBill.remainingAmount > 0 && existingBill.dueAt
         ? existingBill.dueAt
-        : deadline24h,
+        : deadlineIso,
       lastPaymentAt: existingBill?.lastPaymentAt,
       updatedAt: now,
     });
@@ -1486,7 +1537,7 @@ class DataStore {
     this.notifications.unshift({
       id: `notif-${Date.now()}`,
       userId: "usr-admin-1", // Admin user ID
-      title: "Log Top-Up Ketua Kelas (Tagihan 1x24 Jam)",
+      title: `Log Top-Up Ketua Kelas (Tenggat ${dueDays} Hari)`,
       message: `${data.classLeaderName} (Kelas ${data.className}) melakukan top-up Rp${data.amount.toLocaleString("id-ID")} untuk ${data.targetStudentName} (NIS: ${data.targetStudentNis}). Masuk tagihan kelas ke Koperasi.`,
       type: "info",
       createdAt: now,

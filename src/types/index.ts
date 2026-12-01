@@ -92,6 +92,7 @@ export interface ClassBilling {
   totalBilled: number;
   paidAmount: number;
   remainingAmount: number;
+  dueDays?: number; // Tenggat pembayaran kelas ke Koperasi dalam hari (default 2 hari)
   dueAt: string | null;
   isFrozen: boolean;
   lastPaymentAt?: string;
