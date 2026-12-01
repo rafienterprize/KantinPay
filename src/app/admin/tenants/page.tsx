@@ -14,6 +14,10 @@ import {
   CheckCircle2,
   AlertCircle,
   Plus,
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -37,10 +41,13 @@ export default function TenantsPage() {
 
   // Add Tenant Modal
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [showTenantPassword, setShowTenantPassword] = useState(false);
   const [newTenant, setNewTenant] = useState({
     name: "",
     ownerName: "",
     whatsappNumber: "",
+    email: "",
+    password: "",
     category: "Makanan Berat",
     description: "",
   });
@@ -100,10 +107,13 @@ export default function TenantsPage() {
       }
 
       setAddModalOpen(false);
+      setShowTenantPassword(false);
       setNewTenant({
         name: "",
         ownerName: "",
         whatsappNumber: "",
+        email: "",
+        password: "",
         category: "Makanan Berat",
         description: "",
       });
@@ -392,8 +402,8 @@ export default function TenantsPage() {
       <Modal
         isOpen={addModalOpen}
         onClose={() => setAddModalOpen(false)}
-        title="Daftarkan Tenant Kantin Baru"
-        description="Tambahkan unit kantin sekolah ke sistem pembayaran KantinPay"
+        title="Daftarkan Kantin Baru"
+        description="Tambahkan unit kantin sekolah beserta akun login pedagang ke KantinPay"
       >
         <form onSubmit={handleAddTenantSubmit} className="space-y-3.5 py-1">
           {addError && (
@@ -428,6 +438,39 @@ export default function TenantsPage() {
             placeholder="081311223309"
             icon={<Phone className="w-4 h-4" />}
           />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Input
+              label="Email Akun Kantin"
+              type="email"
+              required
+              value={newTenant.email}
+              onChange={(e) => setNewTenant({ ...newTenant, email: e.target.value })}
+              placeholder="kantin9@kantinpay.sch.id"
+              icon={<Mail className="w-4 h-4" />}
+            />
+
+            <div className="relative">
+              <Input
+                label="Kata Sandi Akun"
+                type={showTenantPassword ? "text" : "password"}
+                required
+                minLength={6}
+                value={newTenant.password}
+                onChange={(e) => setNewTenant({ ...newTenant, password: e.target.value })}
+                placeholder="Minimal 6 karakter"
+                icon={<Lock className="w-4 h-4" />}
+              />
+              <button
+                type="button"
+                onClick={() => setShowTenantPassword((prev) => !prev)}
+                className="absolute right-3.5 top-[34px] text-slate-400 hover:text-slate-600 transition cursor-pointer"
+                aria-label={showTenantPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+              >
+                {showTenantPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
 
           <div>
             <Select
@@ -469,7 +512,7 @@ export default function TenantsPage() {
               loading={addLoading}
               className="rounded-2xl px-6"
             >
-              Simpan Data Tenant
+              Simpan Data Kantin
             </Button>
           </div>
         </form>
