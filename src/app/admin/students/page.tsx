@@ -234,13 +234,6 @@ export default function StudentsPage() {
               Kelola saldo digital, top-up tunai koperasi, dan identitas siswa sekolah.
             </p>
           </div>
-
-          {/* Status Koneksi box on the right */}
-          <div className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-heading self-start sm:self-auto">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-slate-700 font-semibold">Status Koneksi:</span>
-            <span className="text-emerald-700 font-bold">Terhubung Realtime</span>
-          </div>
         </div>
 
         {/* Three Filter Controls matching wireframe */}
