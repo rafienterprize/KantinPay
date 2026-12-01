@@ -525,6 +525,14 @@ export default function StudentsPage() {
         onClose={() => setAddModalOpen(false)}
         title="Tambah Data Siswa Baru"
         description="Daftarkan akun siswa baru ke dalam ekosistem KantinPay"
+        hasUnsavedChanges={Boolean(
+          newStudent.fullName.trim() ||
+            newStudent.studentId.trim() ||
+            newStudent.email.trim() ||
+            newStudent.password.trim() ||
+            newStudent.whatsappNumber.trim() ||
+            newStudent.initialBalance > 0
+        )}
       >
         <form onSubmit={handleAddStudentSubmit} className="space-y-3.5 py-1">
           {addError && (

@@ -416,6 +416,14 @@ export default function TenantsPage() {
         onClose={() => setAddModalOpen(false)}
         title="Daftarkan Kantin Baru"
         description="Tambahkan unit kantin sekolah beserta akun login pedagang ke KantinPay"
+        hasUnsavedChanges={Boolean(
+          newTenant.name.trim() ||
+            newTenant.ownerName.trim() ||
+            newTenant.whatsappNumber.trim() ||
+            newTenant.email.trim() ||
+            newTenant.password.trim() ||
+            newTenant.description.trim()
+        )}
       >
         <form onSubmit={handleAddTenantSubmit} className="space-y-3.5 py-1">
           {addError && (

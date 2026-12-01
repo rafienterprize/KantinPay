@@ -171,7 +171,6 @@ export function TenantDetailModal({
         description="Ubah informasi tenant kantin"
         maxWidth="xl"
         showCloseButton={false}
-        disableBackdropClick={true}
       >
         <div className="space-y-5 py-3">
           {/* Tenant Identity Card */}
