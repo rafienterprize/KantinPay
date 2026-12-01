@@ -40,11 +40,17 @@ export async function GET(req: NextRequest) {
     }
 
     const viewerIsLeader = Boolean(currentUser.isClassLeader);
+    const viewerHasPrivacy = Boolean(currentUser.privacyMode);
 
     const enrichedStudents = students.map((s) => {
       const hasPrivacy = Boolean(s.privacyMode);
-      // Class Leader & the student themselves can always see real amounts; regular classmates see masked values
-      const shouldMask = hasPrivacy && !viewerIsLeader && s.id !== currentUser.id;
+      // Reciprocal WhatsApp-style privacy:
+      // - Class Leader & the student themselves always see real amounts.
+      // - Regular students cannot see a classmate if EITHER that classmate OR the viewer has privacyMode ON.
+      const shouldMask =
+        !viewerIsLeader &&
+        s.id !== currentUser.id &&
+        (hasPrivacy || viewerHasPrivacy);
 
       return {
         ...s,
@@ -59,6 +65,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       className: userClassName,
       viewerIsLeader,
+      viewerHasPrivacy,
       students: enrichedStudents,
     });
   } catch (error) {

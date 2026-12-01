@@ -68,15 +68,18 @@ export async function GET(req: NextRequest) {
     }
 
     const viewerIsLeader = Boolean(currentUser.isClassLeader);
+    const viewerHasPrivacy = Boolean(currentUser.privacyMode);
     const privacyMap = new Map<string, boolean>();
     for (const s of classmates) {
       privacyMap.set(s.id, Boolean(s.privacyMode));
     }
 
+    // Reciprocal WhatsApp-style privacy:
+    // Class Leader & own data are never masked; otherwise masked if target OR viewer has privacy ON.
     const shouldMaskStudent = (targetStudentId?: string) => {
       if (!targetStudentId) return false;
       if (viewerIsLeader || targetStudentId === currentUser.id) return false;
-      return Boolean(privacyMap.get(targetStudentId));
+      return viewerHasPrivacy || Boolean(privacyMap.get(targetStudentId));
     };
 
     const topSpenders = Array.from(spendingByStudent.values())
