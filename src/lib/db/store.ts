@@ -1555,6 +1555,10 @@ declare global {
 }
 
 const existingStore = global.__kantinpayStore;
+if (existingStore) {
+  // Always refresh prototype on HMR so newly added methods are immediately available
+  Object.setPrototypeOf(existingStore, DataStore.prototype);
+}
 export const store =
   existingStore &&
   typeof existingStore.syncSeedData === "function" &&

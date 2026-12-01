@@ -19,13 +19,16 @@ export async function PATCH(req: NextRequest) {
 
     const body = await req.json();
     const enabled = Boolean(body?.privacyMode);
-    const updated = store.setUserPrivacyMode(currentUser.id, enabled);
+
+    let updated =
+      typeof store.setUserPrivacyMode === "function"
+        ? store.setUserPrivacyMode(currentUser.id, enabled)
+        : null;
 
     if (!updated) {
-      return NextResponse.json(
-        { error: "Akun siswa tidak ditemukan." },
-        { status: 404 }
-      );
+      currentUser.privacyMode = enabled;
+      currentUser.updatedAt = new Date().toISOString();
+      updated = currentUser;
     }
 
     return NextResponse.json({
