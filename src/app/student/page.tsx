@@ -531,22 +531,22 @@ export default function StudentDashboardPage() {
                 </button>
               </div>
 
-              <p className="text-xs text-slate-500 leading-relaxed">
+              <p className="text-xs text-slate-600 leading-relaxed">
                 {user?.privacyMode ? (
                   <>
-                    <strong className="text-slate-800">Mode Privasi Aktif (Timbal Balik):</strong> Saldo &amp; transaksi Anda disembunyikan (<span className="font-heading font-bold text-slate-700">Rp ••••••</span>) dari teman sekelas, dan Anda juga tidak dapat melihat saldo/transaksi teman — seperti fitur privasi WhatsApp.
+                    <strong className="text-slate-800">Mode Privasi Aktif:</strong> Saldo &amp; transaksi Anda disembunyikan (<span className="font-heading font-bold text-slate-700">Rp ••••••</span>) dari teman sekelas, dan Anda juga tidak dapat melihat saldo maupun transaksi teman.
                   </>
                 ) : (
                   <>
-                    Aktifkan agar saldo &amp; riwayat transaksi Anda tidak dilihat teman sekelas (biar tidak mudah diutangi). Berlaku <strong>timbal balik</strong> seperti WhatsApp: jika Anda menyembunyikan milik sendiri, Anda juga tidak bisa melihat milik teman.
+                    Aktifkan untuk menjaga kerahasiaan nominal saldo &amp; riwayat transaksi Anda dari teman sekelas. Berlaku <strong>timbal balik</strong>: jika Anda menyembunyikan milik sendiri, Anda juga tidak dapat melihat milik teman.
                   </>
                 )}
               </p>
 
-              <div className="p-3 rounded-2xl bg-[#D6EFFF]/40 border border-[#5CC0F7]/30 flex items-start gap-2.5 text-[11px] text-slate-700 leading-relaxed">
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-2.5 text-[11px] text-slate-600 leading-relaxed">
                 <Lock className="w-3.5 h-3.5 text-[#0284c7] shrink-0 mt-0.5" />
                 <span>
-                  <strong>Catatan:</strong> Pengaturan privasi ini <strong>tidak berlaku bagi Ketua Kelas</strong> &amp; Admin Koperasi. Ketua Kelas tetap dapat melihat saldo serta transaksi Anda untuk kebutuhan top-up dan menjaga transparansi kelas.
+                  <strong className="text-slate-800">Catatan:</strong> Pengaturan privasi ini <strong className="text-slate-800">tidak berlaku bagi Ketua Kelas</strong> &amp; Admin Koperasi. Ketua Kelas tetap dapat melihat saldo serta transaksi Anda untuk kebutuhan top-up dan transparansi kelas.
                 </span>
               </div>
 
