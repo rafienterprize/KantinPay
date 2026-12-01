@@ -34,8 +34,8 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({
       privacyMode: Boolean(updated.privacyMode),
       message: updated.privacyMode
-        ? "Mode Privasi AKTIF. Saldo dan transaksi Anda disembunyikan dari sesama siswa biasa (Ketua Kelas & Koperasi tetap dapat melihat)."
-        : "Mode Privasi NONAKTIF. Saldo dan transaksi Anda kini dapat dilihat di daftar kelas.",
+        ? "Mode Privasi AKTIF (timbal balik). Teman tidak bisa melihat saldo/transaksi Anda, dan Anda juga tidak bisa melihat milik teman. Ketua Kelas & Koperasi tetap dapat melihat."
+        : "Mode Privasi NONAKTIF. Anda dan teman sekelas (yang tidak menyalakan privasi) kini dapat saling melihat saldo & aktivitas kelas.",
     });
   } catch (error) {
     console.error("Failed to toggle privacy mode:", error);

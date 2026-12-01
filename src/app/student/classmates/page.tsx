@@ -42,6 +42,9 @@ export default function ClassmatesPage() {
 
   useEffect(() => {
     fetchData();
+    const onPrivacyChanged = () => fetchData();
+    window.addEventListener("kantinpay:privacy-changed", onPrivacyChanged);
+    return () => window.removeEventListener("kantinpay:privacy-changed", onPrivacyChanged);
   }, []);
 
   const fetchData = async () => {
@@ -240,6 +243,14 @@ export default function ClassmatesPage() {
 
           {/* Students Table (Matching Admin Table) */}
           <div className="rounded-3xl bg-white border border-[#D1D1D1]/60 shadow-xs overflow-hidden">
+            {!user?.isClassLeader && user?.privacyMode && (
+              <div className="px-6 py-3.5 bg-[#D6EFFF]/50 border-b border-[#5CC0F7]/30 flex items-center gap-2.5 text-xs text-slate-700">
+                <EyeOff className="w-4 h-4 text-[#0284c7] shrink-0" />
+                <span>
+                  <strong>Mode Privasi Anda sedang AKTIF:</strong> Karena bersifat timbal balik seperti WhatsApp, saldo &amp; total jajan teman sekelas disembunyikan. Matikan Mode Privasi di Dashboard atau menu Akun untuk melihat kembali.
+                </span>
+              </div>
+            )}
             {/* Table Header */}
             <div className="bg-[#D6EFFF] border-b border-[#5CC0F7]/30 px-6 py-3.5 grid grid-cols-12 text-xs font-heading font-bold text-slate-700 uppercase tracking-wider">
               <div className="col-span-5">Nama Siswa</div>

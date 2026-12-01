@@ -107,6 +107,8 @@ export default function StudentDashboardPage() {
       if (res.ok) {
         setUser((prev) => (prev ? { ...prev, privacyMode: Boolean(data.privacyMode) } : prev));
         setPrivacyNotice(data.message);
+        // Immediately refresh class stats so reciprocal masking applies right away
+        fetchData();
       }
     } finally {
       setPrivacyLoading(false);
@@ -123,6 +125,9 @@ export default function StudentDashboardPage() {
       })
     );
     fetchData();
+    const onPrivacyChanged = () => fetchData();
+    window.addEventListener("kantinpay:privacy-changed", onPrivacyChanged);
+    return () => window.removeEventListener("kantinpay:privacy-changed", onPrivacyChanged);
   }, []);
 
   const fetchData = async () => {
@@ -529,11 +534,11 @@ export default function StudentDashboardPage() {
               <p className="text-xs text-slate-500 leading-relaxed">
                 {user?.privacyMode ? (
                   <>
-                    <strong className="text-slate-800">Mode Privasi Aktif:</strong> Nominal saldo &amp; riwayat jajan Anda disembunyikan (<span className="font-heading font-bold text-slate-700">Rp ••••••</span>) dari sesama siswa biasa agar tidak mudah diutangi teman.
+                    <strong className="text-slate-800">Mode Privasi Aktif (Timbal Balik):</strong> Saldo &amp; transaksi Anda disembunyikan (<span className="font-heading font-bold text-slate-700">Rp ••••••</span>) dari teman sekelas, dan Anda juga tidak dapat melihat saldo/transaksi teman — seperti fitur privasi WhatsApp.
                   </>
                 ) : (
                   <>
-                    Aktifkan agar nominal saldo &amp; riwayat transaksi Anda disembunyikan dari teman sekelas (mencegah pinjam/utang saldo antar teman).
+                    Aktifkan agar saldo &amp; riwayat transaksi Anda tidak dilihat teman sekelas (biar tidak mudah diutangi). Berlaku <strong>timbal balik</strong> seperti WhatsApp: jika Anda menyembunyikan milik sendiri, Anda juga tidak bisa melihat milik teman.
                   </>
                 )}
               </p>

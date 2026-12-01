@@ -106,6 +106,7 @@ export function StudentLayout({
           if (updated) cachedStudentUser = updated;
           return updated;
         });
+        window.dispatchEvent(new Event("kantinpay:privacy-changed"));
       }
     } finally {
       setPrivacyLoading(false);
@@ -589,7 +590,7 @@ export function StudentLayout({
               </button>
             </div>
             <p className="text-[11px] text-slate-600 leading-relaxed">
-              Aktifkan agar nominal saldo &amp; riwayat jajan Anda tidak dilihat sesama siswa (biar tidak mudah diutangi teman). <strong>Ketua Kelas &amp; Admin Koperasi tetap dapat melihat</strong> untuk keperluan top-up dan pencatatan kelas.
+              Berlaku <strong>timbal balik</strong> seperti WhatsApp: jika ON, teman tidak bisa melihat saldo/transaksi Anda dan Anda juga tidak bisa melihat milik teman (mencegah diutangi teman). <strong>Ketua Kelas &amp; Admin Koperasi tetap dapat melihat</strong>.
             </p>
           </div>
 
