@@ -12,9 +12,16 @@ export async function POST(request: Request) {
     const body = await request.json();
     const { studentId, amount } = body;
 
+    const MAX_TOPUP_AMOUNT = 500000;
     const parsedAmount = parseInt(amount, 10);
     if (isNaN(parsedAmount) || parsedAmount <= 0) {
       return NextResponse.json({ error: "Nominal top up tidak valid. Masukkan jumlah di atas 0." }, { status: 400 });
+    }
+    if (parsedAmount > MAX_TOPUP_AMOUNT) {
+      return NextResponse.json(
+        { error: "Nominal top up maksimal Rp 500.000 per transaksi." },
+        { status: 400 }
+      );
     }
 
     const result = topupService.performTopUp(studentId, parsedAmount, session.id);

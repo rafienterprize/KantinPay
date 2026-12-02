@@ -26,9 +26,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Siswa tujuan dan nominal wajib diisi." }, { status: 400 });
     }
 
+    const MAX_TOPUP_AMOUNT = 500000;
     const numericAmount = Math.floor(Number(amount));
     if (!numericAmount || numericAmount <= 0) {
       return NextResponse.json({ error: "Nominal top-up harus lebih besar dari Rp 0." }, { status: 400 });
+    }
+    if (numericAmount > MAX_TOPUP_AMOUNT) {
+      return NextResponse.json(
+        { error: "Nominal top-up maksimal Rp 500.000 per transaksi." },
+        { status: 400 }
+      );
     }
 
     // Get target student

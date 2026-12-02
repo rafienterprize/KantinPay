@@ -160,16 +160,30 @@ export function ClassLeaderTopUpModal({
           </div>
         </div>
 
-        {/* Amount Input */}
+        {/* Amount Input (Hard-clamped to Rp 500.000, no stuck 0) */}
         <div>
           <Input
             label="Nominal Top-Up (Rp)"
             type="number"
+            min={1000}
+            max={500000}
+            step={1000}
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
+            onChange={(e) => {
+              const digits = e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+              if (digits === "") {
+                setAmount("");
+                return;
+              }
+              if (Number(digits) > 500000) return;
+              setAmount(digits);
+            }}
             placeholder="Masukkan nominal"
             icon={<ArrowUpCircle className="w-4 h-4 text-slate-400" />}
           />
+          <p className="text-[11px] text-slate-500 mt-1.5">
+            Maksimal nominal top-up <strong>Rp 500.000</strong> per transaksi.
+          </p>
         </div>
 
         {/* Quick Amount Buttons */}

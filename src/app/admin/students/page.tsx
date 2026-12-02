@@ -47,12 +47,14 @@ export default function StudentsPage() {
   const [limit] = useState(10);
   const [totalStudents, setTotalStudents] = useState(0);
 
-  // Top Up Modal state
+  // Top Up Modal state (string-backed with hard max limit Rp 500.000 so user cannot spam 0s)
+  const MAX_TOPUP_AMOUNT = 500000;
   const [topUpModalOpen, setTopUpModalOpen] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState<User | null>(null);
-  const [topUpAmount, setTopUpAmount] = useState<number>(50000);
+  const [topUpAmount, setTopUpAmount] = useState<string>("50000");
   const [topUpLoading, setTopUpLoading] = useState(false);
   const [topUpMessage, setTopUpMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const numericTopUpAmount = Math.floor(Number(topUpAmount)) || 0;
 
   // Add Student Modal state
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -120,13 +122,24 @@ export default function StudentsPage() {
 
   const handleOpenTopUp = (student: User) => {
     setSelectedStudent(student);
-    setTopUpAmount(50000);
+    setTopUpAmount("50000");
     setTopUpMessage(null);
     setTopUpModalOpen(true);
   };
 
   const handleExecuteTopUp = async () => {
     if (!selectedStudent) return;
+    if (numericTopUpAmount <= 0) {
+      setTopUpMessage({ type: "error", text: "Masukkan nominal top up lebih dari Rp 0." });
+      return;
+    }
+    if (numericTopUpAmount > MAX_TOPUP_AMOUNT) {
+      setTopUpMessage({
+        type: "error",
+        text: `Nominal top up maksimal ${formatRupiah(MAX_TOPUP_AMOUNT)} per transaksi.`,
+      });
+      return;
+    }
     setTopUpLoading(true);
     setTopUpMessage(null);
 
@@ -136,7 +149,7 @@ export default function StudentsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           studentId: selectedStudent.id,
-          amount: topUpAmount,
+          amount: numericTopUpAmount,
         }),
       });
 
@@ -149,7 +162,7 @@ export default function StudentsPage() {
 
       setTopUpMessage({
         type: "success",
-        text: `Top up ${formatRupiah(topUpAmount)} untuk ${selectedStudent.fullName} berhasil!`,
+        text: `Top up ${formatRupiah(numericTopUpAmount)} untuk ${selectedStudent.fullName} berhasil!`,
       });
 
       // Refresh student list
@@ -435,9 +448,9 @@ export default function StudentsPage() {
                   <button
                     key={amt}
                     type="button"
-                    onClick={() => setTopUpAmount(amt)}
+                    onClick={() => setTopUpAmount(String(amt))}
                     className={`py-2 px-1 rounded-xl text-xs font-heading font-bold border transition cursor-pointer ${
-                      topUpAmount === amt
+                      numericTopUpAmount === amt
                         ? "bg-[#5CC0F7] text-white border-[#5CC0F7] shadow-xs"
                         : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
                     }`}
@@ -448,23 +461,37 @@ export default function StudentsPage() {
               </div>
             </div>
 
-            {/* Custom Input */}
-            <Input
-              label="Nominal Top Up (Rp)"
-              type="number"
-              min="1000"
-              step="1000"
-              value={topUpAmount}
-              onChange={(e) => setTopUpAmount(Number(e.target.value))}
-              placeholder="50000"
-              icon={<Wallet className="w-4 h-4" />}
-            />
+            {/* Custom Input (Hard-clamped to Rp 500.000, no stuck 0) */}
+            <div>
+              <Input
+                label="Nominal Top Up (Rp)"
+                type="number"
+                min={1000}
+                max={MAX_TOPUP_AMOUNT}
+                step={1000}
+                value={topUpAmount}
+                onChange={(e) => {
+                  const digits = e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+                  if (digits === "") {
+                    setTopUpAmount("");
+                    return;
+                  }
+                  if (Number(digits) > MAX_TOPUP_AMOUNT) return;
+                  setTopUpAmount(digits);
+                }}
+                placeholder="50000"
+                icon={<Wallet className="w-4 h-4" />}
+              />
+              <p className="text-[11px] text-slate-500 mt-1.5">
+                Maksimal nominal top up <strong>{formatRupiah(MAX_TOPUP_AMOUNT)}</strong> per transaksi.
+              </p>
+            </div>
 
             {/* Summary preview */}
             <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 text-xs flex justify-between items-center font-heading">
               <span className="text-slate-500">Total Saldo Setelah Top Up:</span>
               <span className="font-bold text-emerald-600 text-sm">
-                {formatRupiah(selectedStudent.balance + (topUpAmount || 0))}
+                {formatRupiah(selectedStudent.balance + numericTopUpAmount)}
               </span>
             </div>
 
