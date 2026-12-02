@@ -33,6 +33,7 @@ export default function LoginPage() {
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+  const [devToolsDetected, setDevToolsDetected] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
@@ -52,7 +53,7 @@ export default function LoginPage() {
     } catch {
       // ignore storage errors
     }
-    // Anti-inspect deterrents on Login page (block context menu & DevTools/View-Source shortcuts)
+    // Anti-inspect deterrents + docked DevTools detection (handles F12 opened before hydration/refresh)
     const preventContextMenu = (e: MouseEvent) => e.preventDefault();
     const preventInspectKeys = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
@@ -65,11 +66,30 @@ export default function LoginPage() {
         e.stopPropagation();
       }
     };
+
+    const checkDevToolsOpen = () => {
+      // Ignore mobile touch devices where browser chrome differences can be larger
+      if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) {
+        setDevToolsDetected(false);
+        return;
+      }
+      const widthDiff = Math.abs(window.outerWidth - window.innerWidth);
+      const heightDiff = Math.abs(window.outerHeight - window.innerHeight);
+      const isOpen = widthDiff > 180 || heightDiff > 220;
+      setDevToolsDetected(isOpen);
+    };
+
+    checkDevToolsOpen();
     document.addEventListener("contextmenu", preventContextMenu);
     document.addEventListener("keydown", preventInspectKeys, true);
+    window.addEventListener("resize", checkDevToolsOpen);
+    const devToolsInterval = setInterval(checkDevToolsOpen, 800);
+
     return () => {
       document.removeEventListener("contextmenu", preventContextMenu);
       document.removeEventListener("keydown", preventInspectKeys, true);
+      window.removeEventListener("resize", checkDevToolsOpen);
+      clearInterval(devToolsInterval);
     };
   }, []);
 
