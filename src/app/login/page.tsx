@@ -29,6 +29,8 @@ export default function LoginPage() {
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const [passwordError, setPasswordError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
@@ -55,6 +57,26 @@ export default function LoginPage() {
     e.preventDefault();
     setErrorMessage("");
     setSuccessMessage("");
+
+    let hasFieldError = false;
+    if (!email.trim()) {
+      setEmailError("Mohon masukkan email atau username Anda.");
+      hasFieldError = true;
+    } else {
+      setEmailError("");
+    }
+
+    if (!password.trim()) {
+      setPasswordError("Mohon masukkan password Anda.");
+      hasFieldError = true;
+    } else {
+      setPasswordError("");
+    }
+
+    if (hasFieldError) {
+      return;
+    }
+
     if (TURNSTILE_SITE_KEY && !turnstileToken) {
       setErrorMessage("Silakan selesaikan verifikasi keamanan Cloudflare terlebih dahulu.");
       return;
@@ -186,6 +208,7 @@ export default function LoginPage() {
           method="post"
           action="/login"
           autoComplete="on"
+          noValidate
           onSubmit={handleSubmit}
           className="space-y-4"
         >
@@ -201,7 +224,11 @@ export default function LoginPage() {
             spellCheck={false}
             required
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (emailError) setEmailError("");
+            }}
+            error={emailError || undefined}
             placeholder="Masukkan Email"
             icon={<Mail className="w-4 h-4" />}
           />
@@ -214,7 +241,11 @@ export default function LoginPage() {
             autoComplete="current-password"
             required
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              if (passwordError) setPasswordError("");
+            }}
+            error={passwordError || undefined}
             placeholder="Masukkan Password"
             icon={<Lock className="w-4 h-4" />}
             rightElement={
