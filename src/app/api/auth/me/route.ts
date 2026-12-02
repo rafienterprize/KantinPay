@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/auth/session";
+import { getSession, destroySession } from "@/lib/auth/session";
 import { store } from "@/lib/db/store";
 
 export async function GET() {
@@ -10,21 +10,33 @@ export async function GET() {
 
   // Fetch fresh balance and details from store
   const user = store.getUserById(session.id);
+
+  // If the account was deleted or deactivated by Admin Koperasi, invalidate session immediately
+  if (!user || user.status !== "active") {
+    await destroySession();
+    return NextResponse.json(
+      {
+        user: null,
+        accountDeleted: true,
+        error: "Akun Anda telah dihapus oleh Koperasi Sekolah.",
+      },
+      { status: 401 }
+    );
+  }
+
   return NextResponse.json({
-    user: user
-      ? {
-          id: user.id,
-          fullName: user.fullName,
-          email: user.email,
-          role: user.role,
-          balance: user.balance,
-          studentId: user.studentId,
-          className: user.className,
-          isClassLeader: Boolean(user.isClassLeader),
-          privacyMode: Boolean(user.privacyMode),
-          whatsappNumber: user.whatsappNumber,
-          status: user.status,
-        }
-      : session,
+    user: {
+      id: user.id,
+      fullName: user.fullName,
+      email: user.email,
+      role: user.role,
+      balance: user.balance,
+      studentId: user.studentId,
+      className: user.className,
+      isClassLeader: Boolean(user.isClassLeader),
+      privacyMode: Boolean(user.privacyMode),
+      whatsappNumber: user.whatsappNumber,
+      status: user.status,
+    },
   });
 }

@@ -57,8 +57,14 @@ export default function ClassmatesPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const userRes = await fetch("/api/auth/me");
+      const userRes = await fetch("/api/auth/me", { cache: "no-store" });
       if (userRes.status === 401) {
+        const errData = await userRes.json().catch(() => ({}));
+        if (errData?.accountDeleted) {
+          window.dispatchEvent(new Event("kantinpay:account-deleted"));
+          setLoading(false);
+          return;
+        }
         window.location.href = "/login";
         return;
       }
