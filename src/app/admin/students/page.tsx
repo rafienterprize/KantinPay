@@ -51,7 +51,7 @@ export default function StudentsPage() {
   const MAX_TOPUP_AMOUNT = 10000000;
   const [topUpModalOpen, setTopUpModalOpen] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState<User | null>(null);
-  const [topUpAmount, setTopUpAmount] = useState<string>("50000");
+  const [topUpAmount, setTopUpAmount] = useState<string>("");
   const [topUpLoading, setTopUpLoading] = useState(false);
   const [topUpMessage, setTopUpMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const numericTopUpAmount = Math.floor(Number(topUpAmount)) || 0;
@@ -122,7 +122,7 @@ export default function StudentsPage() {
 
   const handleOpenTopUp = (student: User) => {
     setSelectedStudent(student);
-    setTopUpAmount("50000");
+    setTopUpAmount("");
     setTopUpMessage(null);
     setTopUpModalOpen(true);
   };
@@ -461,31 +461,26 @@ export default function StudentsPage() {
               </div>
             </div>
 
-            {/* Custom Input (Hard-clamped to Rp 500.000, no stuck 0) */}
-            <div>
-              <Input
-                label="Nominal Top Up (Rp)"
-                type="number"
-                min={1000}
-                max={MAX_TOPUP_AMOUNT}
-                step={1000}
-                value={topUpAmount}
-                onChange={(e) => {
-                  const digits = e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
-                  if (digits === "") {
-                    setTopUpAmount("");
-                    return;
-                  }
-                  if (Number(digits) > MAX_TOPUP_AMOUNT) return;
-                  setTopUpAmount(digits);
-                }}
-                placeholder="50000"
-                icon={<Wallet className="w-4 h-4" />}
-              />
-              <p className="text-[11px] text-slate-500 mt-1.5">
-                Maksimal nominal top up <strong>{formatRupiah(MAX_TOPUP_AMOUNT)}</strong> per transaksi.
-              </p>
-            </div>
+            {/* Custom Input (Hard-clamped to Rp 10.000.000, no stuck 0) */}
+            <Input
+              label="Nominal Top Up (Rp)"
+              type="number"
+              min={1000}
+              max={MAX_TOPUP_AMOUNT}
+              step={1000}
+              value={topUpAmount}
+              onChange={(e) => {
+                const digits = e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+                if (digits === "") {
+                  setTopUpAmount("");
+                  return;
+                }
+                if (Number(digits) > MAX_TOPUP_AMOUNT) return;
+                setTopUpAmount(digits);
+              }}
+              placeholder="Masukkan Nominal"
+              icon={<Wallet className="w-4 h-4" />}
+            />
 
             {/* Summary preview */}
             <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 text-xs flex justify-between items-center font-heading">

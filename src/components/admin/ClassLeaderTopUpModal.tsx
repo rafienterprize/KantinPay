@@ -178,12 +178,9 @@ export function ClassLeaderTopUpModal({
               if (Number(digits) > 10000000) return;
               setAmount(digits);
             }}
-            placeholder="Masukkan nominal"
+            placeholder="Masukkan Nominal"
             icon={<ArrowUpCircle className="w-4 h-4 text-slate-400" />}
           />
-          <p className="text-[11px] text-slate-500 mt-1.5">
-            Maksimal nominal top-up <strong>Rp 10.000.000</strong> per transaksi.
-          </p>
         </div>
 
         {/* Quick Amount Buttons */}
