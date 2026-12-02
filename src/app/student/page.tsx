@@ -24,6 +24,10 @@ import { formatRupiah } from "@/lib/utils";
 import { Skeleton, SkeletonCard } from "@/components/ui/Skeleton";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
+import {
+  ClassLeaderPayLaterRepayModal,
+  ClassLeaderPayLaterTarget,
+} from "@/components/student/ClassLeaderPayLaterRepayModal";
 import { useCanteenCount } from "@/hooks/useCanteenCount";
 import {
   NotificationItem,
@@ -111,6 +115,7 @@ export default function StudentDashboardPage() {
   const [todayString, setTodayString] = useState("");
   const [privacyLoading, setPrivacyLoading] = useState(false);
   const [privacyNotice, setPrivacyNotice] = useState<string | null>(null);
+  const [repayModalTarget, setRepayModalTarget] = useState<ClassLeaderPayLaterTarget | null>(null);
 
   const handleTogglePrivacy = async () => {
     if (!user || privacyLoading) return;
@@ -714,15 +719,37 @@ export default function StudentDashboardPage() {
                               : `Batas ${item.currentDueDays} hari`}
                           </p>
                         </div>
-                        <span
-                          className={`font-heading font-bold text-xs shrink-0 ${
-                            item.usedAmount > 0 ? "text-rose-600" : "text-slate-500"
-                          }`}
-                        >
-                          {item.usedAmount > 0
-                            ? formatRupiah(item.usedAmount)
-                            : "Lunas"}
-                        </span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span
+                            className={`font-heading font-bold text-xs ${
+                              item.usedAmount > 0 ? "text-rose-600" : "text-slate-500"
+                            }`}
+                          >
+                            {item.usedAmount > 0
+                              ? formatRupiah(item.usedAmount)
+                              : "Lunas"}
+                          </span>
+                          {item.usedAmount > 0 && (
+                            <Button
+                              type="button"
+                              variant="primary"
+                              size="sm"
+                              onClick={() =>
+                                setRepayModalTarget({
+                                  studentId: item.studentId,
+                                  fullName: item.fullName,
+                                  nis: item.nis,
+                                  className: stats?.className,
+                                  usedAmount: item.usedAmount,
+                                  currentDueDays: item.currentDueDays,
+                                })
+                              }
+                              className="rounded-xl px-2.5 h-7 text-[11px]"
+                            >
+                              Terima Bayar
+                            </Button>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -1044,6 +1071,14 @@ export default function StudentDashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Class Leader PayLater Repay Modal */}
+      <ClassLeaderPayLaterRepayModal
+        isOpen={Boolean(repayModalTarget)}
+        onClose={() => setRepayModalTarget(null)}
+        target={repayModalTarget}
+        onSuccess={() => fetchData()}
+      />
 
       {/* Filter Menu Modal */}
       <Modal
