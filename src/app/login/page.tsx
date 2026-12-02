@@ -202,7 +202,7 @@ export default function LoginPage() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="nama@kantinpay.sch.id"
+            placeholder="Masukkan Email"
             icon={<Mail className="w-4 h-4" />}
           />
 
@@ -215,7 +215,7 @@ export default function LoginPage() {
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
+            placeholder="Masukkan Password"
             icon={<Lock className="w-4 h-4" />}
             rightElement={
               <button
