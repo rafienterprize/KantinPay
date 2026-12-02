@@ -18,10 +18,9 @@ function getKeyBundle(): RsaKeyBundle {
   if (!global.__kantinpayLoginRsa) {
     const { publicKey, privateKey } = crypto.generateKeyPairSync("rsa", {
       modulusLength: 2048,
-      publicKeyEncoding: { type: "spki", format: "pem" },
     });
     global.__kantinpayLoginRsa = {
-      publicKeyPem: publicKey,
+      publicKeyPem: publicKey.export({ type: "spki", format: "pem" }).toString(),
       privateKey,
     };
   }
