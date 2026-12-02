@@ -47,8 +47,8 @@ export default function StudentsPage() {
   const [limit] = useState(10);
   const [totalStudents, setTotalStudents] = useState(0);
 
-  // Top Up Modal state (string-backed with hard max limit Rp 500.000 so user cannot spam 0s)
-  const MAX_TOPUP_AMOUNT = 500000;
+  // Top Up Modal state (string-backed with hard max limit Rp 10.000.000 so user cannot spam 0s)
+  const MAX_TOPUP_AMOUNT = 10000000;
   const [topUpModalOpen, setTopUpModalOpen] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState<User | null>(null);
   const [topUpAmount, setTopUpAmount] = useState<string>("50000");
