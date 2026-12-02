@@ -4,12 +4,44 @@ import { createSession } from "@/lib/auth/session";
 import { getClientIp } from "@/lib/security/rate-limiter";
 import { loginBruteForceGuard } from "@/lib/security/brute-force";
 import { verifyCloudflareTurnstile } from "@/lib/security/cloudflare";
+import {
+  decryptLoginPayload,
+  EncryptedLoginEnvelope,
+} from "@/lib/security/login-crypto.server";
 
 export async function POST(request: Request) {
   try {
     const clientIp = getClientIp(request.headers);
     const body = await request.json();
-    const { email, password, role, turnstileToken } = body;
+    const { role, turnstileToken, encryptedPayload } = body as {
+      email?: string;
+      password?: string;
+      role?: string;
+      turnstileToken?: string;
+      encryptedPayload?: EncryptedLoginEnvelope;
+    };
+
+    let email = body.email as string | undefined;
+    let password = body.password as string | undefined;
+
+    // Decrypt RSA-OAEP-256 + AES-256-GCM hybrid payload if provided
+    if (encryptedPayload) {
+      try {
+        const decrypted = decryptLoginPayload(encryptedPayload);
+        email = decrypted.email;
+        password = decrypted.password;
+      } catch (err) {
+        return NextResponse.json(
+          {
+            error:
+              err instanceof Error
+                ? err.message
+                : "Gagal memverifikasi enkripsi login.",
+          },
+          { status: 400 }
+        );
+      }
+    }
 
     if (!email || !password) {
       return NextResponse.json(
