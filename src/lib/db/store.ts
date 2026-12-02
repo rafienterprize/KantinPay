@@ -2039,6 +2039,97 @@ class DataStore {
     };
   }
 
+  repayPayLaterByClassLeader(
+    classLeaderId: string,
+    targetStudentId: string,
+    amount: number
+  ): {
+    success: boolean;
+    message: string;
+    payLater?: StudentPayLaterStatus;
+    billing?: ClassBilling;
+  } {
+    this.ensurePayLaterState();
+    const leader = this.getUserById(classLeaderId);
+    if (!leader || leader.role !== "student" || !leader.isClassLeader) {
+      return { success: false, message: "Hanya Ketua Kelas yang dapat menerima pembayaran PayLater teman." };
+    }
+
+    const target = this.getUserById(targetStudentId);
+    if (!target || target.role !== "student") {
+      return { success: false, message: "Siswa tujuan tidak ditemukan." };
+    }
+
+    if (target.className !== leader.className) {
+      return {
+        success: false,
+        message: "Anda hanya dapat menerima pembayaran PayLater untuk siswa di kelas Anda sendiri.",
+      };
+    }
+
+    const currentBefore = this.getStudentPayLater(target.id);
+    if (currentBefore.usedAmount <= 0) {
+      return { success: false, message: `${target.fullName} tidak memiliki tagihan PayLater aktif.` };
+    }
+
+    const payAmount = Math.floor(Number(amount));
+    if (!payAmount || payAmount <= 0) {
+      return { success: false, message: "Masukkan nominal pembayaran yang valid." };
+    }
+
+    const applied = Math.min(currentBefore.usedAmount, payAmount);
+    const repayResult = this.repayPayLater(target.id, applied);
+    if (!repayResult.success) {
+      return repayResult;
+    }
+
+    // Add collected cash to Class Billing (Tagihan Kelas ke Koperasi) just like Class Leader Top-Up
+    const className = leader.className || "";
+    if (!(this.classBillings instanceof Map)) {
+      this.classBillings = new Map();
+    }
+    const existingBill = this.classBillings.get(className);
+    const dueDays = existingBill?.dueDays ?? 2;
+    const now = new Date().toISOString();
+    const deadlineIso = new Date(Date.now() + dueDays * 24 * 60 * 60 * 1000).toISOString();
+
+    this.classBillings.set(className, {
+      className,
+      totalBilled: (existingBill?.totalBilled || 0) + applied,
+      paidAmount: existingBill?.paidAmount || 0,
+      remainingAmount: (existingBill?.remainingAmount || 0) + applied,
+      dueDays,
+      dueAt:
+        existingBill && existingBill.remainingAmount > 0 && existingBill.dueAt
+          ? existingBill.dueAt
+          : deadlineIso,
+      lastPaymentAt: existingBill?.lastPaymentAt,
+      updatedAt: now,
+    });
+
+    // Notify Admin Koperasi
+    this.notifications.unshift({
+      id: `notif-cl-pl-${Date.now()}`,
+      userId: "usr-admin-1",
+      title: `Pelunasan PayLater via Ketua Kelas (${className})`,
+      message: `${leader.fullName} menerima pembayaran PayLater Rp${applied.toLocaleString("id-ID")} dari ${target.fullName}. Nominal otomatis masuk Tagihan Kelas ${className} ke Koperasi (tenggat ${dueDays} hari).`,
+      type: "info",
+      createdAt: now,
+    });
+
+    const billing = this.getClassBilling(className);
+    const isSettled = (repayResult.payLater?.usedAmount ?? 0) === 0;
+
+    return {
+      success: true,
+      message: isSettled
+        ? `Pelunasan PayLater ${target.fullName} (Rp${applied.toLocaleString("id-ID")}) berhasil! Nominal masuk tagihan kelas ke Koperasi (tenggat ${dueDays} hari).`
+        : `Cicilan PayLater ${target.fullName} Rp${applied.toLocaleString("id-ID")} diterima! Sisa tagihan: Rp${(repayResult.payLater?.usedAmount ?? 0).toLocaleString("id-ID")}. Masuk tagihan kelas ke Koperasi.`,
+      payLater: repayResult.payLater,
+      billing,
+    };
+  }
+
   adjustStudentPayLaterDays(
     studentId: string,
     deltaDays: number

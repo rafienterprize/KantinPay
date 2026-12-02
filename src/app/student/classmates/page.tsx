@@ -17,6 +17,10 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { SkeletonCard, SkeletonTable } from "@/components/ui/Skeleton";
 import { ClassLeaderTopUpModal } from "@/components/admin/ClassLeaderTopUpModal";
+import {
+  ClassLeaderPayLaterRepayModal,
+  ClassLeaderPayLaterTarget,
+} from "@/components/student/ClassLeaderPayLaterRepayModal";
 import { useCanteenCount } from "@/hooks/useCanteenCount";
 
 interface ClassmateRow extends Omit<User, "balance"> {
@@ -37,9 +41,11 @@ export default function ClassmatesPage() {
   const [sortBy, setSortBy] = useState<"default" | "balance-desc" | "balance-asc" | "spent-desc">("default");
   const [filterModalOpen, setFilterModalOpen] = useState(false);
 
-  // Top-Up Modal (Only available for Class Leader)
+  // Top-Up & PayLater Repay Modals (Only available for Class Leader)
   const [topUpModalOpen, setTopUpModalOpen] = useState(false);
   const [topUpTargetStudent, setTopUpTargetStudent] = useState<User | null>(null);
+  const [payLaterRepayTarget, setPayLaterRepayTarget] =
+    useState<ClassLeaderPayLaterTarget | null>(null);
 
   useEffect(() => {
     fetchData();
@@ -375,22 +381,43 @@ export default function ClassmatesPage() {
                     </div>
 
                     {/* Action / Status */}
-                    <div className="col-span-4 sm:col-span-2 flex justify-end">
+                    <div className="col-span-4 sm:col-span-2 flex items-center justify-end gap-1.5 flex-wrap">
                       {user?.isClassLeader ? (
-                        <Button
-                          variant="primary"
-                          size="sm"
-                          onClick={() => {
-                            setTopUpTargetStudent({
-                              ...student,
-                              balance: student.balance ?? 0,
-                            });
-                            setTopUpModalOpen(true);
-                          }}
-                          className="rounded-2xl px-3.5 py-1.5 h-8 text-xs bg-[#5CC0F7] hover:bg-[#48b1eb]"
-                        >
-                          Top Up
-                        </Button>
+                        <>
+                          {student.payLater && student.payLater.usedAmount > 0 && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                setPayLaterRepayTarget({
+                                  studentId: student.id,
+                                  fullName: student.fullName,
+                                  nis: student.studentId,
+                                  className: student.className,
+                                  usedAmount: student.payLater!.usedAmount,
+                                  currentDueDays: student.payLater!.currentDueDays,
+                                })
+                              }
+                              className="rounded-2xl px-2.5 py-1.5 h-8 text-[11px] border-[#5CC0F7] text-[#0284c7] hover:bg-[#D6EFFF]/50"
+                            >
+                              Bayar PayLater
+                            </Button>
+                          )}
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            onClick={() => {
+                              setTopUpTargetStudent({
+                                ...student,
+                                balance: student.balance ?? 0,
+                              });
+                              setTopUpModalOpen(true);
+                            }}
+                            className="rounded-2xl px-3.5 py-1.5 h-8 text-xs bg-[#5CC0F7] hover:bg-[#48b1eb]"
+                          >
+                            Top Up
+                          </Button>
+                        </>
                       ) : (
                         <span className="text-xs text-emerald-600 font-heading font-semibold bg-emerald-50 px-2.5 py-1 rounded-full">
                           Aktif
@@ -411,6 +438,16 @@ export default function ClassmatesPage() {
         onClose={() => setTopUpModalOpen(false)}
         targetStudent={topUpTargetStudent}
         classLeader={classLeader ? { ...classLeader, balance: classLeader.balance ?? 0 } : null}
+        onSuccess={() => {
+          fetchData();
+        }}
+      />
+
+      {/* Class Leader PayLater Repay Modal */}
+      <ClassLeaderPayLaterRepayModal
+        isOpen={Boolean(payLaterRepayTarget)}
+        onClose={() => setPayLaterRepayTarget(null)}
+        target={payLaterRepayTarget}
         onSuccess={() => {
           fetchData();
         }}
