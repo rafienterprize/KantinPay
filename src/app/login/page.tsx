@@ -95,6 +95,9 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (devToolsDetected) {
+      return;
+    }
     setErrorMessage("");
     setSuccessMessage("");
 
@@ -211,7 +214,39 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-center items-center py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-center items-center py-12 px-4 sm:px-6 lg:px-8 relative">
+      {devToolsDetected && (
+        <div
+          className="fixed inset-0 z-[9999] bg-slate-900/60 backdrop-blur-md flex items-center justify-center p-4"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="devtools-guard-title"
+        >
+          <div className="bg-white rounded-3xl border border-[#D6EFFF] shadow-2xl max-w-md w-full p-7 text-center">
+            <div className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-100 flex items-center justify-center mx-auto mb-4">
+              <AlertCircle className="w-7 h-7 text-rose-500" />
+            </div>
+            <h2
+              id="devtools-guard-title"
+              className="font-heading font-bold text-xl text-slate-900 mb-2"
+            >
+              Akses Login Dijeda
+            </h2>
+            <p className="text-sm text-slate-600 leading-relaxed mb-5">
+              Demi keamanan akun, mohon tutup{" "}
+              <span className="font-semibold text-slate-800">
+                Developer Tools / Inspect Element
+              </span>{" "}
+              terlebih dahulu untuk melanjutkan masuk ke portal KantinPay.
+            </p>
+            <div className="rounded-2xl bg-[#D6EFFF]/50 border border-[#5CC0F7]/30 px-4 py-3 text-xs text-slate-700">
+              Halaman login akan terbuka kembali secara otomatis setelah
+              Developer Tools ditutup.
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Brand Header */}
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center mb-6">
         <Link href="/" className="inline-flex items-center gap-2.5 group mb-3">

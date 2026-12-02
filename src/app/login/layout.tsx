@@ -1,5 +1,6 @@
 import React from "react";
-import Script from "next/script";
+
+const LOGIN_GUARD_SCRIPT = `(function(){document.addEventListener('contextmenu',function(e){e.preventDefault();},true);document.addEventListener('keydown',function(e){var k=(e.key||'').toLowerCase();if(e.key==='F12'||e.keyCode===123||((e.ctrlKey||e.metaKey)&&e.shiftKey&&(k==='i'||k==='j'||k==='c'))||((e.ctrlKey||e.metaKey)&&k==='u')){e.preventDefault();e.stopImmediatePropagation();return false;}},true);})();`;
 
 export default function LoginLayout({
   children,
@@ -8,27 +9,8 @@ export default function LoginLayout({
 }) {
   return (
     <>
-      {/* Runs synchronously before React hydration so F12 / Inspect shortcuts are blocked even during page refresh */}
-      <Script id="kantinpay-login-guard" strategy="beforeInteractive">
-        {`
-          (function () {
-            document.addEventListener('contextmenu', function (e) { e.preventDefault(); }, true);
-            document.addEventListener('keydown', function (e) {
-              var k = (e.key || '').toLowerCase();
-              if (
-                e.key === 'F12' ||
-                e.keyCode === 123 ||
-                ((e.ctrlKey || e.metaKey) && e.shiftKey && (k === 'i' || k === 'j' || k === 'c')) ||
-                ((e.ctrlKey || e.metaKey) && k === 'u')
-              ) {
-                e.preventDefault();
-                e.stopImmediatePropagation();
-                return false;
-              }
-            }, true);
-          })();
-        `}
-      </Script>
+      {/* Runs synchronously during HTML parsing before React hydration so F12 / Inspect shortcuts are blocked even during spam refresh */}
+      <script dangerouslySetInnerHTML={{ __html: LOGIN_GUARD_SCRIPT }} />
       {children}
     </>
   );
