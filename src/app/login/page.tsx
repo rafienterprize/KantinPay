@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { CloudflareTurnstile } from "@/components/security/CloudflareTurnstile";
+import { encryptLoginCredentials } from "@/lib/security/login-crypto.client";
 
 const TURNSTILE_SITE_KEY =
   process.env.NEXT_PUBLIC_CLOUDFLARE_TURNSTILE_SITE_KEY || "";
@@ -51,6 +52,25 @@ export default function LoginPage() {
     } catch {
       // ignore storage errors
     }
+    // Anti-inspect deterrents on Login page (block context menu & DevTools/View-Source shortcuts)
+    const preventContextMenu = (e: MouseEvent) => e.preventDefault();
+    const preventInspectKeys = (e: KeyboardEvent) => {
+      const key = e.key.toLowerCase();
+      if (
+        e.key === "F12" ||
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && ["i", "j", "c"].includes(key)) ||
+        ((e.ctrlKey || e.metaKey) && key === "u")
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    document.addEventListener("contextmenu", preventContextMenu);
+    document.addEventListener("keydown", preventInspectKeys, true);
+    return () => {
+      document.removeEventListener("contextmenu", preventContextMenu);
+      document.removeEventListener("keydown", preventInspectKeys, true);
+    };
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -85,14 +105,25 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
+      // Encrypt credentials client-side with RSA-2048 + AES-256-GCM so DevTools Network tab
+      // never exposes plaintext email or password
+      const encryptedPayload = await encryptLoginCredentials(email, password);
+
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email,
-          password,
-          turnstileToken: turnstileToken || undefined,
-        }),
+        body: JSON.stringify(
+          encryptedPayload
+            ? {
+                encryptedPayload,
+                turnstileToken: turnstileToken || undefined,
+              }
+            : {
+                email,
+                password,
+                turnstileToken: turnstileToken || undefined,
+              }
+        ),
       });
 
       const data = await res.json();
