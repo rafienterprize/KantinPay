@@ -80,8 +80,51 @@ export function StudentLayout({
   const pathname = usePathname();
   const router = useRouter();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [accountDeletedModalOpen, setAccountDeletedModalOpen] = useState(false);
   const [privacyEnabled, setPrivacyEnabled] = useState(Boolean(user?.privacyMode));
   const [privacyLoading, setPrivacyLoading] = useState(false);
+
+  // Detect account deletion in real time (on focus, periodic poll, or page event)
+  useEffect(() => {
+    const triggerDeleted = () => {
+      cachedStudentUser = null;
+      setAccountDeletedModalOpen(true);
+    };
+
+    const verifyAccountAlive = async () => {
+      try {
+        const res = await fetch("/api/auth/me", { cache: "no-store" });
+        if (res.status === 401) {
+          const data = await res.json().catch(() => ({}));
+          if (data?.accountDeleted) {
+            triggerDeleted();
+          }
+        }
+      } catch {
+        // Ignore transient network errors
+      }
+    };
+
+    window.addEventListener("kantinpay:account-deleted", triggerDeleted);
+    window.addEventListener("focus", verifyAccountAlive);
+    const interval = setInterval(verifyAccountAlive, 6000);
+
+    return () => {
+      window.removeEventListener("kantinpay:account-deleted", triggerDeleted);
+      window.removeEventListener("focus", verifyAccountAlive);
+      clearInterval(interval);
+    };
+  }, []);
+
+  const handleCloseDeletedAccount = async () => {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      // ignore
+    }
+    cachedStudentUser = null;
+    window.location.href = "/login";
+  };
 
   useEffect(() => {
     if (user && typeof user.privacyMode === "boolean") {
@@ -607,6 +650,35 @@ export function StudentLayout({
               <span>Keluar Portal</span>
             </button>
           </div>
+        </div>
+      </Modal>
+
+      {/* Account Deleted by Koperasi Modal */}
+      <Modal
+        isOpen={accountDeletedModalOpen}
+        onClose={handleCloseDeletedAccount}
+        title="Akun Anda Telah Dihapus"
+        description="Pemberitahuan status akun dari Koperasi Sekolah"
+        disableBackdropClick={true}
+        showCloseButton={false}
+        maxWidth="sm"
+      >
+        <div className="py-2 space-y-5 text-center">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center">
+            <AlertTriangle className="w-7 h-7" />
+          </div>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            Akun Anda telah dihapus oleh <strong className="text-slate-900">Koperasi Sekolah</strong>. Klik tombol tutup untuk kembali ke halaman login.
+          </p>
+          <Button
+            type="button"
+            variant="primary"
+            size="md"
+            onClick={handleCloseDeletedAccount}
+            className="w-full rounded-2xl"
+          >
+            Tutup
+          </Button>
         </div>
       </Modal>
 
