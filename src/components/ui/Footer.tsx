@@ -4,7 +4,6 @@ import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "motion/react";
-import { Utensils } from "lucide-react";
 import { useCanteenCount } from "@/hooks/useCanteenCount";
 
 interface FooterProps {
@@ -36,14 +35,20 @@ export function Footer({ scrollTo }: FooterProps) {
               <div className="absolute bottom-0 left-0 w-48 h-48 bg-white/10 rounded-full blur-2xl" />
               
               <div className="relative z-10 text-center max-w-2xl mx-auto">
-                {/* Icon */}
+                {/* Brand Logo */}
                 <motion.div
                   initial={{ scale: 0 }}
                   whileInView={{ scale: 1 }}
                   transition={{ duration: 0.5 }}
-                  className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm mb-6"
+                  className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white p-1.5 shadow-lg overflow-hidden mb-6"
                 >
-                  <Utensils className="w-8 h-8 text-white" />
+                  <Image
+                    src="/logo-kantinpay.png"
+                    alt="KantinPay Logo"
+                    width={56}
+                    height={56}
+                    className="w-full h-full object-cover rounded-xl"
+                  />
                 </motion.div>
 
                 {/* Heading */}
