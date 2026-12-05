@@ -15,6 +15,8 @@ interface VantaCloudsBackgroundProps {
 
 interface CloudLayerConfig {
   src: string;
+  /** Responsive placement & sizing (mobile-first + exact Untitled design.svg proportions on md+) */
+  positionClass: string;
   /** Mouse tracking parallax strength in px (larger = closer foreground cloud) */
   parallaxX: number;
   parallaxY: number;
@@ -28,12 +30,14 @@ interface CloudLayerConfig {
 }
 
 const CLOUD_LAYERS: CloudLayerConfig[] = [
-  // Cloud 1: Top-right distant cloud
+  // Cloud 1: Top-right multi-puff cloud
   {
     src: "/clouds/cloud-1.svg",
+    positionClass:
+      "top-[4%] left-[46%] w-[50%] sm:top-[2%] sm:left-[48%] sm:w-[38%] md:top-[-2%] md:left-[49.5%] md:w-[31%]",
     parallaxX: 18,
     parallaxY: 10,
-    driftX: 22,
+    driftX: 20,
     driftY: 5,
     speed: 0.45,
     phase: 0.4,
@@ -41,9 +45,11 @@ const CLOUD_LAYERS: CloudLayerConfig[] = [
   // Cloud 2: Top-left-center large foreground cloud
   {
     src: "/clouds/cloud-2.svg",
+    positionClass:
+      "top-[6%] left-[4%] w-[44%] sm:top-[4%] sm:left-[12%] sm:w-[34%] md:top-[3%] md:left-[19%] md:w-[25%]",
     parallaxX: 44,
     parallaxY: 22,
-    driftX: 34,
+    driftX: 30,
     driftY: 8,
     speed: 0.35,
     phase: 1.7,
@@ -51,9 +57,11 @@ const CLOUD_LAYERS: CloudLayerConfig[] = [
   // Cloud 3: Mid-right medium cloud
   {
     src: "/clouds/cloud-3.svg",
+    positionClass:
+      "top-[22%] right-[3%] w-[28%] sm:top-[22%] sm:right-[4%] sm:w-[20%] md:top-[24%] md:right-auto md:left-[85%] md:w-[13%]",
     parallaxX: 32,
     parallaxY: 16,
-    driftX: 28,
+    driftX: 24,
     driftY: 6,
     speed: 0.42,
     phase: 3.1,
@@ -61,9 +69,11 @@ const CLOUD_LAYERS: CloudLayerConfig[] = [
   // Cloud 4: Mid-center distant cloud
   {
     src: "/clouds/cloud-4.svg",
+    positionClass:
+      "top-[16%] left-[42%] w-[20%] sm:top-[16%] sm:left-[46%] sm:w-[12%] md:top-[16%] md:left-[47.5%] md:w-[7.5%]",
     parallaxX: 20,
     parallaxY: 11,
-    driftX: 20,
+    driftX: 18,
     driftY: 5,
     speed: 0.5,
     phase: 4.5,
@@ -71,9 +81,11 @@ const CLOUD_LAYERS: CloudLayerConfig[] = [
   // Cloud 5: Mid-left large foreground cloud (above hero badge)
   {
     src: "/clouds/cloud-5.svg",
+    positionClass:
+      "top-[24%] left-[-2%] w-[38%] sm:top-[23%] sm:left-[1%] sm:w-[26%] md:top-[24%] md:left-[1.6%] md:w-[19%]",
     parallaxX: 48,
     parallaxY: 24,
-    driftX: 30,
+    driftX: 26,
     driftY: 7,
     speed: 0.38,
     phase: 2.3,
@@ -183,8 +195,8 @@ export function VantaCloudsBackground({
     const startTime = performance.now();
 
     const handlePointerMove = (e: MouseEvent) => {
-      const nx = (e.clientX / window.innerWidth - 0.5) * 2; // -1 .. 1
-      const ny = (e.clientY / window.innerHeight - 0.5) * 2; // -1 .. 1
+      const nx = (e.clientX / window.innerWidth - 0.5) * 2;
+      const ny = (e.clientY / window.innerHeight - 0.5) * 2;
       targetMouseX = nx;
       targetMouseY = ny;
     };
@@ -204,8 +216,8 @@ export function VantaCloudsBackground({
 
     const animate = (now: number) => {
       const elapsed = (now - startTime) / 1000;
+      const mobileScale = window.innerWidth < 768 ? 0.5 : 1;
 
-      // Smooth exponential lerp for silky cursor tracking
       currentMouseX += (targetMouseX - currentMouseX) * 0.065;
       currentMouseY += (targetMouseY - currentMouseY) * 0.065;
 
@@ -213,11 +225,17 @@ export function VantaCloudsBackground({
         const el = cloudRefs.current[index];
         if (!el) return;
 
-        const driftX = Math.sin(elapsed * cloud.speed + cloud.phase) * cloud.driftX;
-        const driftY = Math.cos(elapsed * (cloud.speed * 0.8) + cloud.phase) * cloud.driftY;
+        const driftX =
+          Math.sin(elapsed * cloud.speed + cloud.phase) *
+          cloud.driftX *
+          mobileScale;
+        const driftY =
+          Math.cos(elapsed * (cloud.speed * 0.8) + cloud.phase) *
+          cloud.driftY *
+          mobileScale;
 
-        const x = driftX + currentMouseX * cloud.parallaxX;
-        const y = driftY + currentMouseY * cloud.parallaxY;
+        const x = driftX + currentMouseX * cloud.parallaxX * mobileScale;
+        const y = driftY + currentMouseY * cloud.parallaxY * mobileScale;
 
         el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
       });
@@ -262,7 +280,7 @@ export function VantaCloudsBackground({
         }}
       />
 
-      {/* Layer 3: 5 Individual Vector Clouds from Untitled design.svg (each independently animated & mouse-tracked) */}
+      {/* Layer 3: 5 Tight-Cropped Vector Clouds (no straight-edge clipping on mobile or desktop) */}
       {CLOUD_LAYERS.map((cloud, idx) => (
         <img
           key={cloud.src}
@@ -271,7 +289,7 @@ export function VantaCloudsBackground({
           }}
           src={cloud.src}
           alt=""
-          className="absolute inset-0 w-full h-full object-cover object-center select-none will-change-transform"
+          className={`absolute h-auto select-none will-change-transform ${cloud.positionClass}`}
         />
       ))}
 
