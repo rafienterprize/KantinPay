@@ -277,7 +277,9 @@ export function Footer({ scrollTo }: FooterProps) {
                   </li>
                   <li>
                     <a
-                      href="mailto:info@kantinpay.com"
+                      href="https://wa.me/6285742040461?text=Halo%20Admin%20KantinPay%2C%20saya%20ingin%20bertanya%20tentang%20KantinPay."
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="hover:text-[#0284c7] transition"
                     >
                       Hubungi Admin
