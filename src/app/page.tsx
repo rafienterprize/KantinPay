@@ -292,125 +292,15 @@ export default function LandingPage() {
             </AnimatedFadeIn>
           </div>
 
-          {/* Right Column: Phone Mockup with the User's Frame and Organic Pastel Blobs */}
-          <div className="lg:col-span-6 flex justify-center relative">
-            {/* Soft Organic Pastel Blobs behind the phone */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-80 sm:w-88 sm:h-[420px] max-h-[70svh] bg-gradient-to-br from-[#D6EFFF] via-[#EBF7FF] to-[#D6EFFF]/50 rounded-[56px] -rotate-3 blur-sm" style={{ zIndex: -1 }} />
-            <div className="absolute top-1/3 -right-6 w-36 h-36 bg-[#5CC0F7]/20 rounded-full blur-2xl" style={{ zIndex: -1 }} />
-
-            {/* Motion Animated Card Wrapper */}
-            <AnimatedCard hoverEffect={true} delay={0.15}>
-              <PhoneMockup>
-                {/* App Screen Content inside Frame */}
-                <div className="flex-1 p-3.5 bg-[#F8FAFC] overflow-y-auto space-y-3">
-                  {/* Top Bar inside app */}
-                  <div className="flex items-center justify-between pt-1">
-                    <div>
-                      <p className="text-[9px] text-slate-400 font-heading">Selamat Pagi,</p>
-                      <h4 className="font-heading font-bold text-xs text-slate-900">Ahmad Rifai</h4>
-                    </div>
-                    <span className="text-[9px] font-heading px-2 py-0.5 rounded-full bg-[#D6EFFF] text-[#0284c7] font-bold">
-                      XII SIJA 1
-                    </span>
-                  </div>
-
-                  {/* Saldo Digital Card */}
-                  <div className="rounded-2xl bg-gradient-to-br from-[#5CC0F7] to-[#38bdf8] p-3.5 text-white shadow-2xs space-y-1.5">
-                    <div className="flex items-center justify-between text-[11px] text-white/90">
-                      <span>Saldo KantinPay</span>
-                      <Coins className="w-3.5 h-3.5 text-white/90" />
-                    </div>
-                    <h3 className="font-heading font-bold text-xl sm:text-2xl">Rp 85.000</h3>
-                    <div className="pt-1.5 border-t border-white/20 flex items-center justify-between text-[9px] text-white/90 font-medium">
-                      <span>NIS: 20241001</span>
-                      <span className="font-bold">Koperasi Aktif</span>
-                    </div>
-                  </div>
-
-                  {/* Quick Canteen Selection */}
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-[10px] font-heading font-bold text-slate-800">
-                        Pilih {canteenCount} Kantin
-                      </span>
-                      <span className="text-[9px] text-[#0284c7] font-heading font-semibold">
-                        Lihat Semua
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-4 gap-1.5 text-center">
-                      {[
-                        { name: "Kantin 1", icon: "🍛" },
-                        { name: "Kantin 2", icon: "🍜" },
-                        { name: "Kantin 3", icon: "🍗" },
-                        { name: "Kantin 4", icon: "🥟" },
-                      ].map((k) => (
-                        <div
-                          key={k.name}
-                          className="p-1.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs"
-                        >
-                          <span className="text-sm block">{k.icon}</span>
-                          <span className="text-[8px] font-heading font-semibold text-slate-700 block mt-0.5">
-                            {k.name}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Recent Transactions List */}
-                  <div>
-                    <span className="text-[10px] font-heading font-bold text-slate-800 block mb-1.5">
-                      Transaksi Terakhir
-                    </span>
-                    <div className="space-y-1.5">
-                      <div className="p-2 rounded-xl bg-white border border-slate-200/80 flex items-center justify-between text-[10px]">
-                        <div>
-                          <p className="font-heading font-bold text-slate-800 text-[10px]">
-                            Kantin 1 (Bu Nur)
-                          </p>
-                          <p className="text-[8px] text-slate-400">Nasi Rames Ayam • 09:30</p>
-                        </div>
-                        <span className="font-heading font-bold text-rose-500 text-[10px]">
-                          -Rp 15.000
-                        </span>
-                      </div>
-
-                      <div className="p-2 rounded-xl bg-white border border-slate-200/80 flex items-center justify-between text-[10px]">
-                        <div>
-                          <p className="font-heading font-bold text-slate-800 text-[10px]">
-                            Top Up Koperasi
-                          </p>
-                          <p className="text-[8px] text-slate-400">Kasir Koperasi • 08:15</p>
-                        </div>
-                        <span className="font-heading font-bold text-emerald-600 text-[10px]">
-                          +Rp 50.000
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Bottom App Nav */}
-                <div className="h-10 bg-white border-t border-slate-100 grid grid-cols-4 items-center px-2 text-center shrink-0">
-                  <div className="text-[#5CC0F7] text-[9px] font-heading font-bold flex flex-col items-center">
-                    <Utensils className="w-3 h-3" />
-                    <span>Home</span>
-                  </div>
-                  <div className="text-slate-400 text-[9px] font-heading flex flex-col items-center">
-                    <Store className="w-3 h-3" />
-                    <span>Kantin</span>
-                  </div>
-                  <div className="text-slate-400 text-[9px] font-heading flex flex-col items-center">
-                    <Clock className="w-3 h-3" />
-                    <span>Riwayat</span>
-                  </div>
-                  <div className="text-slate-400 text-[9px] font-heading flex flex-col items-center">
-                    <Wallet className="w-3 h-3" />
-                    <span>Saldo</span>
-                  </div>
-                </div>
-              </PhoneMockup>
-            </AnimatedCard>
+          {/* Right Column: Animated KantinPay School Mascot SVG */}
+          <div className="lg:col-span-6 flex justify-center items-center relative">
+            <AnimatedFadeIn direction="up" delay={0.15} className="w-full flex justify-center">
+              <img
+                src="/mascot-hero.svg"
+                alt="Maskot KantinPay — Siswa memegang ponsel KantinPay"
+                className="w-full max-w-[300px] sm:max-w-[360px] lg:max-w-[430px] max-h-[72svh] h-auto object-contain select-none drop-shadow-[0_20px_35px_rgba(14,116,144,0.16)]"
+              />
+            </AnimatedFadeIn>
           </div>
           </div>
         </div>
