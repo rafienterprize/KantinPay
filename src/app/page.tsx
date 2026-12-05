@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { PhoneMockup } from "@/components/ui/PhoneMockup";
+import { VantaCloudsBackground } from "@/components/ui/VantaCloudsBackground";
 import { FloatingNavbar } from "@/components/navigation/FloatingNavbar";
 import { AnimatedHeading } from "@/components/ui/AnimatedHeading";
 import { AnimatedCard, AnimatedFadeIn } from "@/components/ui/AnimatedCard";
@@ -139,51 +140,8 @@ export default function LandingPage() {
       <FloatingNavbar />
 
       <div className="min-h-screen bg-[#FFFFFF] text-slate-800 selection:bg-[#D6EFFF] pb-24 md:pb-0 relative overflow-x-clip">
-      {/* Full Page Animated Background - Cleaner distribution */}
+      {/* Full Page Animated Background - Middle & Bottom Sections */}
       <div className="absolute inset-0 w-full h-full pointer-events-none z-0 overflow-hidden">
-        
-        {/* ===== TOP SECTION (0-1000px) ===== */}
-        
-        {/* Large Gradient Blobs - Well spaced */}
-        <div className="absolute -top-10 -left-20 w-[400px] h-[400px] rounded-full bg-gradient-to-br from-[#D6EFFF]/30 to-[#5CC0F7]/15 blur-3xl animate-float-slow" />
-        <div className="absolute top-40 -right-10 w-[350px] h-[350px] rounded-full bg-gradient-to-bl from-[#38bdf8]/20 to-transparent blur-3xl animate-float-slow animation-delay-2000" />
-        
-        {/* Dot Grid - Top Left */}
-        <div className="absolute top-32 left-16 w-56 h-56 animate-float-diagonal">
-          <div className="grid grid-cols-6 gap-4">
-            {Array.from({ length: 36 }).map((_, i) => (
-              <div key={`dot-tl-${i}`} className="w-1.5 h-1.5 rounded-full bg-[#5CC0F7]/25 animate-pulse-move" style={{ animationDelay: `${i * 0.1}s` }} />
-            ))}
-          </div>
-        </div>
-
-        {/* Dashed Circle - Top Right */}
-        <svg className="absolute top-60 right-40 w-44 h-44 animate-rotate-slow" viewBox="0 0 200 200">
-          <circle cx="100" cy="100" r="80" fill="none" stroke="#5CC0F7" strokeWidth="2" strokeDasharray="10 10" opacity="0.25" />
-        </svg>
-
-        {/* Wavy Lines - Top Left */}
-        <svg className="absolute top-[450px] left-20 w-36 h-20 opacity-25 animate-float-horizontal" viewBox="0 0 200 100">
-          <path d="M0,50 Q25,30 50,50 T100,50 T150,50 T200,50" fill="none" stroke="#5CC0F7" strokeWidth="2.5">
-            <animate attributeName="d" dur="4s" repeatCount="indefinite"
-              values="M0,50 Q25,30 50,50 T100,50 T150,50 T200,50;
-                      M0,50 Q25,70 50,50 T100,50 T150,50 T200,50;
-                      M0,50 Q25,30 50,50 T100,50 T150,50 T200,50" />
-          </path>
-          <path d="M0,65 Q25,45 50,65 T100,65 T150,65 T200,65" fill="none" stroke="#5CC0F7" strokeWidth="2.5">
-            <animate attributeName="d" dur="4s" begin="0.5s" repeatCount="indefinite"
-              values="M0,65 Q25,45 50,65 T100,65 T150,65 T200,65;
-                      M0,65 Q25,85 50,65 T100,65 T150,65 T200,65;
-                      M0,65 Q25,45 50,65 T100,65 T150,65 T200,65" />
-          </path>
-        </svg>
-
-        {/* Small Elements - Top */}
-        <div className="absolute top-[380px] right-1/4 w-6 h-6 rounded-full border-2 border-[#38bdf8]/20 animate-bounce-subtle" />
-        <svg className="absolute top-80 right-16 w-16 h-16 opacity-15 animate-float" viewBox="0 0 100 100">
-          <path d="M10,10 L10,45 L45,45" fill="none" stroke="#5CC0F7" strokeWidth="3" strokeLinecap="round" />
-        </svg>
-
         {/* ===== MIDDLE SECTION (1000-2000px) ===== */}
         
         {/* Large Gradient Blobs - Middle */}
@@ -270,10 +228,12 @@ export default function LandingPage() {
       </div>
 
       {/* =========================================================================
-          1. HERO SECTION (Text Left, Phone Frame Right with Organic Pastel Blobs)
+          1. HERO SECTION (Full-bleed Vanta.js Clouds Background + Text Left + Phone Right)
          ========================================================================= */}
-      <section className="relative min-h-svh flex flex-col justify-center pt-20 pb-8 sm:pt-24 sm:pb-10 px-4 sm:px-6 max-w-6xl mx-auto z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center relative z-10">
+      <section className="relative w-full overflow-hidden z-10">
+        <VantaCloudsBackground />
+        <div className="relative min-h-svh flex flex-col justify-center pt-20 pb-8 sm:pt-24 sm:pb-10 px-4 sm:px-6 max-w-6xl mx-auto z-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center relative z-10">
           {/* Left Column: Text & CTA */}
           <div className="lg:col-span-6 text-center lg:text-left">
             {/* Pill tag matching reference */}
@@ -296,7 +256,7 @@ export default function LandingPage() {
 
             {/* Paragraph Description */}
             <AnimatedFadeIn direction="up" delay={0.2}>
-              <p className="mt-5 text-base sm:text-lg text-slate-600 max-w-lg mx-auto lg:mx-0 leading-relaxed">
+              <p className="mt-5 text-base sm:text-lg text-slate-700 max-w-lg mx-auto lg:mx-0 leading-relaxed">
                 Solusi pembayaran digital sekolah tertutup yang praktis dan cepat. Tetap bisa bertransaksi di {canteenCount} kantin sekolah meski hanya menggunakan paket chat WhatsApp.
               </p>
             </AnimatedFadeIn>
@@ -326,7 +286,7 @@ export default function LandingPage() {
                 </motion.div>
               </div>
 
-              <p className="mt-4 text-xs text-slate-400 font-heading">
+              <p className="mt-4 text-xs text-slate-600 font-heading">
                 Didukung kasir koperasi sekolah • Bebas biaya admin • Aman &amp; instan
               </p>
             </AnimatedFadeIn>
@@ -451,6 +411,7 @@ export default function LandingPage() {
                 </div>
               </PhoneMockup>
             </AnimatedCard>
+          </div>
           </div>
         </div>
       </section>
