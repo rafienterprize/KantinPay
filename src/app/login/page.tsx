@@ -456,7 +456,7 @@ export default function LoginPage() {
               Tutup
             </Button>
             <a
-              href="https://wa.me/6281234567890?text=Halo%2C%20saya%20ingin%20mereset%20kata%20sandi%20akun%20KantinPay%20saya"
+              href="https://wa.me/6285742040461?text=Halo%2C%20saya%20ingin%20mereset%20kata%20sandi%20akun%20KantinPay%20saya"
               target="_blank"
               rel="noopener noreferrer"
               className="flex-1"
@@ -510,7 +510,7 @@ export default function LoginPage() {
               Tutup
             </Button>
             <a
-              href="https://wa.me/6281234567890?text=Halo%2C%20saya%20ingin%20mendaftar%20akun%20KantinPay%20baru"
+              href="https://wa.me/6285742040461?text=Halo%2C%20saya%20ingin%20mendaftar%20akun%20KantinPay%20baru"
               target="_blank"
               rel="noopener noreferrer"
               className="flex-1"
