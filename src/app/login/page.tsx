@@ -33,7 +33,6 @@ export default function LoginPage() {
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
-  const [devToolsDetected, setDevToolsDetected] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
@@ -53,12 +52,13 @@ export default function LoginPage() {
     } catch {
       // ignore storage errors
     }
-    // Anti-inspect deterrents + docked DevTools detection (handles F12 opened before hydration/refresh)
+    // Safe anti-inspect keyboard/contextmenu deterrents (guards against synthetic autofill events where e.key is undefined)
     const preventContextMenu = (e: MouseEvent) => e.preventDefault();
     const preventInspectKeys = (e: KeyboardEvent) => {
-      const key = e.key.toLowerCase();
+      const key = typeof e.key === "string" ? e.key.toLowerCase() : "";
       if (
         e.key === "F12" ||
+        e.keyCode === 123 ||
         ((e.ctrlKey || e.metaKey) && e.shiftKey && ["i", "j", "c"].includes(key)) ||
         ((e.ctrlKey || e.metaKey) && key === "u")
       ) {
@@ -67,37 +67,17 @@ export default function LoginPage() {
       }
     };
 
-    const checkDevToolsOpen = () => {
-      // Ignore mobile touch devices where browser chrome differences can be larger
-      if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) {
-        setDevToolsDetected(false);
-        return;
-      }
-      const widthDiff = Math.abs(window.outerWidth - window.innerWidth);
-      const heightDiff = Math.abs(window.outerHeight - window.innerHeight);
-      const isOpen = widthDiff > 180 || heightDiff > 220;
-      setDevToolsDetected(isOpen);
-    };
-
-    checkDevToolsOpen();
     document.addEventListener("contextmenu", preventContextMenu);
     document.addEventListener("keydown", preventInspectKeys, true);
-    window.addEventListener("resize", checkDevToolsOpen);
-    const devToolsInterval = setInterval(checkDevToolsOpen, 800);
 
     return () => {
       document.removeEventListener("contextmenu", preventContextMenu);
       document.removeEventListener("keydown", preventInspectKeys, true);
-      window.removeEventListener("resize", checkDevToolsOpen);
-      clearInterval(devToolsInterval);
     };
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (devToolsDetected) {
-      return;
-    }
     setErrorMessage("");
     setSuccessMessage("");
 
@@ -215,38 +195,6 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-center items-center py-12 px-4 sm:px-6 lg:px-8 relative">
-      {devToolsDetected && (
-        <div
-          className="fixed inset-0 z-[9999] bg-slate-900/60 backdrop-blur-md flex items-center justify-center p-4"
-          role="alertdialog"
-          aria-modal="true"
-          aria-labelledby="devtools-guard-title"
-        >
-          <div className="bg-white rounded-3xl border border-[#D6EFFF] shadow-2xl max-w-md w-full p-7 text-center">
-            <div className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-100 flex items-center justify-center mx-auto mb-4">
-              <AlertCircle className="w-7 h-7 text-rose-500" />
-            </div>
-            <h2
-              id="devtools-guard-title"
-              className="font-heading font-bold text-xl text-slate-900 mb-2"
-            >
-              Akses Login Dijeda
-            </h2>
-            <p className="text-sm text-slate-600 leading-relaxed mb-5">
-              Demi keamanan akun, mohon tutup{" "}
-              <span className="font-semibold text-slate-800">
-                Developer Tools / Inspect Element
-              </span>{" "}
-              terlebih dahulu untuk melanjutkan masuk ke portal KantinPay.
-            </p>
-            <div className="rounded-2xl bg-[#D6EFFF]/50 border border-[#5CC0F7]/30 px-4 py-3 text-xs text-slate-700">
-              Halaman login akan terbuka kembali secara otomatis setelah
-              Developer Tools ditutup.
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Brand Header */}
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center mb-6">
         <Link href="/" className="inline-flex items-center gap-2.5 group mb-3">

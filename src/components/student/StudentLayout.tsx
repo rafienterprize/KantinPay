@@ -171,6 +171,14 @@ export function StudentLayout({
 
   const activeUser = user ?? stableUser;
 
+  useEffect(() => {
+    if (activeUser) {
+      document.title = activeUser.isClassLeader
+        ? "Dashboard Ketua Kelas"
+        : "Dashboard Siswa";
+    }
+  }, [activeUser?.isClassLeader]);
+
   const menuItems = [
     {
       label: "Beranda",

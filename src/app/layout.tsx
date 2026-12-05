@@ -18,7 +18,7 @@ const balsamiqSans = Balsamiq_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "KantinPay — School Digital Payment Ecosystem",
+  title: "KantinPay",
   description:
     "Solusi pembayaran digital sekolah yang praktis, cepat, dan terintegrasi melalui website maupun WhatsApp.",
   icons: {
