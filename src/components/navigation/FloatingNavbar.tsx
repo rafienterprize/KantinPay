@@ -185,7 +185,7 @@ export function FloatingNavbar() {
       {/* =========================================================================
           2. MOBILE TOP BAR
          ========================================================================= */}
-      <div className="md:hidden fixed top-0 inset-x-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/60 px-4 py-2.5 flex items-center justify-between shadow-2xs">
+      <div className="md:hidden fixed top-0 inset-x-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/60 px-4 py-2.5 flex items-center justify-center shadow-2xs">
         <Link
           href="/"
           onClick={(e) => {
@@ -207,13 +207,6 @@ export function FloatingNavbar() {
           <span className="font-heading font-bold text-base tracking-tight text-slate-900">
             Kantin<span className="text-[#5CC0F7]">Pay</span>
           </span>
-        </Link>
-
-        <Link
-          href="/login"
-          className="inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-heading font-semibold bg-[#5CC0F7] text-white shadow-2xs active:scale-95 transition"
-        >
-          <span>Masuk</span>
         </Link>
       </div>
 
