@@ -13,7 +13,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Sparkles,
-  CheckCircle2,
 } from "lucide-react";
 
 // Mock data for weekly breakdown
@@ -204,22 +203,15 @@ export default function MerchantAnalyticsPage() {
               <div className="flex items-center gap-2 mb-1">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#5CC0F7] animate-pulse" />
                 <span className="text-xs font-heading font-semibold text-[#0284c7] uppercase tracking-wider">
-                  Analytic Page • Kantin 1
+                  Analitik Penjualan • Kantin 1
                 </span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-heading font-bold text-slate-900">
-                Analytic Page
+                Analitik Penjualan
               </h1>
               <p className="text-xs sm:text-sm text-slate-500 mt-1">
                 Statistik penjualan dan transaksi lengkap
               </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-heading px-3 py-1.5 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5 font-medium">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Status Koneksi: Aktif
-              </span>
             </div>
           </div>
         </div>
@@ -240,7 +232,7 @@ export default function MerchantAnalyticsPage() {
         {/* Weekly Breakdown Section matching admin dashboard style */}
         <div className="rounded-3xl bg-white p-6 border border-[#D1D1D1]/60 shadow-xs space-y-5">
           <div>
-            <h2 className="text-lg font-heading font-bold text-slate-900">Weekly Breakdown</h2>
+            <h2 className="text-lg font-heading font-bold text-slate-900">Ringkasan Mingguan</h2>
             <p className="text-xs text-slate-500 mt-0.5">Ringkasan penjualan minggu ini</p>
           </div>
 
@@ -433,7 +425,7 @@ export default function MerchantAnalyticsPage() {
         <div className="rounded-3xl bg-white p-6 border border-[#D1D1D1]/60 shadow-xs space-y-5">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
             <div>
-              <h2 className="text-lg font-heading font-bold text-slate-900">History Table</h2>
+              <h2 className="text-lg font-heading font-bold text-slate-900">Riwayat Transaksi</h2>
               <p className="text-xs text-slate-500 mt-0.5">Riwayat transaksi lengkap</p>
             </div>
           </div>
@@ -574,7 +566,7 @@ export default function MerchantAnalyticsPage() {
       <Modal
         isOpen={showFilterModal}
         onClose={() => setShowFilterModal(false)}
-        title="Filter Analytics Kantin"
+        title="Filter Analitik Kantin"
         description="Sesuaikan tampilan periode grafik dan sesi jam transaksi"
       >
         <div className="space-y-5 py-2">

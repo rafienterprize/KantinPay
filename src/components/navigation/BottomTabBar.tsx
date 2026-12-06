@@ -10,9 +10,8 @@ import {
   Receipt,
   User,
   CreditCard,
-  History,
+  BarChart3,
   Bell,
-  UtensilsCrossed,
 } from "lucide-react";
 import { CurvedMobileNav, CurvedNavItem } from "@/components/navigation/CurvedMobileNav";
 
@@ -68,10 +67,28 @@ export function BottomTabBar({
 
   const merchantTabs: CurvedNavItem[] = [
     { id: "mer-home", label: "Beranda", href: "/merchant", icon: LayoutDashboard },
-    { id: "mer-tx", label: "Transaksi", href: "/merchant/transactions", icon: History },
-    { id: "mer-sales", label: "Penjualan", href: "/merchant/sales", icon: UtensilsCrossed },
-    { id: "mer-notif", label: "Notif", href: "/merchant/notifications", icon: Bell },
-    { id: "mer-profile", label: "Akun", href: "/merchant/profile", icon: User },
+    { id: "mer-analytics", label: "Analitik", href: "/merchant/analytics", icon: BarChart3 },
+    ...(onOpenNotification
+      ? [
+          {
+            id: "mer-notif",
+            label: "Notif",
+            onClick: onOpenNotification,
+            icon: Bell,
+            badgeCount: notificationCount,
+          },
+        ]
+      : [{ id: "mer-notif", label: "Notif", href: "/merchant/notifications", icon: Bell }]),
+    ...(onOpenAccount
+      ? [
+          {
+            id: "mer-account",
+            label: "Akun",
+            onClick: onOpenAccount,
+            icon: User,
+          },
+        ]
+      : [{ id: "mer-account", label: "Akun", href: "/merchant/account", icon: User }]),
   ];
 
   const tabs =

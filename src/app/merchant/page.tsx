@@ -265,13 +265,7 @@ export default function MerchantDashboard() {
               <h3 className="text-lg font-heading font-bold text-slate-900">
                 Transaksi Hari Ini
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">Live update pembayaran siswa</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-heading px-3 py-1.5 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5 font-medium">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Status Koneksi: Aktif
-              </span>
+              <p className="text-xs text-slate-500 mt-0.5">Pembaruan pembayaran siswa secara realtime</p>
             </div>
           </div>
 
@@ -399,9 +393,9 @@ export default function MerchantDashboard() {
             <span>Menampilkan {filteredTransactions.length} dari {mockTransactions.length} transaksi</span>
             <Link
               href="/merchant/analytics"
-              className="inline-flex items-center text-xs font-heading font-semibold text-[#5CC0F7] hover:text-[#48b1eb]"
+              className="inline-flex items-center text-xs font-heading font-semibold text-[#0284c7] hover:text-[#5CC0F7]"
             >
-              <span>Lihat Analytic Page Lengkap</span>
+              <span>Lihat Analitik Lengkap</span>
             </Link>
           </div>
         </div>
@@ -476,8 +470,8 @@ export default function MerchantDashboard() {
             </label>
             <div className="grid grid-cols-2 gap-2">
               {[
-                { value: "list" as const, label: "List View", icon: List },
-                { value: "grid" as const, label: "Grid View", icon: LayoutGrid },
+                { value: "list" as const, label: "Daftar", icon: List },
+                { value: "grid" as const, label: "Grid", icon: LayoutGrid },
               ].map((opt) => {
                 const Icon = opt.icon;
                 return (
