@@ -19,9 +19,8 @@ import {
   Coins,
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
-import { PhoneMockup } from "@/components/ui/PhoneMockup";
 import { VantaCloudsBackground } from "@/components/ui/VantaCloudsBackground";
-import { HeroPhoneStage } from "@/components/ui/HeroPhoneStage";
+import { HeroPhone3D } from "@/components/ui/HeroPhone3D";
 import { FloatingNavbar } from "@/components/navigation/FloatingNavbar";
 import { AnimatedHeading } from "@/components/ui/AnimatedHeading";
 import { AnimatedCard, AnimatedFadeIn } from "@/components/ui/AnimatedCard";
@@ -237,14 +236,6 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center relative z-10">
           {/* Left Column: Text & CTA */}
           <div className="lg:col-span-6 text-center lg:text-left">
-            {/* Pill tag matching reference */}
-            <AnimatedFadeIn direction="down" delay={0.05}>
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#D6EFFF] border border-[#5CC0F7]/40 text-slate-800 text-xs font-heading font-semibold mb-6">
-                <Sparkles className="w-3.5 h-3.5 text-[#0284c7]" />
-                <span>Ekosistem Finansial Digital Sekolah</span>
-              </div>
-            </AnimatedFadeIn>
-
             {/* Main Headline with GSAP Animation */}
             <div className="mb-4">
               <AnimatedHeading
@@ -293,14 +284,9 @@ export default function LandingPage() {
             </AnimatedFadeIn>
           </div>
 
-          {/* Right Column: Animated Phone Mockup with Floating + 3D Cursor Tilt */}
+          {/* Right Column: Real 3D Apple iPhone 18 Pro Frame with Unchanged KantinPay UI Screen */}
           <div className="lg:col-span-6 flex justify-center relative">
-            {/* Soft Organic Pastel Blobs behind the phone */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-80 sm:w-88 sm:h-[420px] max-h-[70svh] bg-gradient-to-br from-[#D6EFFF] via-[#EBF7FF] to-[#D6EFFF]/50 rounded-[56px] -rotate-3 blur-sm" style={{ zIndex: -1 }} />
-            <div className="absolute top-1/3 -right-6 w-36 h-36 bg-[#5CC0F7]/20 rounded-full blur-2xl" style={{ zIndex: -1 }} />
-
-            <HeroPhoneStage>
-              <PhoneMockup>
+            <HeroPhone3D>
                 {/* App Screen Content inside Frame */}
                 <div className="flex-1 p-3.5 bg-[#F8FAFC] overflow-y-auto space-y-3">
                   {/* Top Bar inside app */}
@@ -409,8 +395,7 @@ export default function LandingPage() {
                     <span>Saldo</span>
                   </div>
                 </div>
-              </PhoneMockup>
-            </HeroPhoneStage>
+            </HeroPhone3D>
           </div>
           </div>
         </div>
@@ -525,12 +510,9 @@ export default function LandingPage() {
          ========================================================================= */}
       <section id="kantin" className="relative py-20 sm:py-28 px-4 sm:px-6 max-w-6xl mx-auto border-t border-slate-100 scroll-mt-20 z-10">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center relative z-10">
-          {/* Left: Phone showing WhatsApp Bot */}
+          {/* Left: 3D Phone showing WhatsApp Bot */}
           <div className="flex justify-center relative order-2 lg:order-1">
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-96 sm:w-96 sm:h-[480px] bg-gradient-to-tr from-[#D6EFFF] via-[#EBF7FF] to-[#D6EFFF]/60 rounded-[56px] rotate-2 blur-sm" style={{ zIndex: -1 }} />
-
-            <AnimatedCard hoverEffect={true} delay={0.1}>
-              <PhoneMockup>
+            <HeroPhone3D restAngle={0.14}>
                 {/* WhatsApp Chat Header */}
                 <div className="bg-emerald-600 text-white p-3 flex items-center gap-2 shrink-0">
                   <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center font-bold text-xs font-heading">
@@ -588,8 +570,7 @@ export default function LandingPage() {
                     </div>
                   </div>
                 </div>
-              </PhoneMockup>
-            </AnimatedCard>
+            </HeroPhone3D>
           </div>
 
           {/* Right: Service list (like reference — vertical stacked items with separator) */}
@@ -743,12 +724,9 @@ export default function LandingPage() {
          ========================================================================= */}
       <section className="relative py-20 sm:py-28 px-4 sm:px-6 max-w-6xl mx-auto z-10">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
-          {/* Phone Left: Easy Payment Screen */}
+          {/* Phone Left: 3D Easy Payment Screen */}
           <div className="flex justify-center relative order-2 lg:order-1">
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-96 sm:w-96 sm:h-[480px] bg-gradient-to-br from-[#D6EFFF]/60 via-[#EBF7FF] to-[#D6EFFF]/40 rounded-[56px] -rotate-2 blur-sm" style={{ zIndex: -1 }} />
-
-            <AnimatedCard hoverEffect={true} delay={0.1}>
-              <PhoneMockup>
+            <HeroPhone3D restAngle={0.14}>
                 <div className="p-4 flex-1 flex flex-col justify-between bg-white text-center">
                   <div className="space-y-3 pt-2">
                     <div className="w-11 h-11 rounded-2xl bg-[#D6EFFF] text-[#0284c7] mx-auto flex items-center justify-center font-bold text-base font-heading">
@@ -791,8 +769,7 @@ export default function LandingPage() {
                     </p>
                   </div>
                 </div>
-              </PhoneMockup>
-            </AnimatedCard>
+            </HeroPhone3D>
           </div>
 
           {/* Right: Text + Bullet Points */}
@@ -866,12 +843,9 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* Right: Phone History View */}
+          {/* Right: 3D Phone History View */}
           <div className="flex justify-center relative">
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-96 sm:w-96 sm:h-[480px] bg-gradient-to-tr from-[#EBF7FF] via-[#D6EFFF] to-[#EBF7FF] rounded-[56px] rotate-3 blur-sm" style={{ zIndex: -1 }} />
-
-            <AnimatedCard hoverEffect={true} delay={0.1}>
-              <PhoneMockup>
+            <HeroPhone3D restAngle={-0.14}>
                 <div className="p-3.5 bg-slate-50 flex-1 space-y-2.5 overflow-y-auto">
                   <div className="flex items-center justify-between pt-1">
                     <h4 className="font-heading font-bold text-xs text-slate-900">
@@ -929,8 +903,7 @@ export default function LandingPage() {
                     ))}
                   </div>
                 </div>
-              </PhoneMockup>
-            </AnimatedCard>
+            </HeroPhone3D>
           </div>
         </div>
       </section>
