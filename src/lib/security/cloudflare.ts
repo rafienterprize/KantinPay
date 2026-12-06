@@ -22,12 +22,27 @@ export async function verifyCloudflareTurnstile(
     };
   }
 
+  const isTestSecretKey = /^[123]x0{30,}[A-Z]{2}$/.test(secretKey.trim());
+
   const expectedHostnames = new Set(
     (process.env.TURNSTILE_HOSTNAMES ?? "")
       .split(",")
       .map((h) => h.trim().toLowerCase())
       .filter(Boolean)
   );
+
+  // Only augment expectedHostnames when TURNSTILE_HOSTNAMES allowlist is actually configured
+  if (expectedHostnames.size > 0) {
+    // Cloudflare official test keys always return hostname "example.com" from siteverify
+    if (isTestSecretKey) {
+      expectedHostnames.add("example.com");
+    }
+    if (process.env.NODE_ENV !== "production") {
+      expectedHostnames.add("localhost");
+      expectedHostnames.add("127.0.0.1");
+      expectedHostnames.add("example.com");
+    }
+  }
 
   try {
     const res = await fetch(
