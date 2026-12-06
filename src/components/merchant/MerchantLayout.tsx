@@ -6,8 +6,9 @@ import { MerchantNavbar } from "./MerchantNavbar";
 import { MerchantSidebar } from "./MerchantSidebar";
 import { BottomTabBar } from "@/components/navigation/BottomTabBar";
 import { Modal } from "@/components/ui/Modal";
-import { Mail, Phone, Calendar, CheckCircle2, ShieldCheck } from "lucide-react";
+import { Mail, Phone, Calendar, CheckCircle2, ShieldCheck, AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 
 interface MerchantLayoutProps {
   children: React.ReactNode;
@@ -26,20 +27,43 @@ export function MerchantLayout({
 }: MerchantLayoutProps) {
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [accountDeletedModalOpen, setAccountDeletedModalOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
 
   useEffect(() => {
+    const fetchCurrentUser = async () => {
+      try {
+        const res = await fetch("/api/auth/me", { cache: "no-store" });
+        if (res.status === 401) {
+          const errData = await res.json().catch(() => ({}));
+          if (errData?.accountDeleted) {
+            setAccountDeletedModalOpen(true);
+            return;
+          }
+        }
+        const data = await res.json();
+        setCurrentUser(data.user);
+      } catch (error) {
+        console.error("Failed to fetch current user:", error);
+      }
+    };
+
     fetchCurrentUser();
+    window.addEventListener("focus", fetchCurrentUser);
+    const interval = setInterval(fetchCurrentUser, 8000);
+    return () => {
+      window.removeEventListener("focus", fetchCurrentUser);
+      clearInterval(interval);
+    };
   }, []);
 
-  const fetchCurrentUser = async () => {
+  const handleCloseDeletedAccount = async () => {
     try {
-      const res = await fetch("/api/auth/me");
-      const data = await res.json();
-      setCurrentUser(data.user);
-    } catch (error) {
-      console.error("Failed to fetch current user:", error);
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      // ignore
     }
+    window.location.href = "/login";
   };
 
   return (
@@ -83,7 +107,12 @@ export function MerchantLayout({
       </div>
 
       {/* Mobile Native Bottom Tab Bar */}
-      <BottomTabBar role="merchant" />
+      <BottomTabBar
+        role="merchant"
+        onOpenNotification={() => setNotificationOpen(true)}
+        onOpenAccount={() => setAccountOpen(true)}
+        notificationCount={2}
+      />
 
       {/* Notification Modal */}
       <Modal
@@ -168,7 +197,9 @@ export function MerchantLayout({
                 <Phone className="w-3.5 h-3.5 text-slate-400" />
                 Nomor WhatsApp
               </span>
-              <span className="font-semibold text-slate-800">081234567890</span>
+              <span className="font-semibold text-slate-800">
+                {currentUser?.whatsappNumber || "-"}
+              </span>
             </div>
             <div className="flex items-center justify-between py-2 border-b border-slate-100">
               <span className="text-slate-500 flex items-center gap-2">
@@ -190,6 +221,31 @@ export function MerchantLayout({
               </span>
             </div>
           </div>
+        </div>
+      </Modal>
+
+      {/* Account Deleted Modal */}
+      <Modal
+        isOpen={accountDeletedModalOpen}
+        onClose={handleCloseDeletedAccount}
+        title="Akun Anda Telah Dihapus"
+        description="Akses portal KantinPay Anda sudah dinonaktifkan"
+        maxWidth="sm"
+      >
+        <div className="py-2 space-y-5">
+          <div className="flex items-start gap-3 p-4 rounded-2xl bg-rose-50 border border-rose-100">
+            <AlertTriangle className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
+            <p className="text-xs text-slate-700 leading-relaxed">
+              Akun kantin Anda telah dihapus oleh Admin Koperasi. Silakan hubungi pengurus koperasi jika Anda merasa ini adalah kekeliruan.
+            </p>
+          </div>
+          <Button
+            variant="primary"
+            onClick={handleCloseDeletedAccount}
+            className="w-full rounded-2xl"
+          >
+            Tutup
+          </Button>
         </div>
       </Modal>
     </div>

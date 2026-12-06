@@ -1735,7 +1735,7 @@ class DataStore {
     };
   }
 
-  // Ensure newly added seed users & transactions are synced into existing HMR singleton
+  // Ensure newly added seed users (including merchant accounts) & transactions are synced into existing HMR singleton
   syncSeedData() {
     for (const seedUser of initialUsers) {
       if (!this.users.some((u) => u.id === seedUser.id || u.email === seedUser.email)) {
