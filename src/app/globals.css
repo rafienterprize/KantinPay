@@ -69,20 +69,25 @@ h1, h2, h3, h4, h5, h6, .font-heading {
   transform: scale(0.97);
 }
 
-/* Subtle vertical scrollbar on desktop, hidden scrollbars on mobile */
+/* KantinPay sky-blue vertical scrollbar on desktop, hidden scrollbars on mobile */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: #5CC0F7 #EBF7FF;
+}
 ::-webkit-scrollbar {
-  width: 6px;
+  width: 8px;
   height: 0px;
 }
 ::-webkit-scrollbar-track {
-  background: #F1F5F9;
+  background: #EBF7FF;
 }
 ::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
+  background: linear-gradient(180deg, #5CC0F7 0%, #38bdf8 100%);
   border-radius: 9999px;
+  border: 1.5px solid #EBF7FF;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
 }
 
 .no-scrollbar {
