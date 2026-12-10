@@ -305,20 +305,10 @@ export default function AdminPayLaterPage() {
         </div>
 
         {/* Feedback Banner */}
-        {feedback && (
-          <div
-            className={`p-4 rounded-2xl border text-xs font-heading font-semibold flex items-center justify-between gap-3 ${
-              feedback.type === "success"
-                ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-                : "bg-rose-50 border-rose-200 text-rose-700"
-            }`}
-          >
+        {feedback && feedback.type === "error" && (
+          <div className="p-4 rounded-2xl border text-xs font-heading font-semibold flex items-center justify-between gap-3 bg-rose-50 border-rose-200 text-rose-700">
             <div className="flex items-center gap-2">
-              {feedback.type === "success" ? (
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-              ) : (
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-              )}
+              <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{feedback.text}</span>
             </div>
             <button
