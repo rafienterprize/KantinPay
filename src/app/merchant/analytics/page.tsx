@@ -54,7 +54,7 @@ export default function MerchantAnalyticsPage() {
   const [periodFilter, setPeriodFilter] = useState<"perhari" | "perminggu" | "perbulan">("perhari");
   const [showFilterModal, setShowFilterModal] = useState(false);
   const [chartPeriod, setChartPeriod] = useState<"hari-ini" | "minggu-ini">("hari-ini");
-  const [timeSlot, setTimeSlot] = useState<"istirahat1" | "istirahat2" | "lainnya">("istirahat1");
+  const [timeSlot, setTimeSlot] = useState<"all" | "istirahat1" | "istirahat2" | "lainnya">("all");
   const [todayString, setTodayString] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -101,12 +101,15 @@ export default function MerchantAnalyticsPage() {
       item.studentClass.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.id.toLowerCase().includes(searchQuery.toLowerCase());
 
-    const matchesTimeSlot = item.timeSlot === timeSlot;
+    const matchesTimeSlot = timeSlot === "all" || item.timeSlot === timeSlot;
     return matchesSearch && matchesTimeSlot;
   });
 
   const activeChartSeries = chartPeriod === "minggu-ini" ? chartWeek : chartToday;
-  const filteredChartData = activeChartSeries.filter((point) => point.slot === timeSlot);
+  const filteredChartData =
+    timeSlot === "all"
+      ? activeChartSeries
+      : activeChartSeries.filter((point) => point.slot === timeSlot);
   const maxChartAmount = Math.max(...filteredChartData.map((p) => p.amount), 1);
 
   const totalPages = Math.max(1, Math.ceil(filteredHistory.length / itemsPerPage));
@@ -345,6 +348,7 @@ export default function MerchantAnalyticsPage() {
           <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-slate-100">
             <span className="text-xs font-heading font-semibold text-slate-600 mr-1">Sesi:</span>
             {[
+              { value: "all" as const, label: "Semua Sesi" },
               { value: "istirahat1" as const, label: "Istirahat I (09:40-10:00)" },
               { value: "istirahat2" as const, label: "Istirahat II (11:20-12:50)" },
               { value: "lainnya" as const, label: "Lainnya" },
@@ -570,8 +574,9 @@ export default function MerchantAnalyticsPage() {
             <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
               Sesi Jam Transaksi
             </label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {[
+                { value: "all" as const, label: "Semua" },
                 { value: "istirahat1" as const, label: "Istirahat I" },
                 { value: "istirahat2" as const, label: "Istirahat II" },
                 { value: "lainnya" as const, label: "Lainnya" },
@@ -630,7 +635,7 @@ export default function MerchantAnalyticsPage() {
               size="sm"
               onClick={() => {
                 setChartPeriod("hari-ini");
-                setTimeSlot("istirahat1");
+                setTimeSlot("all");
                 setPeriodFilter("perhari");
                 setCurrentPage(1);
               }}

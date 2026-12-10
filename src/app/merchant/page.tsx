@@ -140,6 +140,16 @@ export default function MerchantDashboard() {
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
 
+  const formatShortDate = (dateStr: string) => {
+    const d = new Date(dateStr + "T00:00:00");
+    if (Number.isNaN(d.getTime())) return dateStr;
+    return d.toLocaleDateString("id-ID", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
   const periodLabel =
     dateFilter === "today"
       ? "Transaksi Hari Ini"
@@ -385,7 +395,9 @@ export default function MerchantDashboard() {
                       {trx.studentName}
                     </span>
                     {viewMode === "grid" && (
-                      <span className="text-xs text-slate-500">{trx.time} WIB</span>
+                      <span className="text-xs text-slate-500">
+                        {formatShortDate(trx.date)} • {trx.time} WIB
+                      </span>
                     )}
                   </div>
                   <div className="flex items-center gap-2">
@@ -402,7 +414,9 @@ export default function MerchantDashboard() {
                     <div className="text-sm font-heading font-bold text-emerald-600">
                       Rp {trx.amount.toLocaleString("id-ID")}
                     </div>
-                    <div className="text-xs text-slate-500 mt-0.5">{trx.time} WIB</div>
+                    <div className="text-xs text-slate-500 mt-0.5">
+                      {formatShortDate(trx.date)} • {trx.time} WIB
+                    </div>
                   </div>
                 )}
               </div>
