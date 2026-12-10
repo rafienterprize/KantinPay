@@ -20,6 +20,7 @@ import {
   Lock,
   Eye,
   EyeOff,
+  Trash2,
 } from "lucide-react";
 
 interface TenantDetailModalProps {
@@ -40,6 +41,8 @@ export function TenantDetailModal({
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false);
 
@@ -53,6 +56,8 @@ export function TenantDetailModal({
       setShowPassword(false);
       setShowConfirmPassword(false);
       setShowUnsavedWarning(false);
+      setShowDeleteConfirm(false);
+      setDeleting(false);
     }
   }, [tenant, isOpen]);
 
@@ -69,7 +74,7 @@ export function TenantDetailModal({
   // Check if there are unsaved changes
   const hasUnsavedChanges = () => {
     if (newPassword || confirmPassword) return true;
-    
+
     return (
       editedTenant.name !== originalTenant.name ||
       editedTenant.ownerName !== originalTenant.ownerName ||
@@ -166,6 +171,30 @@ export function TenantDetailModal({
       console.error("Network Error:", error);
       setMessage({ type: "error", text: "Terjadi gangguan jaringan. Pastikan koneksi internet Anda stabil." });
       setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    setDeleting(true);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/admin/tenants/${editedTenant.id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setMessage({ type: "error", text: data.error || "Gagal menghapus kantin" });
+        setShowDeleteConfirm(false);
+        setDeleting(false);
+        return;
+      }
+      setShowDeleteConfirm(false);
+      onClose();
+      window.location.reload();
+    } catch {
+      setMessage({ type: "error", text: "Terjadi gangguan jaringan saat menghapus kantin." });
+      setShowDeleteConfirm(false);
+      setDeleting(false);
     }
   };
 
@@ -350,12 +379,22 @@ export function TenantDetailModal({
           )}
 
           {/* Action Buttons */}
-          <div className="pt-4 border-t border-slate-100 flex gap-3">
+          <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row gap-3">
+            <Button
+              variant="outline"
+              size="md"
+              onClick={() => setShowDeleteConfirm(true)}
+              disabled={saving || deleting}
+              className="rounded-xl h-11 border-rose-200 text-rose-600 hover:bg-rose-50 hover:border-rose-300 sm:px-4"
+            >
+              <Trash2 className="w-4 h-4 mr-1.5" />
+              Hapus Kantin
+            </Button>
             <Button
               variant="outline"
               size="md"
               onClick={handleClose}
-              disabled={saving}
+              disabled={saving || deleting}
               className="flex-1 rounded-xl h-11"
             >
               Tutup
@@ -364,6 +403,7 @@ export function TenantDetailModal({
               variant="primary"
               size="md"
               loading={saving}
+              disabled={deleting}
               onClick={handleSave}
               className="flex-1 rounded-xl h-11"
             >
@@ -411,6 +451,50 @@ export function TenantDetailModal({
               className="flex-1 rounded-xl bg-rose-600 hover:bg-rose-700"
             >
               Tutup Tanpa Simpan
+            </Button>
+          </div>
+        </div>
+      </Modal>
+      {/* Delete Tenant Confirmation Modal */}
+      <Modal
+        isOpen={showDeleteConfirm}
+        onClose={() => !deleting && setShowDeleteConfirm(false)}
+        title="Hapus Data Kantin"
+        description="Tindakan ini akan menghapus kantin beserta akun login pedagangnya secara permanen"
+        maxWidth="md"
+      >
+        <div className="space-y-4 py-2">
+          <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex gap-3">
+            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm text-rose-900 font-semibold mb-1">
+                Yakin ingin menghapus {editedTenant.name}?
+              </p>
+              <p className="text-xs text-rose-700 leading-relaxed">
+                Data kantin milik <strong>{editedTenant.ownerName}</strong> dan akun login portal pedagangnya akan dihapus permanen dari database.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex gap-3 pt-2">
+            <Button
+              variant="outline"
+              size="md"
+              disabled={deleting}
+              onClick={() => setShowDeleteConfirm(false)}
+              className="flex-1 rounded-xl"
+            >
+              Batal
+            </Button>
+            <Button
+              variant="primary"
+              size="md"
+              loading={deleting}
+              onClick={handleDelete}
+              className="flex-1 rounded-xl bg-rose-600 hover:bg-rose-700"
+            >
+              <Trash2 className="w-4 h-4 mr-1.5" />
+              Ya, Hapus Kantin
             </Button>
           </div>
         </div>
