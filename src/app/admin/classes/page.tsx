@@ -135,19 +135,14 @@ export default function ClassesPage() {
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
-              {billingSummary.unpaidClassesCount > 0 ? (
+            {billingSummary.unpaidClassesCount > 0 && (
+              <div className="flex items-center gap-2">
                 <span className="text-xs font-heading px-3 py-1.5 rounded-2xl bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1.5 font-semibold">
                   <Clock className="w-3.5 h-3.5" />
                   {billingSummary.unpaidClassesCount} Kelas Belum Bayar
                 </span>
-              ) : (
-                <span className="text-xs font-heading px-3 py-1.5 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5 font-semibold">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  Semua Kelas Lunas
-                </span>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -310,7 +305,7 @@ export default function ClassesPage() {
                         </div>
                       </div>
 
-                      {/* Status Pill */}
+                      {/* Status Pill (only shown when frozen or unpaid) */}
                       {frozen ? (
                         <span className="px-3 py-1 rounded-full bg-rose-600 text-white text-[11px] font-heading font-semibold flex items-center gap-1.5 shrink-0">
                           <AlertTriangle className="w-3 h-3" />
@@ -321,12 +316,7 @@ export default function ClassesPage() {
                           <Clock className="w-3 h-3" />
                           Belum Bayar
                         </span>
-                      ) : (
-                        <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-heading font-semibold flex items-center gap-1.5 shrink-0">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                          Aktif
-                        </span>
-                      )}
+                      ) : null}
                     </div>
 
                     {/* Stats Box */}

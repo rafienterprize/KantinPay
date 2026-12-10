@@ -129,18 +129,6 @@ export function AdminSidebar({
                 />
                 <span>{item.label}</span>
               </div>
-              {item.badge && (
-                <span
-                  className={cn(
-                    "text-[10px] px-2 py-0.5 rounded-full font-medium",
-                    isActive
-                      ? "bg-[#5CC0F7] text-white"
-                      : "bg-slate-100 text-slate-500"
-                  )}
-                >
-                  {item.badge}
-                </span>
-              )}
             </Link>
           );
         })}
