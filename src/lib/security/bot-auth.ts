@@ -46,16 +46,17 @@ export function verifyBotBridgeRequest(req: NextRequest): {
 }
 
 /**
- * Finds a student account by WhatsApp phone number, normalizing both 08xxx and 628xxx formats.
+ * Finds a student or teacher account by WhatsApp phone number, normalizing both 08xxx and 628xxx formats.
  */
 export function findStudentByWhatsAppPhone(rawPhone: string): User | undefined {
   const normalizedTarget = normalizeIndonesianPhone(rawPhone);
   if (!normalizedTarget) return undefined;
 
   return store
-    .getStudents()
+    .getUsers()
     .find(
-      (student) =>
-        normalizeIndonesianPhone(student.whatsappNumber) === normalizedTarget
+      (u) =>
+        (u.role === "student" || u.role === "teacher") &&
+        normalizeIndonesianPhone(u.whatsappNumber) === normalizedTarget
     );
 }

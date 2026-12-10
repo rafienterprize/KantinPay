@@ -50,6 +50,7 @@ function applySecurityHeaders(response: NextResponse) {
 function getDashboardForRole(role: SessionUser["role"]): string {
   if (role === "admin") return "/admin";
   if (role === "merchant") return "/merchant";
+  if (role === "teacher") return "/teacher";
   return "/student";
 }
 
@@ -169,6 +170,15 @@ export async function proxy(request: NextRequest) {
         );
       }
 
+      if (pathname.startsWith("/api/teacher/") && session.role !== "teacher") {
+        return applySecurityHeaders(
+          NextResponse.json(
+            { error: "Akses ditolak. Khusus akun guru." },
+            { status: 403 }
+          )
+        );
+      }
+
       if (
         pathname.startsWith("/api/class-leader/") &&
         (session.role !== "student" || !session.isClassLeader)
@@ -195,9 +205,10 @@ export async function proxy(request: NextRequest) {
   // 2. Enforce authentication & role-based access control on protected dashboard pages
   const isAdminPage = pathname === "/admin" || pathname.startsWith("/admin/");
   const isStudentPage = pathname === "/student" || pathname.startsWith("/student/");
+  const isTeacherPage = pathname === "/teacher" || pathname.startsWith("/teacher/");
   const isMerchantPage = pathname === "/merchant" || pathname.startsWith("/merchant/");
 
-  if (isAdminPage || isStudentPage || isMerchantPage) {
+  if (isAdminPage || isStudentPage || isTeacherPage || isMerchantPage) {
     const hasCookie = Boolean(request.cookies.get(SESSION_COOKIE_NAME)?.value);
     const session = await readVerifiedSession(request);
 
@@ -209,6 +220,8 @@ export async function proxy(request: NextRequest) {
       ? "admin"
       : isMerchantPage
       ? "merchant"
+      : isTeacherPage
+      ? "teacher"
       : "student";
 
     if (session.role !== requiredRole) {
@@ -235,6 +248,8 @@ export const config = {
     "/admin/:path*",
     "/student",
     "/student/:path*",
+    "/teacher",
+    "/teacher/:path*",
     "/merchant",
     "/merchant/:path*",
   ],

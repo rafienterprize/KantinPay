@@ -234,6 +234,161 @@ class DataStore {
     return newUser;
   }
 
+  // Teachers (Guru per Jurusan / Kelompok)
+  getTeachers(): User[] {
+    return this.users.filter((u) => u.role === "teacher");
+  }
+
+  getTeachersByDepartment(department: string): User[] {
+    return this.users.filter(
+      (u) => u.role === "teacher" && (u.department || "").toLowerCase() === department.toLowerCase()
+    );
+  }
+
+  getTeacherDepartments(): string[] {
+    const defaults = [
+      "Guru Normatif Adaptif",
+      "Guru SIJA",
+      "Guru TKR",
+      "Guru TKJ",
+      "Guru TAV",
+      "Guru TITL",
+      "Guru TFLM",
+      "Guru TKP",
+      "Guru KGSP",
+      "Guru TME",
+      "Staf & TU",
+    ];
+    const existing = this.getTeachers()
+      .map((t) => (t.department || "").trim())
+      .filter(Boolean);
+    return Array.from(new Set([...defaults, ...existing]));
+  }
+
+  addTeacher(teacher: Omit<User, "id" | "role" | "createdAt" | "updatedAt">): User {
+    const newUser: User = {
+      id: `usr-tch-${Date.now()}`,
+      role: "teacher",
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      ...teacher,
+    };
+    this.users.unshift(newUser);
+    return newUser;
+  }
+
+  updateTeacher(id: string, updates: Partial<User>): User | null {
+    const index = this.users.findIndex((u) => u.id === id && u.role === "teacher");
+    if (index === -1) return null;
+    this.users[index] = {
+      ...this.users[index],
+      ...updates,
+      updatedAt: new Date().toISOString(),
+    };
+    return this.users[index];
+  }
+
+  deleteTeacher(id: string): boolean {
+    const index = this.users.findIndex((u) => u.id === id && u.role === "teacher");
+    if (index === -1) return false;
+    this.users.splice(index, 1);
+    return true;
+  }
+
+  submitTeacherCoordinatorTopUp(params: {
+    coordinatorId: string;
+    targetTeacherId: string;
+    amount: number;
+    notes?: string;
+  }): {
+    success: boolean;
+    message: string;
+    newBalance?: number;
+    log?: ClassLeaderTopUpLog;
+  } {
+    const coordinator = this.getUserById(params.coordinatorId);
+    if (!coordinator || coordinator.role !== "teacher" || !coordinator.isDepartmentCoordinator) {
+      return {
+        success: false,
+        message: "Hanya Guru Koordinator yang diberi izin yang dapat melakukan top-up rekan guru.",
+      };
+    }
+
+    const target = this.getUserById(params.targetTeacherId);
+    if (!target || target.role !== "teacher") {
+      return { success: false, message: "Data guru tujuan tidak ditemukan." };
+    }
+
+    if ((coordinator.department || "") !== (target.department || "")) {
+      return {
+        success: false,
+        message: "Anda hanya dapat melakukan top-up untuk rekan guru dalam kelompok/jurusan yang sama.",
+      };
+    }
+
+    if (!Number.isFinite(params.amount) || params.amount < 1000 || params.amount > 10000000) {
+      return {
+        success: false,
+        message: "Nominal top-up harus antara Rp 1.000 hingga Rp 10.000.000.",
+      };
+    }
+
+    const balanceBefore = target.balance;
+    target.balance += params.amount;
+    target.updatedAt = new Date().toISOString();
+
+    const deptLabel = coordinator.department || "Kelompok Guru";
+    const tx: Transaction = {
+      id: `tx-tch-topup-${Date.now()}`,
+      referenceNumber: `TOP-GURU-${Date.now().toString().slice(-6)}`,
+      type: "topup",
+      studentId: target.id,
+      studentName: target.fullName,
+      amount: params.amount,
+      status: "success",
+      description: `Top-up oleh Koordinator ${deptLabel} (${coordinator.fullName})${params.notes ? ` — ${params.notes}` : ""}`,
+      createdAt: new Date().toISOString(),
+    };
+    this.transactions.unshift(tx);
+
+    const log: ClassLeaderTopUpLog = {
+      id: `tlog-${Date.now()}`,
+      classLeaderId: coordinator.id,
+      classLeaderName: coordinator.fullName,
+      className: deptLabel,
+      targetStudentId: target.id,
+      targetStudentName: target.fullName,
+      targetStudentNis: target.nip || "-",
+      amount: params.amount,
+      previousBalance: balanceBefore,
+      newBalance: target.balance,
+      status: "pending",
+      createdAt: new Date().toISOString(),
+    };
+    this.classLeaderTopUpLogs.unshift(log);
+
+    this.addNotification({
+      userId: target.id,
+      title: "Top-Up Saldo Guru Berhasil",
+      message: `Saldo Anda ditambah Rp ${params.amount.toLocaleString("id-ID")} oleh Koordinator ${deptLabel} (${coordinator.fullName}).`,
+      type: "success",
+    });
+
+    this.addNotification({
+      userId: "usr-admin-1",
+      title: `Top-Up Guru (${deptLabel})`,
+      message: `${coordinator.fullName} melakukan top-up Rp ${params.amount.toLocaleString("id-ID")} untuk ${target.fullName}.`,
+      type: "info",
+    });
+
+    return {
+      success: true,
+      message: `Saldo ${target.fullName} berhasil ditambah Rp ${params.amount.toLocaleString("id-ID")}.`,
+      newBalance: target.balance,
+      log,
+    };
+  }
+
   updateCanteen(id: string, updates: Partial<Canteen>): Canteen | null {
     const index = this.canteens.findIndex((c) => c.id === id);
     if (index === -1) return null;
@@ -315,8 +470,8 @@ class DataStore {
       return { success: false, message: "Nominal top up harus lebih besar dari 0" };
     }
     const student = this.getUserById(studentId);
-    if (!student || student.role !== "student") {
-      return { success: false, message: "Siswa tidak ditemukan" };
+    if (!student || (student.role !== "student" && student.role !== "teacher")) {
+      return { success: false, message: "Akun siswa/guru tidak ditemukan" };
     }
     if (student.status !== "active") {
       return { success: false, message: "Akun siswa sedang dinonaktifkan" };
@@ -393,8 +548,8 @@ class DataStore {
     }
 
     const student = this.getUserById(studentId);
-    if (!student || student.role !== "student") {
-      return { success: false, message: "Identitas siswa tidak valid" };
+    if (!student || (student.role !== "student" && student.role !== "teacher")) {
+      return { success: false, message: "Identitas akun tidak valid" };
     }
 
     if (student.status !== "active") {
