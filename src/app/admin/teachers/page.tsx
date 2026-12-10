@@ -47,7 +47,7 @@ export default function AdminTeachersPage() {
   const [newTeacher, setNewTeacher] = useState({
     fullName: "",
     nip: "",
-    department: "Guru Normatif Adaptif",
+    department: "Guru NA",
     email: "",
     password: "",
     whatsappNumber: "",
@@ -140,7 +140,7 @@ export default function AdminTeachersPage() {
       setNewTeacher({
         fullName: "",
         nip: "",
-        department: departments[0] || "Guru Normatif Adaptif",
+        department: departments[0] || "Guru NA",
         email: "",
         password: "",
         whatsappNumber: "",
@@ -162,7 +162,7 @@ export default function AdminTeachersPage() {
     setEditForm({
       fullName: t.fullName,
       nip: t.nip || "",
-      department: t.department || "Guru Normatif Adaptif",
+      department: t.department || "Guru NA",
       email: t.email,
       whatsappNumber: t.whatsappNumber,
       isDepartmentCoordinator: Boolean(t.isDepartmentCoordinator),

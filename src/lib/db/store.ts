@@ -247,7 +247,7 @@ class DataStore {
 
   getTeacherDepartments(): string[] {
     const defaults = [
-      "Guru Normatif Adaptif",
+      "Guru NA",
       "Guru SIJA",
       "Guru TKR",
       "Guru TKJ",
