@@ -247,4 +247,62 @@ export const whatsappService = {
       lines.join("\n")
     );
   },
+
+  /**
+   * Kirim kode OTP 6 digit untuk verifikasi 2 langkah reset kata sandi dari Website.
+   */
+  async sendPasswordResetOtp(params: {
+    fullName: string;
+    whatsappNumber: string;
+    otpCode: string;
+  }): Promise<WhatsAppDispatchResult> {
+    const lines = [
+      `*Kode Verifikasi Reset Password KantinPay* 🔐`,
+      "",
+      `Halo *${params.fullName}*,`,
+      `Kode OTP kamu adalah: *${params.otpCode}*`,
+      "",
+      `Kode berlaku selama *5 menit*.`,
+      `JANGAN bagikan kode ini kepada siapa pun, termasuk pihak yang mengaku admin.`,
+      `Jika kamu tidak meminta reset password, abaikan pesan ini.`,
+    ];
+    return dispatchWhatsAppMessage(
+      params.whatsappNumber,
+      params.fullName,
+      lines.join("\n")
+    );
+  },
+
+  /**
+   * Kirim catatan perubahan kata sandi ke WhatsApp pemilik akun.
+   */
+  async sendPasswordChangedNotice(params: {
+    fullName: string;
+    whatsappNumber: string;
+    channel: string;
+  }): Promise<WhatsAppDispatchResult> {
+    const waktuWib = new Date(Date.now() + 7 * 60 * 60 * 1000).toLocaleString("id-ID", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "UTC",
+    });
+    const lines = [
+      `*Catatan Perubahan Kata Sandi KantinPay* ✅`,
+      "",
+      `Halo *${params.fullName}*,`,
+      `Kata sandi akun KantinPay kamu baru saja berhasil diubah.`,
+      `• Waktu: ${waktuWib} WIB`,
+      `• Metode: ${params.channel}`,
+      "",
+      `Jika kamu TIDAK merasa melakukan perubahan ini, segera hubungi pengurus koperasi sekolah.`,
+    ];
+    return dispatchWhatsAppMessage(
+      params.whatsappNumber,
+      params.fullName,
+      lines.join("\n")
+    );
+  },
 };

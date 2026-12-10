@@ -41,6 +41,103 @@ export default function LoginPage() {
   const [showForgotPasswordModal, setShowForgotPasswordModal] = useState(false);
   const [showRequestAccountModal, setShowRequestAccountModal] = useState(false);
 
+  // 2-step self-service Forgot Password (OTP WhatsApp) states
+  const [fpStep, setFpStep] = useState<"request" | "verify" | "done">("request");
+  const [fpIdentifier, setFpIdentifier] = useState("");
+  const [fpMaskedPhone, setFpMaskedPhone] = useState("");
+  const [fpOtp, setFpOtp] = useState("");
+  const [fpNewPassword, setFpNewPassword] = useState("");
+  const [fpConfirmPassword, setFpConfirmPassword] = useState("");
+  const [fpShowPass, setFpShowPass] = useState(false);
+  const [fpLoading, setFpLoading] = useState(false);
+  const [fpError, setFpError] = useState("");
+  const [fpInfo, setFpInfo] = useState("");
+
+  const openForgotPasswordModal = () => {
+    setFpStep("request");
+    setFpIdentifier(email.trim());
+    setFpMaskedPhone("");
+    setFpOtp("");
+    setFpNewPassword("");
+    setFpConfirmPassword("");
+    setFpShowPass(false);
+    setFpError("");
+    setFpInfo("");
+    setShowForgotPasswordModal(true);
+  };
+
+  const handleRequestOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFpError("");
+    setFpInfo("");
+    if (!fpIdentifier.trim()) {
+      setFpError("Mohon masukkan email atau nomor WhatsApp terdaftar.");
+      return;
+    }
+    setFpLoading(true);
+    try {
+      const res = await fetch("/api/auth/forgot-password/request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier: fpIdentifier.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFpError(data.error || "Gagal mengirim kode OTP.");
+        return;
+      }
+      setFpMaskedPhone(data.maskedPhone || "");
+      setFpInfo(data.message || "Kode OTP 6 digit telah dikirim ke WhatsApp Anda.");
+      setFpStep("verify");
+    } catch {
+      setFpError("Terjadi gangguan jaringan. Silakan coba lagi.");
+    } finally {
+      setFpLoading(false);
+    }
+  };
+
+  const handleConfirmReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFpError("");
+    const cleanOtp = fpOtp.replace(/\D/g, "");
+    if (cleanOtp.length !== 6) {
+      setFpError("Masukkan 6 digit kode OTP yang dikirim ke WhatsApp Anda.");
+      return;
+    }
+    if (fpNewPassword.length < 6) {
+      setFpError("Kata sandi baru minimal 6 karakter.");
+      return;
+    }
+    if (fpNewPassword !== fpConfirmPassword) {
+      setFpError("Konfirmasi kata sandi baru tidak cocok.");
+      return;
+    }
+    setFpLoading(true);
+    try {
+      const res = await fetch("/api/auth/forgot-password/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          identifier: fpIdentifier.trim(),
+          otpCode: cleanOtp,
+          newPassword: fpNewPassword,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFpError(data.error || "Gagal mereset kata sandi.");
+        return;
+      }
+      setFpInfo(data.message || "Kata sandi berhasil diubah!");
+      setFpStep("done");
+      setEmail(fpIdentifier.trim());
+    } catch {
+      setFpError("Terjadi gangguan jaringan. Silakan coba lagi.");
+    } finally {
+      setFpLoading(false);
+    }
+  };
+
   // Restore remembered email silently (browser & mobile keyboard handle password autofill natively
   // via autoComplete="username" + "current-password" without showing intrusive Chrome Sign-in popups)
   useEffect(() => {
@@ -249,9 +346,9 @@ export default function LoginPage() {
           <Input
             id="username"
             name="username"
-            label="Email atau Username"
-            type="email"
-            inputMode="email"
+            label="Email atau Nomor WhatsApp"
+            type="text"
+            inputMode="text"
             autoComplete="username"
             autoCapitalize="none"
             autoCorrect="off"
@@ -263,7 +360,7 @@ export default function LoginPage() {
               if (emailError) setEmailError("");
             }}
             error={emailError || undefined}
-            placeholder="Masukkan Email"
+            placeholder="Masukkan Email atau Nomor WA"
             icon={<Mail className="w-4 h-4" />}
           />
 
@@ -320,7 +417,7 @@ export default function LoginPage() {
               href="#"
               onClick={(e) => {
                 e.preventDefault();
-                setShowForgotPasswordModal(true);
+                openForgotPasswordModal();
               }}
               className="text-[#0284c7] hover:underline font-medium"
             >
@@ -373,52 +470,176 @@ export default function LoginPage() {
         </Link>
       </div>
 
-      {/* Forgot Password Modal */}
+      {/* 2-Step Self-Service Forgot Password Modal (OTP WhatsApp) */}
       <Modal
         isOpen={showForgotPasswordModal}
-        onClose={() => setShowForgotPasswordModal(false)}
-        title="Lupa Kata Sandi?"
-        description="Hubungi administrator untuk reset password"
+        onClose={() => !fpLoading && setShowForgotPasswordModal(false)}
+        title="Reset Kata Sandi"
+        description="Verifikasi 2 langkah menggunakan kode OTP WhatsApp terdaftar"
         maxWidth="md"
       >
         <div className="space-y-4 py-2">
-          <div className="p-4 rounded-2xl bg-[#D6EFFF]/50 border border-[#5CC0F7]/30 flex gap-3">
-            <Info className="w-5 h-5 text-[#0284c7] shrink-0 mt-0.5" />
-            <div>
-              <p className="text-sm text-slate-900 font-heading font-bold mb-1.5">
-                Prosedur Reset Kata Sandi
-              </p>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Silakan hubungi <strong>Pengurus Koperasi Sekolah</strong> melalui loket tata usaha untuk mereset kata sandi Anda. Bawa kartu identitas siswa/staff untuk verifikasi.
-              </p>
+          {fpError && (
+            <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{fpError}</span>
             </div>
-          </div>
+          )}
 
-          <div className="flex gap-3 pt-2">
-            <Button
-              variant="outline"
-              size="md"
-              onClick={() => setShowForgotPasswordModal(false)}
-              className="rounded-2xl flex-1"
-            >
-              Tutup
-            </Button>
-            <a
-              href="https://wa.me/6285742040461?text=Halo%2C%20saya%20ingin%20mereset%20kata%20sandi%20akun%20KantinPay%20saya"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex-1"
-            >
+          {fpStep === "request" && (
+            <form onSubmit={handleRequestOtp} className="space-y-4">
+              <div className="p-3.5 rounded-2xl bg-[#D6EFFF]/50 border border-[#5CC0F7]/30 text-xs text-slate-700 leading-relaxed">
+                Masukkan <strong>Email</strong> atau <strong>Nomor WhatsApp</strong> akun Anda. Bot KantinPay akan mengirimkan kode OTP 6 digit ke WhatsApp terdaftar Anda.
+              </div>
+
+              <Input
+                label="Email atau Nomor WhatsApp"
+                type="text"
+                value={fpIdentifier}
+                onChange={(e) => {
+                  setFpIdentifier(e.target.value);
+                  if (fpError) setFpError("");
+                }}
+                placeholder="Masukkan Email atau Nomor WA"
+                icon={<Mail className="w-4 h-4" />}
+              />
+
+              <div className="flex gap-3 pt-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="md"
+                  onClick={() => setShowForgotPasswordModal(false)}
+                  disabled={fpLoading}
+                  className="rounded-2xl flex-1"
+                >
+                  Batal
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="md"
+                  loading={fpLoading}
+                  className="rounded-2xl flex-1"
+                >
+                  Kirim Kode OTP
+                </Button>
+              </div>
+
+              <p className="text-[11px] text-slate-500 text-center pt-1">
+                Atau reset langsung lewat WhatsApp dengan mengetik{" "}
+                <strong className="text-slate-700">RESET</strong> ke Bot KantinPay.
+              </p>
+            </form>
+          )}
+
+          {fpStep === "verify" && (
+            <form onSubmit={handleConfirmReset} className="space-y-3.5">
+              <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
+                <span>
+                  Kode OTP 6 digit telah dikirim ke WhatsApp{" "}
+                  <strong>{fpMaskedPhone || "terdaftar Anda"}</strong> (berlaku 5 menit).
+                </span>
+              </div>
+
+              <Input
+                label="Kode OTP (6 Digit)"
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={fpOtp}
+                onChange={(e) => {
+                  setFpOtp(e.target.value.replace(/\D/g, "").slice(0, 6));
+                  if (fpError) setFpError("");
+                }}
+                placeholder="Masukkan 6 digit kode OTP"
+              />
+
+              <Input
+                label="Kata Sandi Baru"
+                type={fpShowPass ? "text" : "password"}
+                value={fpNewPassword}
+                onChange={(e) => {
+                  setFpNewPassword(e.target.value);
+                  if (fpError) setFpError("");
+                }}
+                placeholder="Minimal 6 karakter"
+                icon={<Lock className="w-4 h-4" />}
+                rightElement={
+                  <button
+                    type="button"
+                    onClick={() => setFpShowPass(!fpShowPass)}
+                    className="text-slate-400 hover:text-slate-600"
+                  >
+                    {fpShowPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                }
+              />
+
+              <Input
+                label="Konfirmasi Kata Sandi Baru"
+                type={fpShowPass ? "text" : "password"}
+                value={fpConfirmPassword}
+                onChange={(e) => {
+                  setFpConfirmPassword(e.target.value);
+                  if (fpError) setFpError("");
+                }}
+                placeholder="Ulangi kata sandi baru"
+                icon={<Lock className="w-4 h-4" />}
+              />
+
+              <div className="flex gap-3 pt-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="md"
+                  disabled={fpLoading}
+                  onClick={() => {
+                    setFpStep("request");
+                    setFpError("");
+                  }}
+                  className="rounded-2xl flex-1"
+                >
+                  Kirim Ulang OTP
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="md"
+                  loading={fpLoading}
+                  className="rounded-2xl flex-1"
+                >
+                  Simpan Sandi Baru
+                </Button>
+              </div>
+            </form>
+          )}
+
+          {fpStep === "done" && (
+            <div className="space-y-4 text-center py-2">
+              <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto border border-emerald-200">
+                <CheckCircle2 className="w-7 h-7" />
+              </div>
+              <div className="space-y-1">
+                <h4 className="font-heading font-bold text-base text-slate-900">
+                  Kata Sandi Berhasil Diubah
+                </h4>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  {fpInfo || "Kata sandi Anda sudah diperbarui dan catatan perubahan telah dikirim ke WhatsApp Anda."}
+                </p>
+              </div>
               <Button
+                type="button"
                 variant="primary"
                 size="md"
-                className="rounded-2xl w-full"
+                onClick={() => setShowForgotPasswordModal(false)}
+                className="w-full rounded-2xl"
               >
-                <MessageCircle className="w-4 h-4 mr-1.5" />
-                WhatsApp
+                Masuk Sekarang
               </Button>
-            </a>
-          </div>
+            </div>
+          )}
         </div>
       </Modal>
 

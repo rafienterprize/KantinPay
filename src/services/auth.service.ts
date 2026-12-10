@@ -4,9 +4,9 @@ import { User, SessionUser } from "@/types";
 
 export const authService = {
   async authenticate(emailOrUsername: string, passwordPlain: string): Promise<{ user?: SessionUser; error?: string }> {
-    const user = store.getUserByEmail(emailOrUsername);
+    const user = store.getUserByEmailOrPhone(emailOrUsername);
     if (!user) {
-      return { error: "Email atau akun tidak terdaftar di KantinPay." };
+      return { error: "Email atau nomor WhatsApp tidak terdaftar di KantinPay." };
     }
 
     if (user.status !== "active") {
