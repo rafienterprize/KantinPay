@@ -178,6 +178,9 @@ export function VantaCloudsBackground({
         src="/hero-sky-bg.jpg"
         alt=""
         decoding="async"
+        loading="eager"
+        width={1920}
+        height={1080}
         className="absolute inset-0 w-full h-full object-cover object-center select-none"
       />
 
@@ -203,6 +206,9 @@ export function VantaCloudsBackground({
             src={cloud.src}
             alt=""
             decoding="async"
+            loading="eager"
+            width={800}
+            height={600}
             className="w-full h-auto select-none kp-cloud-drift"
             style={{
               animation: `kpCloudDrift ${cloud.driftDuration} ease-in-out ${cloud.driftDelay} infinite`,

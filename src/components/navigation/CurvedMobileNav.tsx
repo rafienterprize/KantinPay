@@ -93,9 +93,9 @@ export function CurvedMobileNav({
       : barWidth / 2;
 
   const springCx = useSpring(targetCx, {
-    stiffness: 380,
-    damping: 30,
-    mass: 0.85,
+    stiffness: 400,  // ✅ Increased for faster response
+    damping: 32,     // ✅ Increased damping to prevent overshoot
+    mass: 0.8,       // ✅ Lighter mass for quicker settlement
   });
 
   useEffect(() => {
@@ -200,7 +200,7 @@ export function CurvedMobileNav({
             key={activeItem.id}
             initial={{ scale: 0.65, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: "spring", stiffness: 380, damping: 30, mass: 0.85 }}
+            transition={{ type: "spring", stiffness: 400, damping: 32, mass: 0.8 }}
           >
             <ActiveIcon className="w-[19px] h-[19px]" />
           </motion.div>

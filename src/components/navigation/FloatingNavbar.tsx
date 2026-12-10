@@ -22,6 +22,7 @@ export function FloatingNavbar() {
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<string>("");
   const [navbarHeights, setNavbarHeights] = useState({ desktop: 60, mobile: 74 });
+  const [isScrollingProgrammatically, setIsScrollingProgrammatically] = useState(false);
 
   const canteenLabel = canteenCount > 0 ? `${canteenCount} Kantin` : "Kantin";
   const navLinks = [
@@ -59,23 +60,36 @@ export function FloatingNavbar() {
   useEffect(() => {
     let frame = 0;
     let lastDetectedSection = "";
+    let lastScrollY = 0;
 
     const handleScroll = () => {
       if (frame) return;
 
       frame = window.requestAnimationFrame(() => {
         frame = 0;
-        setScrolled(window.scrollY > 20);
+        const currentScrollY = window.scrollY;
+        
+        // Only update scrolled state if it actually changed (above/below 20px threshold)
+        const wasScrolled = lastScrollY > 20;
+        const isScrolled = currentScrollY > 20;
+        if (wasScrolled !== isScrolled) {
+          setScrolled(isScrolled);
+        }
+        lastScrollY = currentScrollY;
+
+        // ✅ Skip scroll spy detection during programmatic scroll
+        // This allows the pill to animate directly to target without intermediate stops
+        if (isScrollingProgrammatically) {
+          return;
+        }
 
         const sections = ["fitur", "kantin", "catatan", "faq"]
           .map((id) => ({ id, el: document.getElementById(id) }))
           .filter((section): section is { id: string; el: HTMLElement } => Boolean(section.el));
 
         // Activation line aligned with actual scroll offset
-        // This should match where sections actually land after scroll
         const isDesktop = window.innerWidth >= 768;
         const baseHeight = isDesktop ? navbarHeights.desktop : navbarHeights.mobile;
-        // Activation line is slightly below navbar + scroll margin to ensure detection
         const activationLine = baseHeight + 100;
         
         let nextActiveSection = "";
@@ -89,7 +103,7 @@ export function FloatingNavbar() {
           }
         }
 
-        // Only update state if section actually changed to avoid unnecessary renders
+        // Only update state if section actually changed
         if (nextActiveSection !== lastDetectedSection) {
           lastDetectedSection = nextActiveSection;
           setActiveSection(nextActiveSection);
@@ -106,7 +120,7 @@ export function FloatingNavbar() {
       window.removeEventListener("resize", handleScroll);
       if (frame) window.cancelAnimationFrame(frame);
     };
-  }, [navbarHeights]);
+  }, [navbarHeights, isScrollingProgrammatically]);
 
   const handleSmoothScroll = (
     e: React.MouseEvent<HTMLAnchorElement | HTMLButtonElement>,
@@ -118,17 +132,38 @@ export function FloatingNavbar() {
     if (targetId === "top") {
       // Scroll to top
       setActiveSection("");
+      setIsScrollingProgrammatically(true);
+      
       if (scrollTo) {
-        scrollTo(0, { offset: 0, duration: 1.2 });
+        // ✅ Use onComplete callback - when scroll truly finishes
+        scrollTo(0, { 
+          offset: 0, 
+          duration: 1.2,
+          onComplete: () => {
+            // ✅ TRUST we arrived at top, confirm and re-enable scroll spy
+            // This ensures navbar is ALWAYS correct, no detection gap
+            setActiveSection("");
+            setIsScrollingProgrammatically(false);
+          }
+        });
       } else {
         window.scrollTo({ top: 0, behavior: "smooth" });
+        // Fallback: use 1.3s timeout for native scroll
+        setTimeout(() => {
+          setActiveSection("");
+          setIsScrollingProgrammatically(false);
+        }, 1300);
       }
+      
       window.history.replaceState(null, "", window.location.pathname);
       return;
     }
 
     const targetElement = document.getElementById(targetId);
     if (targetElement) {
+      // ✅ Enable flag BEFORE setting active section and scrolling
+      setIsScrollingProgrammatically(true);
+      
       // Set active section immediately for visual feedback
       setActiveSection(targetId);
       
@@ -136,12 +171,29 @@ export function FloatingNavbar() {
       const scrollOffset = getScrollOffset();
       
       if (scrollTo) {
+        // ✅ onComplete: Scroll animation truly finished
+        // No race conditions, no detection gaps, just confirm and proceed
         scrollTo(targetElement, {
           offset: scrollOffset,
           duration: 1.25,
+          onComplete: () => {
+            // ✅ CRITICAL FIX: Set navbar to target again in onComplete
+            // This ensures we're ALWAYS correct, not waiting for detection
+            // Scroll spy acts as confirmation, not as the decider
+            setActiveSection(targetId);
+            
+            // ✅ Now safe to re-enable scroll spy
+            // Navbar already correct, scroll spy just monitors natural scrolling
+            setIsScrollingProgrammatically(false);
+          }
         });
       } else {
         targetElement.scrollIntoView({ behavior: "smooth", block: "start" });
+        // Fallback: use 1.4s timeout for native scroll
+        setTimeout(() => {
+          setActiveSection(targetId);
+          setIsScrollingProgrammatically(false);
+        }, 1400);
       }
 
       window.history.pushState(null, "", `#${targetId}`);
@@ -159,12 +211,13 @@ export function FloatingNavbar() {
         <motion.nav
           initial={{ y: -25, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
           className={cn(
             "pointer-events-auto flex items-center justify-between w-full max-w-5xl px-4 sm:px-6 py-2.5 rounded-full",
             "bg-white/85 backdrop-blur-md border border-[#D1D1D1]/60 shadow-sm transition-[box-shadow,background-color,border-color] duration-300",
             scrolled && "shadow-md bg-white/95 border-slate-300/80"
           )}
+          suppressHydrationWarning
         >
           {/* Brand Logo with micro-interaction */}
           <Link
@@ -216,7 +269,12 @@ export function FloatingNavbar() {
                     <motion.div
                       layoutId="activeNavPill"
                       className="absolute inset-0 bg-[#D6EFFF] rounded-full -z-10 shadow-2xs border border-[#5CC0F7]/30"
-                      transition={{ type: "spring", stiffness: 380, damping: 28 }}
+                      transition={{ 
+                        type: "spring", 
+                        stiffness: 400,  // ✅ Increased for faster response
+                        damping: 32,     // ✅ Increased damping to prevent overshoot
+                        mass: 0.8        // ✅ Added lighter mass for quicker settlement
+                      }}
                     />
                   )}
                   <span className="relative z-10">{link.label}</span>

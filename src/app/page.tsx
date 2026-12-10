@@ -175,7 +175,7 @@ export default function LandingPage() {
       {/* Floating Pill Navigation & Mobile Fixed Bars (outside overflow-x-clip wrapper so fixed positioning always sticks to viewport) */}
       <FloatingNavbar />
 
-      <div className="min-h-screen bg-[#FFFFFF] text-slate-800 selection:bg-[#D6EFFF] pb-24 md:pb-0 relative overflow-x-clip">
+      <div className="min-h-screen bg-[#FFFFFF] text-slate-800 selection:bg-[#D6EFFF] pb-24 md:pb-0 relative overflow-x-clip" suppressHydrationWarning>
       {/* Full Page Animated Background - Middle & Bottom Sections (desktop only to keep mobile silky smooth) */}
       <div ref={decorativeBackgroundRef} className="hidden md:block absolute inset-0 w-full h-full pointer-events-none z-0 overflow-hidden">
         {/* ===== MIDDLE SECTION (1000-2000px) ===== */}
