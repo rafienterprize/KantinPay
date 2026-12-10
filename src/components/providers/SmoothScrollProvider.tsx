@@ -15,6 +15,7 @@ interface ScrollToOptions {
   offset?: number;
   duration?: number;
   immediate?: boolean;
+  onComplete?: () => void;
 }
 
 interface LenisContextType {
@@ -64,7 +65,7 @@ export function SmoothScrollProvider({
       touchMultiplier: 1.5,
     });
 
-    setLenisInstance(lenis);
+    const frame = window.requestAnimationFrame(() => setLenisInstance(lenis));
 
     // @ts-expect-error global window lenis attachment
     window.__lenis = lenis;
@@ -73,10 +74,10 @@ export function SmoothScrollProvider({
     lenis.on("scroll", ScrollTrigger.update);
 
     return () => {
+      window.cancelAnimationFrame(frame);
       lenis.destroy();
       // @ts-expect-error global window lenis cleanup
       window.__lenis = null;
-      setLenisInstance(null);
     };
   }, []);
 
@@ -112,26 +113,34 @@ export function SmoothScrollProvider({
             offset: targetOffset,
             duration: targetDuration,
             immediate: options.immediate ?? false,
+            onComplete: options.onComplete,
           });
         } else {
           lenisInstance.scrollTo(target, {
             offset: targetOffset,
             duration: targetDuration,
             immediate: options.immediate ?? false,
+            onComplete: options.onComplete,
           });
         }
       } catch (err) {
         console.warn("Lenis scrollTo fallback triggered:", err);
         if (targetEl) {
           targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+          window.setTimeout(() => options.onComplete?.(), targetDuration * 1000);
+        } else if (typeof target === "number") {
+          window.scrollTo({ top: target, behavior: "smooth" });
+          window.setTimeout(() => options.onComplete?.(), targetDuration * 1000);
         }
       }
     } else {
       // Fallback
       if (targetEl) {
         targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        window.setTimeout(() => options.onComplete?.(), targetDuration * 1000);
       } else if (typeof target === "number") {
         window.scrollTo({ top: target, behavior: "smooth" });
+        window.setTimeout(() => options.onComplete?.(), targetDuration * 1000);
       }
     }
   };
