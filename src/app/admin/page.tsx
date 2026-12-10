@@ -28,6 +28,7 @@ interface AnalyticsData {
     totalTransactionValue: number;
   };
   chart: Array<{ time: string; amount: number; count: number }>;
+  chartWeek?: Array<{ time: string; amount: number; count: number }>;
   unpaidSummary?: {
     unpaidClassesCount: number;
     totalUnpaidAmount: number;
@@ -373,49 +374,73 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
 
-              {/* Visualized Bar Chart with real numbers */}
-              <div className="mt-6 space-y-4">
-                {(data?.chart || [])
-                  .filter((point) => {
-                    const hour = parseInt(point.time.split(":")[0] || "0", 10);
-                    if (chartTimeSlot === "pagi") return hour <= 10;
-                    if (chartTimeSlot === "siang") return hour > 10;
-                    return true;
-                  })
-                  .map((point) => {
-                  const multiplier = chartPeriod === "minggu-ini" ? 5 : 1;
-                  const displayAmount = point.amount * multiplier;
-                  const displayCount = point.count * multiplier;
-                  const maxAmount = 800000 * multiplier;
-                  const percentage = Math.min(100, Math.round((displayAmount / maxAmount) * 100));
+              {/* Visualized Bar Chart with real database numbers */}
+              {(() => {
+                const activeSeries =
+                  chartPeriod === "minggu-ini"
+                    ? data?.chartWeek || data?.chart || []
+                    : data?.chart || [];
+                const filteredPoints = activeSeries.filter((point) => {
+                  const hour = parseInt(point.time.split(":")[0] || "0", 10);
+                  if (chartTimeSlot === "pagi") return hour <= 10;
+                  if (chartTimeSlot === "siang") return hour > 10;
+                  return true;
+                });
+                const maxAmount = Math.max(...filteredPoints.map((p) => p.amount), 1);
 
-                  return (
-                    <div key={point.time} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs font-heading">
-                        <span className="font-semibold text-slate-700 flex items-center gap-1.5">
-                          <span className="w-2 h-2 rounded-full bg-[#5CC0F7]" />
-                          {point.time} WIB
-                        </span>
-                        <span className="text-slate-500 font-medium">
-                          {formatRupiah(displayAmount)} • {displayCount} Transaksi
-                        </span>
-                      </div>
-                      <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-gradient-to-r from-[#5CC0F7] to-[#38bdf8] rounded-full transition-all duration-500"
-                          style={{ width: `${percentage}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+                return (
+                  <div className="mt-6 space-y-4">
+                    {filteredPoints.map((point) => {
+                      const percentage =
+                        point.amount > 0
+                          ? Math.max(4, Math.min(100, Math.round((point.amount / maxAmount) * 100)))
+                          : 0;
+
+                      return (
+                        <div key={point.time} className="space-y-1">
+                          <div className="flex items-center justify-between text-xs font-heading">
+                            <span className="font-semibold text-slate-700 flex items-center gap-1.5">
+                              <span className="w-2 h-2 rounded-full bg-[#5CC0F7]" />
+                              {point.time} WIB
+                            </span>
+                            <span className="text-slate-500 font-medium">
+                              {formatRupiah(point.amount)} • {point.count} Transaksi
+                            </span>
+                          </div>
+                          <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-gradient-to-r from-[#5CC0F7] to-[#38bdf8] rounded-full transition-all duration-500"
+                              style={{ width: `${percentage}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
             </div>
 
             <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
               <span className="flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                Puncak Transaksi: Jam Istirahat I (09:30) & Jam Istirahat II (12:00)
+                {(() => {
+                  const activeSeries =
+                    chartPeriod === "minggu-ini"
+                      ? data?.chartWeek || data?.chart || []
+                      : data?.chart || [];
+                  const peak = activeSeries.reduce<{ time: string; amount: number; count: number } | null>(
+                    (best, curr) => {
+                      if (curr.count === 0) return best;
+                      if (!best || curr.amount > best.amount) return curr;
+                      return best;
+                    },
+                    null
+                  );
+                  return peak
+                    ? `Puncak Transaksi: Pukul ${peak.time} WIB (${peak.count} Transaksi)`
+                    : "Belum ada transaksi pada periode ini";
+                })()}
               </span>
               <span className="font-heading font-semibold text-[#0284c7]">
                 Sinkronisasi Otomatis
