@@ -93,7 +93,7 @@ export function AdminLayout({
     ? 0
     : hasReadNotifications
     ? Math.max(0, pendingTopUpCount - seenPendingCount)
-    : 2 + pendingTopUpCount;
+    : pendingTopUpCount;
 
   const fetchCurrentUser = async () => {
     try {
@@ -181,36 +181,13 @@ export function AdminLayout({
             <h3 className="font-heading font-bold text-sm text-slate-900 mb-3">
               Notifikasi Umum
             </h3>
-            <div className="space-y-3">
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
-                <div className="flex items-center justify-between">
-                  <Badge variant="primary" size="sm">
-                    Rekap Harian
-                  </Badge>
-                  <span className="text-[10px] text-slate-400">12:30 WIB</span>
-                </div>
-                <h4 className="font-heading font-semibold text-xs text-slate-800">
-                  Rekap Transaksi {canteenCount} Kantin Siap Dicairkan
-                </h4>
-                <p className="text-xs text-slate-500">
-                  Total {canteenCount} kantin beroperasi penuh hari ini dengan akumulasi penjualan Rp2.200.000.
-                </p>
-              </div>
-
-              <div className="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-200/70 space-y-1">
-                <div className="flex items-center justify-between">
-                  <Badge variant="success" size="sm">
-                    Top-up
-                  </Badge>
-                  <span className="text-[10px] text-slate-400">08:30 WIB</span>
-                </div>
-                <h4 className="font-heading font-semibold text-xs text-slate-800">
-                  Top Up Siswa Berhasil
-                </h4>
-                <p className="text-xs text-slate-500">
-                  Top up saldo siswa Nurul Hidayah (XII SIJA 2) sebesar Rp100.000 sukses dicatat.
-                </p>
-              </div>
+            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200/80 text-center">
+              <p className="text-xs font-heading font-semibold text-slate-600">
+                Belum ada notifikasi baru
+              </p>
+              <p className="text-[11px] text-slate-400 mt-1">
+                Aktivitas transaksi, top-up, dan rekap harian akan muncul otomatis di sini.
+              </p>
             </div>
           </div>
         </div>
