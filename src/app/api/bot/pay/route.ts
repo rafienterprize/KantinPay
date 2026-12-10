@@ -1,0 +1,101 @@
+import { NextRequest, NextResponse } from "next/server";
+import {
+  verifyBotBridgeRequest,
+  findStudentByWhatsAppPhone,
+} from "@/lib/security/bot-auth";
+import { store } from "@/lib/db/store";
+
+export const dynamic = "force-dynamic";
+
+export async function POST(req: NextRequest) {
+  const auth = verifyBotBridgeRequest(req);
+  if (!auth.authorized) {
+    return NextResponse.json(
+      { ok: false, error: auth.error || "Unauthorized" },
+      { status: 401 }
+    );
+  }
+
+  try {
+    const body = (await req.json()) as {
+      phone?: string;
+      canteenId?: string;
+      canteenNo?: number;
+      nominal?: number;
+      note?: string;
+    };
+
+    const student = findStudentByWhatsAppPhone(String(body.phone || ""));
+    if (!student) {
+      return NextResponse.json(
+        { ok: false, error: "Nomor WhatsApp belum terdaftar di KantinPay." },
+        { status: 404 }
+      );
+    }
+
+    if (student.status !== "active") {
+      return NextResponse.json(
+        { ok: false, error: "Akun siswa tidak aktif. Hubungi koperasi sekolah." },
+        { status: 403 }
+      );
+    }
+
+    const numericAmount = Math.floor(Number(body.nominal));
+    if (!numericAmount || numericAmount < 1000 || numericAmount > 500000) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: "Nominal pembayaran harus antara Rp 1.000 sampai Rp 500.000.",
+        },
+        { status: 400 }
+      );
+    }
+
+    const activeCanteens = store
+      .getCanteens()
+      .filter((c) => c.status === "active");
+
+    const canteen = body.canteenId
+      ? activeCanteens.find((c) => c.id === body.canteenId)
+      : activeCanteens[(Number(body.canteenNo) || 0) - 1];
+
+    if (!canteen) {
+      return NextResponse.json(
+        { ok: false, error: "Kantin tujuan tidak ditemukan atau sedang tutup." },
+        { status: 404 }
+      );
+    }
+
+    const description = body.note?.trim()
+      ? `Pembayaran ${body.note.trim()} di ${canteen.name} (WhatsApp Bot)`
+      : `Pembayaran jajan di ${canteen.name} (WhatsApp Bot)`;
+
+    const result = store.processPayment(
+      student.id,
+      canteen.id,
+      numericAmount,
+      description
+    );
+
+    if (!result.success) {
+      return NextResponse.json(
+        { ok: false, error: result.message },
+        { status: 400 }
+      );
+    }
+
+    return NextResponse.json({
+      ok: true,
+      saldoAkhir: result.remainingBalance ?? student.balance,
+      ref: result.transaction?.id || "KP-WA",
+      canteenName: canteen.name,
+      nominal: numericAmount,
+    });
+  } catch (err) {
+    console.error("[BotPay] error:", err);
+    return NextResponse.json(
+      { ok: false, error: "Gagal memproses pembayaran di server KantinPay." },
+      { status: 500 }
+    );
+  }
+}

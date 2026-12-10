@@ -1,0 +1,470 @@
+/**
+ * KantinPay WhatsApp Bot — Terintegrasi dengan Website KantinPay + Websheet Gateway
+ *
+ * Alur arsitektur:
+ *   WhatsApp Siswa <-> Websheet Gateway (websheetapp.my.id) <-> Google Apps Script <-> API KantinPay (/api/bot/*)
+ *
+ * Alur BAYAR:
+ *   BAYAR -> pilih kantin (1-N) -> masukkan nominal -> konfirmasi (YA) -> saldo terpotong di website KantinPay
+ *
+ * Perintah tersedia:
+ *   BAYAR / PAY, SALDO / CEK SALDO, RIWAYAT, BATAL / MENU, HELP
+ */
+
+const CONFIG = {
+  // Token webhook di URL Apps Script: .../exec?token=ISI_TOKEN_WEBHOOK_KAMU
+  TOKEN: 'ISI_TOKEN_WEBHOOK_KAMU',
+  SESSION_TTL: 600, // sesi percakapan hangus setelah 10 menit tidak aktif
+  MIN_NOMINAL: 1000,
+  MAX_NOMINAL: 500000,
+  BOT_NAME: 'KantinPay',
+
+  // Websheet Gateway (untuk MEMBALAS pesan WA). Ambil API Key dari dashboard websheetapp.my.id.
+  // JANGAN commit API Key asli ke GitHub publik — isi langsung di editor Google Apps Script.
+  WS_API_URL: 'https://websheetapp.my.id/api/send',
+  WS_API_KEY: 'ISI_WEBSHEET_API_KEY_KAMU',
+
+  // Bridge ke Website KantinPay (ubah USE_WEBSITE_API ke false jika ingin fallback ke Google Sheet)
+  USE_WEBSITE_API: true,
+  KANTINPAY_API_URL: 'https://DOMAIN-KANTINPAY-KAMU.vercel.app', // tanpa garis miring di akhir
+  KANTINPAY_BOT_KEY: 'ISI_WHATSAPP_BOT_BRIDGE_KEY_YANG_SAMA_DENGAN_ENV',
+};
+
+/* =====================================================================
+ * 1. ENTRY POINT (dipanggil Websheet Gateway Webhook)
+ * ===================================================================== */
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+
+    if (CONFIG.TOKEN && (e.parameter || {}).token !== CONFIG.TOKEN) {
+      logDebug_('UNAUTHORIZED', JSON.stringify(e.parameter || {}));
+      return json_({ success: false, status: 'unauthorized' });
+    }
+
+    const rawBody = (e.postData && e.postData.contents) || '{}';
+    logDebug_('INCOMING', rawBody);
+    const body = JSON.parse(rawBody);
+
+    const keyObj = (body.rawMessage && body.rawMessage.key) || {};
+    const rawFrom = String(body.from || body.phone || body.sender || keyObj.remoteJid || '');
+    const altJid = String(body.senderPn || keyObj.remoteJidAlt || '');
+
+    // Abaikan pesan grup (baik dari rawFrom maupun remoteJidAlt)
+    if (rawFrom.indexOf('@g.us') !== -1 || altJid.indexOf('@g.us') !== -1) {
+      logDebug_('IGNORED_GROUP', rawFrom || altJid);
+      return json_({ success: true, status: 'ignored_group' });
+    }
+
+    // Ambil nomor asli jika `from` memakai format @lid
+    const from = rawFrom.indexOf('@lid') !== -1 && altJid ? altJid : rawFrom;
+    const text = String(body.text || body.message || '').trim();
+
+    if (body.messageId) {
+      const cache = CacheService.getScriptCache();
+      if (cache.get('m_' + body.messageId)) {
+        logDebug_('DUPLICATE', body.messageId);
+        return json_({ success: true, status: 'duplicate' });
+      }
+      cache.put('m_' + body.messageId, '1', 21600);
+    }
+
+    const phone = normalizePhone_(from);
+    logDebug_('PARSED', JSON.stringify({ rawFrom: rawFrom, altJid: altJid, phone: phone, text: text }));
+    if (!phone || !text) {
+      return json_({ success: false, status: 'bad_request' });
+    }
+
+    const reply = handleMessage_(phone, text);
+    const sendResult = sendWA_(phone, reply);
+    logDebug_('SEND_RESULT', JSON.stringify({ phone: phone, reply: reply, result: sendResult }));
+
+    return json_({ success: true, status: 'success', to: phone });
+  } catch (err) {
+    console.error(err);
+    logDebug_('ERROR', err && err.stack ? err.stack : String(err));
+    return json_({
+      success: false,
+      status: 'error',
+      message: 'Maaf, terjadi kesalahan. Coba lagi ya.',
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function doGet() {
+  return json_({
+    success: true,
+    status: 'ok',
+    bot: CONFIG.BOT_NAME,
+    mode: CONFIG.USE_WEBSITE_API ? 'website_api' : 'google_sheet',
+  });
+}
+
+/* =====================================================================
+ * 2. LOGIKA PERCAKAPAN
+ * ===================================================================== */
+
+function handleMessage_(phone, text) {
+  const upper = text.trim().toUpperCase();
+
+  const user = Backend.getUser(phone);
+  if (!user) {
+    return 'Nomor kamu belum terdaftar di ' + CONFIG.BOT_NAME + '. Hubungi admin koperasi sekolah ya.';
+  }
+
+  // Perintah global (bisa kapan saja)
+  if (/^(BATAL|CANCEL|MENU)$/.test(upper)) {
+    clearSession_(phone);
+    return 'Oke, dibatalkan.\n\n' + helpText_();
+  }
+  if (/^(HELP|BANTUAN|\?)$/.test(upper)) return helpText_();
+  if (/^(CEK\s*)?SALDO$/.test(upper)) {
+    const kelasInfo = user.kelas ? ' (' + user.kelas + ')' : '';
+    return 'Halo *' + user.nama + '*' + kelasInfo + '\nSaldo KantinPay kamu: *' + rupiah_(user.saldo) + '*';
+  }
+  if (/^(RIWAYAT|HISTORY|MUTASI)$/.test(upper)) {
+    return formatHistory_(phone);
+  }
+  if (/^(BAYAR|PAY)$/.test(upper)) return startPayment_(phone);
+
+  // Lanjutkan sesi yang sedang berjalan
+  const session = getSession_(phone);
+  if (session) {
+    switch (session.step) {
+      case 'PILIH_KANTIN':  return stepPilihKantin_(phone, text, session);
+      case 'INPUT_NOMINAL': return stepInputNominal_(phone, text, session, user);
+      case 'KONFIRMASI':    return stepKonfirmasi_(phone, upper, session);
+    }
+  }
+
+  return 'Perintah tidak dikenali.\n\n' + helpText_();
+}
+
+/* --- Step 1: tampilkan daftar kantin --- */
+function startPayment_(phone) {
+  const list = Backend.getKantinList();
+  if (!list || list.length === 0) {
+    return 'Maaf, daftar kantin aktif belum tersedia saat ini.';
+  }
+  setSession_(phone, { step: 'PILIH_KANTIN' });
+
+  const lines = list.map(function (k) { return k.no + '. ' + k.nama; });
+  return '*Pilih kantin*\n\n' + lines.join('\n') +
+    '\n\nBalas dengan angka *1-' + list.length + '*\nKetik *BATAL* untuk membatalkan.';
+}
+
+/* --- Step 2: user memilih nomor kantin --- */
+function stepPilihKantin_(phone, text, session) {
+  const list = Backend.getKantinList();
+  const no = /^\d+$/.test(text.trim()) ? parseInt(text.trim(), 10) : 0;
+  const kantin = list.filter(function (k) { return k.no === no; })[0];
+
+  if (!kantin) {
+    return 'Pilihan tidak valid. Balas angka *1-' + list.length + '*, atau ketik *BATAL*.';
+  }
+
+  setSession_(phone, {
+    step: 'INPUT_NOMINAL',
+    kantinNo: kantin.no,
+    kantinId: kantin.id || '',
+    kantinNama: kantin.nama,
+  });
+  return 'Kamu memilih *' + kantin.nama + '*\n\n' +
+    'Masukkan nominal pembayaran.\nContoh: *15000* atau *15rb*\n\n' +
+    'Ketik *BATAL* untuk membatalkan.';
+}
+
+/* --- Step 3: user memasukkan nominal --- */
+function stepInputNominal_(phone, text, session, user) {
+  const nominal = parseNominal_(text);
+
+  if (!nominal) {
+    return 'Nominal tidak valid. Masukkan angka, contoh: *15000* atau *15rb*.';
+  }
+  if (nominal < CONFIG.MIN_NOMINAL) {
+    return 'Minimal pembayaran ' + rupiah_(CONFIG.MIN_NOMINAL) + '. Masukkan nominal lagi.';
+  }
+  if (nominal > CONFIG.MAX_NOMINAL) {
+    return 'Maksimal pembayaran ' + rupiah_(CONFIG.MAX_NOMINAL) + '. Masukkan nominal lagi.';
+  }
+  if (nominal > user.saldo) {
+    return 'Saldo tidak cukup.\nSaldo kamu: *' + rupiah_(user.saldo) + '*\n\n' +
+      'Masukkan nominal lain, atau ketik *BATAL*.';
+  }
+
+  session.step = 'KONFIRMASI';
+  session.nominal = nominal;
+  setSession_(phone, session);
+
+  return '*Konfirmasi pembayaran*\n\n' +
+    'Kantin : ' + session.kantinNama + '\n' +
+    'Nominal: *' + rupiah_(nominal) + '*\n' +
+    'Sisa saldo: ' + rupiah_(user.saldo - nominal) + '\n\n' +
+    'Ketik *YA* untuk bayar, atau *BATAL* untuk membatalkan.';
+}
+
+/* --- Step 4: konfirmasi --- */
+function stepKonfirmasi_(phone, upper, session) {
+  if (/^(YA|Y|OK|OKE|YES)$/.test(upper)) {
+    const result = Backend.pay(phone, session.kantinNo, session.nominal, session.kantinId);
+    clearSession_(phone);
+
+    if (!result.ok) return 'Pembayaran gagal: ' + result.error;
+
+    return '*Pembayaran berhasil* ✅\n\n' +
+      'Kantin : ' + (result.canteenName || session.kantinNama) + '\n' +
+      'Nominal: ' + rupiah_(session.nominal) + '\n' +
+      'Sisa saldo: *' + rupiah_(result.saldoAkhir) + '*\n' +
+      'Ref: ' + result.ref;
+  }
+  if (/^(TIDAK|TDK|NO|N)$/.test(upper)) {
+    clearSession_(phone);
+    return 'Pembayaran dibatalkan.';
+  }
+  return 'Ketik *YA* untuk melanjutkan atau *BATAL* untuk membatalkan.';
+}
+
+function formatHistory_(phone) {
+  const data = Backend.getHistory(phone);
+  if (!data || !data.transactions || data.transactions.length === 0) {
+    return 'Belum ada riwayat transaksi di akun *' + CONFIG.BOT_NAME + '* kamu.';
+  }
+  const lines = data.transactions.map(function (tx, idx) {
+    const sign = tx.type === 'topup' ? '+' : '-';
+    return (idx + 1) + '. ' + tx.description + ' (' + sign + rupiah_(tx.amount) + ')';
+  });
+  return '*5 Transaksi Terakhir — ' + data.nama + '*\n\n' +
+    lines.join('\n') +
+    '\n\nSaldo saat ini: *' + rupiah_(data.saldo) + '*';
+}
+
+function helpText_() {
+  return '*' + CONFIG.BOT_NAME + ' Bot*\n\n' +
+    '• *BAYAR* - bayar di kantin\n' +
+    '• *SALDO* - cek saldo terkini\n' +
+    '• *RIWAYAT* - lihat 5 transaksi terakhir\n' +
+    '• *BATAL* - batalkan proses\n' +
+    '• *HELP* - bantuan';
+}
+
+/* =====================================================================
+ * 3. BACKEND (Otomatis ke API Website KantinPay atau fallback Google Sheet)
+ * ===================================================================== */
+
+function callKantinPayApi_(path, method, payload) {
+  const baseUrl = String(CONFIG.KANTINPAY_API_URL || '').replace(/\/+$/, '');
+  const options = {
+    method: method || 'get',
+    contentType: 'application/json',
+    headers: {
+      'x-bot-key': CONFIG.KANTINPAY_BOT_KEY,
+    },
+    muteHttpExceptions: true,
+  };
+  if (payload) {
+    options.payload = JSON.stringify(payload);
+  }
+  const res = UrlFetchApp.fetch(baseUrl + path, options);
+  const code = res.getResponseCode();
+  const text = res.getContentText();
+  logDebug_('API_' + (method || 'GET').toUpperCase(), path + ' [' + code + '] ' + text.slice(0, 300));
+  try {
+    return { code: code, data: JSON.parse(text) };
+  } catch (e) {
+    return { code: code, data: { ok: false, error: 'Respons server tidak valid (HTTP ' + code + ').' } };
+  }
+}
+
+const Backend = {
+  /** @return {{id?:string, row?:number, phone:string, nama:string, kelas?:string, saldo:number}|null} */
+  getUser: function (phone) {
+    if (CONFIG.USE_WEBSITE_API && CONFIG.KANTINPAY_API_URL) {
+      const res = callKantinPayApi_('/api/bot/user?phone=' + encodeURIComponent(phone), 'get');
+      if (res.code === 200 && res.data && res.data.ok && res.data.user) {
+        return res.data.user;
+      }
+      return null;
+    }
+
+    // Fallback: Google Sheet
+    const sh = sheet_('Users');
+    const rows = sh.getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) {
+      if (normalizePhone_(rows[i][0]) === phone) {
+        return { row: i + 1, phone: phone, nama: String(rows[i][1]), saldo: Number(rows[i][2]) || 0 };
+      }
+    }
+    return null;
+  },
+
+  /** @return {{no:number, id?:string, nama:string}[]} */
+  getKantinList: function () {
+    if (CONFIG.USE_WEBSITE_API && CONFIG.KANTINPAY_API_URL) {
+      const res = callKantinPayApi_('/api/bot/canteens', 'get');
+      if (res.code === 200 && res.data && res.data.ok && res.data.canteens) {
+        return res.data.canteens;
+      }
+      return [];
+    }
+
+    // Fallback: Google Sheet
+    const rows = sheet_('Kantin').getDataRange().getValues();
+    const list = [];
+    for (let i = 1; i < rows.length; i++) {
+      if (rows[i][0] !== '') list.push({ no: Number(rows[i][0]), nama: String(rows[i][1]) });
+    }
+    return list;
+  },
+
+  /** @return {{ok:boolean, saldoAkhir?:number, ref?:string, canteenName?:string, error?:string}} */
+  pay: function (phone, kantinNo, nominal, canteenId) {
+    if (CONFIG.USE_WEBSITE_API && CONFIG.KANTINPAY_API_URL) {
+      const res = callKantinPayApi_('/api/bot/pay', 'post', {
+        phone: phone,
+        canteenNo: kantinNo,
+        canteenId: canteenId || undefined,
+        nominal: nominal,
+      });
+      if (res.data && res.data.ok) {
+        return res.data;
+      }
+      return {
+        ok: false,
+        error: (res.data && res.data.error) || 'Pembayaran gagal diproses di server KantinPay.',
+      };
+    }
+
+    // Fallback: Google Sheet
+    const user = Backend.getUser(phone);
+    if (!user) return { ok: false, error: 'User tidak ditemukan.' };
+    if (nominal > user.saldo) return { ok: false, error: 'Saldo tidak cukup.' };
+
+    const kantin = Backend.getKantinList().filter(function (k) { return k.no === kantinNo; })[0];
+    if (!kantin) return { ok: false, error: 'Kantin tidak ditemukan.' };
+
+    const saldoAkhir = user.saldo - nominal;
+    sheet_('Users').getRange(user.row, 3).setValue(saldoAkhir);
+
+    const ref = 'KP' + Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyMMddHHmmss');
+    sheet_('Transaksi').appendRow([new Date(), ref, phone, user.nama, kantin.no, kantin.nama, nominal, saldoAkhir]);
+
+    return { ok: true, saldoAkhir: saldoAkhir, ref: ref, canteenName: kantin.nama };
+  },
+
+  /** @return {{nama:string, saldo:number, transactions:any[]}|null} */
+  getHistory: function (phone) {
+    if (CONFIG.USE_WEBSITE_API && CONFIG.KANTINPAY_API_URL) {
+      const res = callKantinPayApi_('/api/bot/history?phone=' + encodeURIComponent(phone), 'get');
+      if (res.code === 200 && res.data && res.data.ok) {
+        return res.data;
+      }
+    }
+    return null;
+  },
+};
+
+/* =====================================================================
+ * 4. SESSION (disimpan di CacheService, hangus otomatis)
+ * ===================================================================== */
+
+function getSession_(phone) {
+  const raw = CacheService.getScriptCache().get('s_' + phone);
+  return raw ? JSON.parse(raw) : null;
+}
+function setSession_(phone, data) {
+  CacheService.getScriptCache().put('s_' + phone, JSON.stringify(data), CONFIG.SESSION_TTL);
+}
+function clearSession_(phone) {
+  CacheService.getScriptCache().remove('s_' + phone);
+}
+
+/* =====================================================================
+ * 5. HELPER
+ * ===================================================================== */
+
+function normalizePhone_(raw) {
+  let p = String(raw).replace(/\D/g, '');
+  if (p.indexOf('0') === 0) p = '62' + p.slice(1);
+  else if (p.indexOf('8') === 0) p = '62' + p;
+  return p;
+}
+
+/** "15000", "15.000", "Rp 15.000", "15rb", "15k", "1,5k" -> angka */
+function parseNominal_(text) {
+  let t = String(text).toLowerCase().replace(/rp\.?/g, '').replace(/\s/g, '');
+  let mult = 1;
+  if (/(ribu|rb|k)$/.test(t)) {
+    mult = 1000;
+    t = t.replace(/(ribu|rb|k)$/, '');
+  }
+  if (mult > 1) t = t.replace(',', '.');   // "1,5k" -> 1.5 -> 1500
+  else t = t.replace(/[.,]/g, '');         // "15.000" -> 15000
+  if (!/^\d+(\.\d+)?$/.test(t)) return null;
+  const n = Math.round(parseFloat(t) * mult);
+  return n > 0 ? n : null;
+}
+
+function rupiah_(n) {
+  return 'Rp ' + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+function sheet_(name) {
+  return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
+}
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function logDebug_(tag, detail) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sh = ss.getSheetByName('Logs');
+    if (!sh) {
+      sh = ss.insertSheet('Logs');
+      sh.appendRow(['Waktu', 'Tag', 'Detail']);
+    }
+    sh.appendRow([new Date(), String(tag), String(detail)]);
+  } catch (e) {}
+}
+
+/** Kirim balasan WhatsApp lewat Websheet Gateway (POST /api/send, header x-api-key). */
+function sendWA_(phone, message) {
+  const res = UrlFetchApp.fetch(CONFIG.WS_API_URL, {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { 'x-api-key': CONFIG.WS_API_KEY },
+    payload: JSON.stringify({ number: phone, message: message, delayMin: 1, delayMax: 2 }),
+    muteHttpExceptions: true,
+  });
+  const info = { code: res.getResponseCode(), body: res.getContentText() };
+  console.log('sendWA_ ' + info.code + ' ' + info.body);
+  return info;
+}
+
+/* =====================================================================
+ * 6. SETUP & TESTING (jalankan manual dari editor Apps Script)
+ * ===================================================================== */
+
+/** Tes koneksi Apps Script -> Website KantinPay API */
+function testWebsiteConnection() {
+  console.log('Kantin:', JSON.stringify(Backend.getKantinList()));
+  console.log('User:', JSON.stringify(Backend.getUser('6282199887701')));
+}
+
+/** Tes kirim WA lewat Websheet. Ganti nomor, jalankan, lalu cek WA-mu. */
+function testSend() {
+  sendWA_('6285742040461', 'Tes dari KantinPay Bot ✅');
+}
+
+/** Simulasi percakapan tanpa WhatsApp. Lihat hasilnya di Execution log. */
+function testBot() {
+  const phone = '6282199887701';
+  ['SALDO', 'BAYAR', '1', '15rb', 'YA', 'RIWAYAT'].forEach(function (msg) {
+    console.log('USER: ' + msg + '\nBOT : ' + handleMessage_(phone, msg) + '\n----');
+  });
+}
