@@ -126,9 +126,11 @@ export default function AdminDashboardPage() {
               Info Hari Ini: Rekap harian seluruh {canteenCount} kantin sekolah telah disinkronkan otomatis. Seluruh transaksi kasir aman.
             </span>
           </div>
-          <span className="hidden sm:inline-block text-[11px] text-[#0284c7] font-heading font-semibold">
-            {todayString || "Senin, 25 Januari 2026"}
-          </span>
+          {todayString && (
+            <span className="hidden sm:inline-block text-[11px] text-[#0284c7] font-heading font-semibold">
+              {todayString}
+            </span>
+          )}
         </div>
 
         {/* 4 KPI Cards in a row matching wireframe */}
@@ -156,7 +158,7 @@ export default function AdminDashboardPage() {
                   {data.kpis.totalStudents} Siswa
                 </h3>
                 <p className="text-[11px] text-emerald-600 font-heading font-semibold mt-1">
-                  100% Akun Aktif
+                  {data.kpis.totalStudents > 0 ? "Terdaftar di Sistem" : "Belum Ada Siswa"}
                 </p>
               </div>
 
