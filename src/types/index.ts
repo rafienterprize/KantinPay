@@ -1,4 +1,4 @@
-export type UserRole = "student" | "admin" | "merchant";
+export type UserRole = "student" | "teacher" | "admin" | "merchant";
 
 export type AccountStatus = "active" | "inactive" | "suspended";
 
@@ -12,6 +12,9 @@ export interface User {
   studentId?: string; // NIS / Nomor Induk Siswa
   className?: string; // Kelas
   isClassLeader?: boolean; // Flag untuk ketua kelas
+  nip?: string; // NIP / Nomor Induk Pegawai (untuk guru)
+  department?: string; // Jurusan / Kelompok Guru (mis. Guru Normatif Adaptif, Guru SIJA, Guru TKR)
+  isDepartmentCoordinator?: boolean; // Flag guru terpercaya yang bisa top-up rekan guru se-jurusan
   privacyMode?: boolean; // Mode privasi saldo & transaksi (menyembunyikan dari sesama siswa biasa)
   balance: number;
   status: AccountStatus;
@@ -181,6 +184,9 @@ export interface SessionUser {
   studentId?: string;
   className?: string;
   isClassLeader?: boolean;
+  nip?: string;
+  department?: string;
+  isDepartmentCoordinator?: boolean;
   whatsappNumber?: string;
   canteenId?: string;
 }

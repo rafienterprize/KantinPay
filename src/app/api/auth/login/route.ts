@@ -108,6 +108,7 @@ export async function POST(request: Request) {
       const roleNames: Record<string, string> = {
         admin: "Pengurus Koperasi / Admin",
         student: "Siswa",
+        teacher: "Guru",
         merchant: "Penjual / Tenant Kantin",
       };
       return NextResponse.json(
@@ -125,6 +126,7 @@ export async function POST(request: Request) {
     let redirectUrl = "/";
     if (result.user.role === "admin") redirectUrl = "/admin";
     else if (result.user.role === "student") redirectUrl = "/student";
+    else if (result.user.role === "teacher") redirectUrl = "/teacher";
     else if (result.user.role === "merchant") redirectUrl = "/merchant";
 
     return NextResponse.json({

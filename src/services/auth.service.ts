@@ -27,6 +27,9 @@ export const authService = {
       studentId: user.studentId,
       className: user.className,
       isClassLeader: user.isClassLeader,
+      nip: user.nip,
+      department: user.department,
+      isDepartmentCoordinator: user.isDepartmentCoordinator,
       whatsappNumber: user.whatsappNumber,
     };
 

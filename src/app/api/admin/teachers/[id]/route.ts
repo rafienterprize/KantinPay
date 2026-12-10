@@ -1,0 +1,94 @@
+import { NextRequest, NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
+import { withNeonWrite } from "@/lib/db/with-neon";
+import { getSession } from "@/lib/auth/session";
+import { store } from "@/lib/db/store";
+
+export const dynamic = "force-dynamic";
+
+export async function PATCH(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  return withNeonWrite(async () => {
+    try {
+      const session = await getSession(req);
+      if (!session || session.role !== "admin") {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      }
+
+      const { id } = await params;
+      const existing = store.getUserById(id);
+      if (!existing || existing.role !== "teacher") {
+        return NextResponse.json({ error: "Data guru tidak ditemukan." }, { status: 404 });
+      }
+
+      const body = await req.json();
+      const updates: Record<string, unknown> = {};
+
+      if (typeof body.fullName === "string" && body.fullName.trim()) {
+        updates.fullName = body.fullName.trim();
+      }
+      if (typeof body.email === "string" && body.email.trim()) {
+        const nextEmail = body.email.trim().toLowerCase();
+        const dup = store.getUserByEmail(nextEmail);
+        if (dup && dup.id !== id) {
+          return NextResponse.json({ error: "Email sudah digunakan akun lain." }, { status: 400 });
+        }
+        updates.email = nextEmail;
+      }
+      if (typeof body.whatsappNumber === "string" && body.whatsappNumber.trim()) {
+        updates.whatsappNumber = body.whatsappNumber.replace(/\D/g, "").slice(0, 15);
+      }
+      if (typeof body.nip === "string") {
+        updates.nip = body.nip.replace(/\D/g, "").slice(0, 18) || undefined;
+      }
+      if (typeof body.department === "string" && body.department.trim()) {
+        updates.department = body.department.trim();
+      }
+      if (typeof body.isDepartmentCoordinator === "boolean") {
+        updates.isDepartmentCoordinator = body.isDepartmentCoordinator;
+      }
+      if (body.status === "active" || body.status === "inactive") {
+        updates.status = body.status;
+      }
+      if (typeof body.password === "string" && body.password.trim()) {
+        if (body.password.length < 6) {
+          return NextResponse.json({ error: "Password minimal 6 karakter." }, { status: 400 });
+        }
+        updates.passwordHash = await bcrypt.hash(body.password, 10);
+      }
+
+      const updated = store.updateTeacher(id, updates);
+      if (!updated) {
+        return NextResponse.json({ error: "Gagal memperbarui data guru." }, { status: 500 });
+      }
+
+      const { passwordHash: _pw, ...safeTeacher } = updated;
+      return NextResponse.json({ success: true, teacher: safeTeacher });
+    } catch (error) {
+      console.error("Update teacher error:", error);
+      return NextResponse.json({ error: "Terjadi kesalahan server." }, { status: 500 });
+    }
+  });
+}
+
+export async function DELETE(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  return withNeonWrite(async () => {
+    const session = await getSession(req);
+    if (!session || session.role !== "admin") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { id } = await params;
+    const deleted = store.deleteTeacher(id);
+    if (!deleted) {
+      return NextResponse.json({ error: "Data guru tidak ditemukan." }, { status: 404 });
+    }
+
+    return NextResponse.json({ success: true, message: "Akun guru berhasil dihapus." });
+  });
+}

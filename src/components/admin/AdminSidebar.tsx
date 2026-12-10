@@ -14,6 +14,7 @@ import {
   LogOut,
   AlertTriangle,
   GraduationCap,
+  Briefcase,
   CreditCard,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -56,6 +57,12 @@ export function AdminSidebar({
       href: "/admin/classes",
       icon: GraduationCap,
       badge: "Kelas",
+    },
+    {
+      label: "Data Guru",
+      href: "/admin/teachers",
+      icon: Briefcase,
+      badge: "Guru",
     },
     {
       label: "PayLater Siswa",
