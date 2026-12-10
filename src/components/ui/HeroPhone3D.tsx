@@ -20,20 +20,8 @@ let cachedModelPromise: Promise<ThreeTypes.Group> | null = null;
 
 function shouldUseLightweightFrame(): boolean {
   if (typeof window === "undefined") return true;
-  const isSmallOrTouch =
-    window.innerWidth < 768 || window.matchMedia("(pointer: coarse)").matches;
-  const prefersReducedMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)"
-  ).matches;
-  const lowCores =
-    typeof navigator.hardwareConcurrency === "number" &&
-    navigator.hardwareConcurrency <= 4;
-  const lowRam =
-    "deviceMemory" in navigator &&
-    typeof (navigator as unknown as { deviceMemory?: number }).deviceMemory === "number" &&
-    ((navigator as unknown as { deviceMemory?: number }).deviceMemory ?? 8) <= 4;
-
-  return isSmallOrTouch || prefersReducedMotion || lowCores || lowRam;
+  // Use lightweight pure-CSS iPhone frame on phones/tablets; keep real 3D GLB (with low-power on-demand rendering) on desktop
+  return window.innerWidth < 768 || window.matchMedia("(pointer: coarse)").matches;
 }
 
 function PhoneScreenContent({ children }: { children: React.ReactNode }) {
@@ -374,9 +362,6 @@ export function HeroPhone3D({
         }
         .kp-phone-float-wrap {
           animation: kpPhoneFloat 5.5s ease-in-out infinite;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .kp-phone-float-wrap { animation: none !important; }
         }
       `}</style>
 
