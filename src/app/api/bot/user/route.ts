@@ -1,3 +1,4 @@
+import { withNeonRead } from "@/lib/db/with-neon";
 import { NextRequest, NextResponse } from "next/server";
 import {
   verifyBotBridgeRequest,
@@ -8,6 +9,7 @@ import { normalizeIndonesianPhone } from "@/services/whatsapp.service";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
+  return withNeonRead(async () => {
   const auth = verifyBotBridgeRequest(req);
   if (!auth.authorized) {
     return NextResponse.json(
@@ -48,4 +50,6 @@ export async function GET(req: NextRequest) {
     },
     { headers: { "Cache-Control": "no-store, max-age=0" } }
   );
+
+  });
 }

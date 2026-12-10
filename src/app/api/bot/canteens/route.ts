@@ -1,3 +1,4 @@
+import { withNeonRead } from "@/lib/db/with-neon";
 import { NextRequest, NextResponse } from "next/server";
 import { verifyBotBridgeRequest } from "@/lib/security/bot-auth";
 import { store } from "@/lib/db/store";
@@ -5,6 +6,7 @@ import { store } from "@/lib/db/store";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
+  return withNeonRead(async () => {
   const auth = verifyBotBridgeRequest(req);
   if (!auth.authorized) {
     return NextResponse.json(
@@ -31,4 +33,6 @@ export async function GET(req: NextRequest) {
     },
     { headers: { "Cache-Control": "no-store, max-age=0" } }
   );
+
+  });
 }

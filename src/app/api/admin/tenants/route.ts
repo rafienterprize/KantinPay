@@ -1,9 +1,11 @@
+import { withNeonRead, withNeonWrite } from "@/lib/db/with-neon";
 import { NextResponse } from "next/server";
 import { canteenService } from "@/services/canteen.service";
 import { whatsappService } from "@/services/whatsapp.service";
 import { getSession } from "@/lib/auth/session";
 
 export async function GET(request: Request) {
+  return withNeonRead(async () => {
   const { searchParams } = new URL(request.url);
   const search = searchParams.get("search") || "";
   const categoryFilter = searchParams.get("category") || "";
@@ -21,9 +23,12 @@ export async function GET(request: Request) {
   }
 
   return NextResponse.json({ canteens });
+
+  });
 }
 
 export async function POST(request: Request) {
+  return withNeonWrite(async () => {
   const session = await getSession(request);
   if (!session || session.role !== "admin") {
     return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
@@ -80,4 +85,6 @@ export async function POST(request: Request) {
     console.error("Create tenant error:", err);
     return NextResponse.json({ error: "Gagal menambahkan kantin." }, { status: 500 });
   }
+
+  });
 }

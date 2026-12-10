@@ -1,8 +1,10 @@
+import { withNeonWrite } from "@/lib/db/with-neon";
 import { NextResponse } from "next/server";
 import { topupService } from "@/services/topup.service";
 import { getSession } from "@/lib/auth/session";
 
 export async function POST(request: Request) {
+  return withNeonWrite(async () => {
   const session = await getSession(request);
   if (!session || session.role !== "admin") {
     return NextResponse.json({ error: "Hanya pengurus koperasi yang berhak melakukan top up saldo." }, { status: 403 });
@@ -34,4 +36,6 @@ export async function POST(request: Request) {
     console.error("Top up error:", err);
     return NextResponse.json({ error: "Gagal memproses top up saldo." }, { status: 500 });
   }
+
+  });
 }

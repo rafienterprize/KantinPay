@@ -1,3 +1,4 @@
+import { withNeonRead, withNeonWrite } from "@/lib/db/with-neon";
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { store } from "@/lib/db/store";
@@ -5,6 +6,7 @@ import { store } from "@/lib/db/store";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
+  return withNeonRead(async () => {
   try {
     const session = await getSession(req);
     if (!session) {
@@ -41,9 +43,12 @@ export async function GET(req: NextRequest) {
       { status: 500 }
     );
   }
+
+  });
 }
 
 export async function POST(req: NextRequest) {
+  return withNeonWrite(async () => {
   try {
     const session = await getSession(req);
     if (!session) {
@@ -124,4 +129,6 @@ export async function POST(req: NextRequest) {
       { status: 500 }
     );
   }
+
+  });
 }

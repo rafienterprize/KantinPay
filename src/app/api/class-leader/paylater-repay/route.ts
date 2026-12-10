@@ -1,8 +1,10 @@
+import { withNeonWrite } from "@/lib/db/with-neon";
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { store } from "@/lib/db/store";
 
 export async function POST(request: NextRequest) {
+  return withNeonWrite(async () => {
   try {
     const session = await getSession(request);
     if (!session) {
@@ -49,4 +51,6 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     );
   }
+
+  });
 }

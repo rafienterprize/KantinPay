@@ -1,3 +1,4 @@
+import { withNeonWrite } from "@/lib/db/with-neon";
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { store } from "@/lib/db/store";
@@ -6,6 +7,7 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ logId: string }> }
 ) {
+  return withNeonWrite(async () => {
   try {
     const { logId } = await params;
     const user = await getSession(request);
@@ -31,4 +33,6 @@ export async function POST(
     console.error("Reject class leader top-up error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
+
+  });
 }

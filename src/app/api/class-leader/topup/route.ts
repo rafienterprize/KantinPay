@@ -1,8 +1,10 @@
+import { withNeonWrite } from "@/lib/db/with-neon";
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { store } from "@/lib/db/store";
 
 export async function POST(request: NextRequest) {
+  return withNeonWrite(async () => {
   try {
     const session = await getSession(request);
 
@@ -78,4 +80,6 @@ export async function POST(request: NextRequest) {
     console.error("Class leader top-up error:", error);
     return NextResponse.json({ error: "Terjadi kesalahan saat memproses top-up." }, { status: 500 });
   }
+
+  });
 }

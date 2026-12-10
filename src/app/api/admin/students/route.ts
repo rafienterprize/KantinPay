@@ -1,9 +1,11 @@
+import { withNeonRead, withNeonWrite } from "@/lib/db/with-neon";
 import { NextResponse } from "next/server";
 import { userService } from "@/services/user.service";
 import { whatsappService } from "@/services/whatsapp.service";
 import { getSession } from "@/lib/auth/session";
 
 export async function GET(request: Request) {
+  return withNeonRead(async () => {
   const { searchParams } = new URL(request.url);
   const search = searchParams.get("search") || "";
   const classFilter = searchParams.get("class") || "";
@@ -25,9 +27,12 @@ export async function GET(request: Request) {
       totalPages: Math.ceil(total / limit) || 1,
     },
   });
+
+  });
 }
 
 export async function POST(request: Request) {
+  return withNeonWrite(async () => {
   const session = await getSession(request);
   if (!session || session.role !== "admin") {
     return NextResponse.json({ error: "Hanya admin koperasi yang memiliki hak akses." }, { status: 403 });
@@ -92,4 +97,6 @@ export async function POST(request: Request) {
     console.error("Add student error:", err);
     return NextResponse.json({ error: "Gagal menambahkan data siswa." }, { status: 500 });
   }
+
+  });
 }

@@ -1,3 +1,4 @@
+import { withNeonWrite } from "@/lib/db/with-neon";
 import { NextRequest, NextResponse } from "next/server";
 import {
   verifyBotBridgeRequest,
@@ -8,6 +9,7 @@ import { store } from "@/lib/db/store";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
+  return withNeonWrite(async () => {
   const auth = verifyBotBridgeRequest(req);
   if (!auth.authorized) {
     return NextResponse.json(
@@ -98,4 +100,6 @@ export async function POST(req: NextRequest) {
       { status: 500 }
     );
   }
+
+  });
 }

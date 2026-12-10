@@ -1,3 +1,4 @@
+import { withNeonWrite } from "@/lib/db/with-neon";
 import { NextRequest, NextResponse } from "next/server";
 import { userService } from "@/services/user.service";
 import { getSession } from "@/lib/auth/session";
@@ -7,6 +8,7 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  return withNeonWrite(async () => {
   try {
     const session = await getSession(req);
     if (!session || session.role !== "admin") {
@@ -95,12 +97,15 @@ export async function PATCH(
       { status: 500 }
     );
   }
+
+  });
 }
 
 export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  return withNeonWrite(async () => {
   try {
     const session = await getSession(req);
     if (!session || session.role !== "admin") {
@@ -139,4 +144,6 @@ export async function DELETE(
       { status: 500 }
     );
   }
+
+  });
 }

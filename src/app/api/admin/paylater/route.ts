@@ -1,8 +1,10 @@
+import { withNeonRead, withNeonWrite } from "@/lib/db/with-neon";
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { store } from "@/lib/db/store";
 
 export async function GET(req: NextRequest) {
+  return withNeonRead(async () => {
   const session = await getSession(req);
   if (!session || session.role !== "admin") {
     return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
@@ -25,9 +27,12 @@ export async function GET(req: NextRequest) {
     items,
     logs,
   });
+
+  });
 }
 
 export async function POST(req: NextRequest) {
+  return withNeonWrite(async () => {
   const session = await getSession(req);
   if (!session || session.role !== "admin") {
     return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
@@ -118,4 +123,6 @@ export async function POST(req: NextRequest) {
       { status: 500 }
     );
   }
+
+  });
 }

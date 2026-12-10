@@ -1,3 +1,4 @@
+import { withNeonWrite } from "@/lib/db/with-neon";
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { store } from "@/lib/db/store";
@@ -6,6 +7,7 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ className: string }> }
 ) {
+  return withNeonWrite(async () => {
   try {
     const session = await getSession(req);
     if (!session || session.role !== "admin") {
@@ -68,4 +70,6 @@ export async function POST(
       { status: 500 }
     );
   }
+
+  });
 }
