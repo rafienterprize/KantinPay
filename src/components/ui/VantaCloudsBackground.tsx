@@ -79,9 +79,8 @@ export function VantaCloudsBackground({
     const container = containerRef.current;
     if (!container) return;
 
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
-    if (prefersReducedMotion || isCoarsePointer) return;
+    if (isCoarsePointer) return;
 
     let isVisible = true;
     let rafId = 0;
@@ -164,10 +163,7 @@ export function VantaCloudsBackground({
       <style>{`
         @keyframes kpCloudDrift {
           0%, 100% { transform: translate3d(0px, 0px, 0); }
-          50% { transform: translate3d(18px, -6px, 0); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .kp-cloud-drift { animation: none !important; }
+          50% { transform: translate3d(20px, -7px, 0); }
         }
       `}</style>
 
