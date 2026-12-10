@@ -524,20 +524,11 @@ export function StudentLayout({
                   key={notif.id}
                   className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1"
                 >
-                  <div className="flex items-center justify-between">
-                    <Badge
-                      variant={
-                        notif.type === "success"
-                          ? "success"
-                          : notif.type === "error"
-                          ? "danger"
-                          : "primary"
-                      }
-                      size="sm"
-                    >
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="font-heading font-bold text-xs text-slate-900">
                       {notif.title}
-                    </Badge>
-                    <span className="text-[10px] text-slate-400">
+                    </h4>
+                    <span className="text-[10px] text-slate-400 shrink-0">
                       {new Date(notif.createdAt).toLocaleTimeString("id-ID", {
                         hour: "2-digit",
                         minute: "2-digit",
