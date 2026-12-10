@@ -1353,12 +1353,15 @@ class DataStore {
     const remaining = Math.max(0, current.usedAmount - applied);
     const cfg = this.payLaterConfig;
 
+    const shouldTriggerCooldown =
+      remaining === 0 && (current.isLimitLocked || current.usedAmount >= cfg.maxLimit);
+
     let updatedRecord: StudentPayLaterRecord;
     if (remaining === 0) {
-      // Fully paid off -> unfreeze real balance & start 1-week (cooldownDays) cooldown on PayLater!
-      const cooldownUntil = new Date(
-        Date.now() + cfg.cooldownDays * 24 * 60 * 60 * 1000
-      ).toISOString();
+      // Only trigger 1-week cooldown if the student reached the full PayLater max limit (e.g. 200k)
+      const cooldownUntil = shouldTriggerCooldown
+        ? new Date(Date.now() + cfg.cooldownDays * 24 * 60 * 60 * 1000).toISOString()
+        : null;
       updatedRecord = {
         studentId: student.id,
         usedAmount: 0,
@@ -1401,7 +1404,9 @@ class DataStore {
       remainingAfter: remaining,
       note:
         remaining === 0
-          ? `Pelunasan penuh PayLater. Saldo utama aktif kembali; PayLater cooldown ${cfg.cooldownDays} hari.`
+          ? shouldTriggerCooldown
+            ? `Pelunasan penuh PayLater (mencapai limit maksimal). Saldo utama aktif kembali; PayLater cooldown ${cfg.cooldownDays} hari.`
+            : `Pelunasan penuh PayLater. Saldo utama & limit PayLater langsung aktif kembali (tanpa jeda).`
           : `Pembayaran cicilan PayLater Rp${applied.toLocaleString("id-ID")}. Sisa tagihan: Rp${remaining.toLocaleString("id-ID")}.`,
       createdAt: new Date().toISOString(),
     });
@@ -1412,7 +1417,9 @@ class DataStore {
       title: remaining === 0 ? "Tagihan PayLater Lunas!" : "Pembayaran PayLater Diterima",
       message:
         remaining === 0
-          ? `Tagihan PayLater Anda sebesar Rp${applied.toLocaleString("id-ID")} telah LUNAS! Saldo asli & top-up Anda aktif kembali. Fitur PayLater masuk masa jeda ${cfg.cooldownDays} hari.`
+          ? shouldTriggerCooldown
+            ? `Tagihan PayLater Anda sebesar Rp${applied.toLocaleString("id-ID")} telah LUNAS! Saldo asli & top-up Anda aktif kembali. Fitur PayLater masuk masa jeda ${cfg.cooldownDays} hari.`
+            : `Tagihan PayLater Anda sebesar Rp${applied.toLocaleString("id-ID")} telah LUNAS! Saldo asli & limit PayLater langsung aktif kembali tanpa masa jeda.`
           : `Koperasi mencatat pembayaran PayLater sebesar Rp${applied.toLocaleString("id-ID")}. Sisa tagihan Anda sekarang Rp${remaining.toLocaleString("id-ID")}.`,
       type: "success",
       createdAt: new Date().toISOString(),
@@ -1422,7 +1429,9 @@ class DataStore {
       success: true,
       message:
         remaining === 0
-          ? `PayLater ${student.fullName} LUNAS! Saldo asli aktif kembali dan PayLater masuk jeda ${cfg.cooldownDays} hari.`
+          ? shouldTriggerCooldown
+            ? `PayLater ${student.fullName} LUNAS! Saldo asli aktif kembali dan PayLater masuk jeda ${cfg.cooldownDays} hari.`
+            : `PayLater ${student.fullName} LUNAS! Limit PayLater langsung tersedia kembali tanpa masa jeda.`
           : `Tagihan PayLater ${student.fullName} dikurangi Rp${applied.toLocaleString("id-ID")}. Sisa tagihan: Rp${remaining.toLocaleString("id-ID")}.`,
       payLater: this.getStudentPayLater(student.id),
     };

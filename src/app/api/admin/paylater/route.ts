@@ -84,6 +84,7 @@ export async function POST(req: NextRequest) {
             amountPaid: Number(amount),
             remainingBill: pl.usedAmount,
             dueAt: pl.dueAt,
+            cooldownActive: pl.isCooldownActive,
             cooldownDays: cfg.cooldownDays,
             receivedBy: "Pengurus Koperasi Sekolah",
           })
