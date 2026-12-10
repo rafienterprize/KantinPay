@@ -10,6 +10,7 @@ import { Bell, User, CheckCircle2, ShieldCheck, Mail, Phone, Calendar } from "lu
 import { Badge } from "@/components/ui/Badge";
 import { ClassLeaderTopUpNotifications } from "./ClassLeaderTopUpNotifications";
 import { NotificationItem } from "@/types";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -68,13 +69,11 @@ export function AdminLayout({
     }
     fetchCurrentUser();
     fetchNotificationCount();
-    const interval = setInterval(fetchNotificationCount, 10000);
-    window.addEventListener("focus", fetchNotificationCount);
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener("focus", fetchNotificationCount);
-    };
   }, []);
+
+  useRealtimeSync(() => {
+    fetchNotificationCount();
+  });
 
   const fetchNotificationCount = async () => {
     try {

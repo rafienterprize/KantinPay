@@ -10,6 +10,7 @@ import { Mail, Phone, Calendar, CheckCircle2, ShieldCheck, AlertTriangle } from 
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { NotificationItem } from "@/types";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 
 interface MerchantLayoutProps {
   children: React.ReactNode;
@@ -33,45 +34,40 @@ export function MerchantLayout({
   const [liveNotifications, setLiveNotifications] = useState<NotificationItem[]>([]);
   const [seenCount, setSeenCount] = useState(0);
 
+  const fetchCurrentUserAndNotifs = React.useCallback(async () => {
+    try {
+      const [meRes, notifRes] = await Promise.all([
+        fetch("/api/auth/me", { cache: "no-store" }),
+        fetch("/api/notifications", { cache: "no-store" }),
+      ]);
+      if (meRes.status === 401) {
+        const errData = await meRes.json().catch(() => ({}));
+        if (errData?.accountDeleted) {
+          setAccountDeletedModalOpen(true);
+          return;
+        }
+      }
+      const data = await meRes.json();
+      setCurrentUser(data.user);
+
+      if (notifRes.ok) {
+        const notifData = await notifRes.json();
+        setLiveNotifications(notifData.notifications || []);
+      }
+    } catch (error) {
+      console.error("Failed to fetch current user:", error);
+    }
+  }, []);
+
   useEffect(() => {
     if (typeof window !== "undefined") {
       const saved = parseInt(sessionStorage.getItem("merchant_notif_seen") || "0", 10);
       setSeenCount(isNaN(saved) ? 0 : saved);
     }
-
-    const fetchCurrentUserAndNotifs = async () => {
-      try {
-        const [meRes, notifRes] = await Promise.all([
-          fetch("/api/auth/me", { cache: "no-store" }),
-          fetch("/api/notifications", { cache: "no-store" }),
-        ]);
-        if (meRes.status === 401) {
-          const errData = await meRes.json().catch(() => ({}));
-          if (errData?.accountDeleted) {
-            setAccountDeletedModalOpen(true);
-            return;
-          }
-        }
-        const data = await meRes.json();
-        setCurrentUser(data.user);
-
-        if (notifRes.ok) {
-          const notifData = await notifRes.json();
-          setLiveNotifications(notifData.notifications || []);
-        }
-      } catch (error) {
-        console.error("Failed to fetch current user:", error);
-      }
-    };
-
     fetchCurrentUserAndNotifs();
-    window.addEventListener("focus", fetchCurrentUserAndNotifs);
-    const interval = setInterval(fetchCurrentUserAndNotifs, 8000);
-    return () => {
-      window.removeEventListener("focus", fetchCurrentUserAndNotifs);
-      clearInterval(interval);
-    };
-  }, []);
+  }, [fetchCurrentUserAndNotifs]);
+
+  useRealtimeSync(fetchCurrentUserAndNotifs);
 
   const unreadCount = Math.max(0, liveNotifications.length - seenCount);
 

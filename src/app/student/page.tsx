@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { formatRupiah } from "@/lib/utils";
 import { Skeleton, SkeletonCard } from "@/components/ui/Skeleton";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import {
@@ -150,14 +151,18 @@ export default function StudentDashboardPage() {
         year: "numeric",
       })
     );
-    fetchData();
-    const onPrivacyChanged = () => fetchData();
+    fetchData(true);
+    const onPrivacyChanged = () => fetchData(false);
     window.addEventListener("kantinpay:privacy-changed", onPrivacyChanged);
     return () => window.removeEventListener("kantinpay:privacy-changed", onPrivacyChanged);
   }, []);
 
-  const fetchData = async () => {
-    setLoading(true);
+  useRealtimeSync(() => {
+    fetchData(false);
+  });
+
+  const fetchData = async (showSkeleton = false) => {
+    if (showSkeleton) setLoading(true);
     try {
       const userRes = await fetch("/api/auth/me", { cache: "no-store" });
       if (userRes.status === 401) {
@@ -177,7 +182,7 @@ export default function StudentDashboardPage() {
 
         // Only fetch student class stats if logged in as a student
         if (userData.user?.role === "student") {
-          const statsRes = await fetch("/api/student/class-stats");
+          const statsRes = await fetch("/api/student/class-stats", { cache: "no-store" });
           if (statsRes.ok) {
             const statsData = await statsRes.json();
             setStats(statsData);
