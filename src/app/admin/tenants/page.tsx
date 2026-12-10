@@ -515,13 +515,13 @@ export default function TenantsPage() {
             placeholder="Masukkan Deskripsi Menu"
           />
 
-          <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
+          <div className="pt-4 flex items-center gap-3 border-t border-slate-100">
             <Button
               type="button"
               variant="outline"
-              size="sm"
+              size="md"
               onClick={() => setAddModalOpen(false)}
-              className="rounded-2xl"
+              className="flex-1 rounded-2xl h-11"
             >
               Batal
             </Button>
@@ -530,7 +530,7 @@ export default function TenantsPage() {
               variant="primary"
               size="md"
               loading={addLoading}
-              className="rounded-2xl px-6"
+              className="flex-1 rounded-2xl h-11"
             >
               Simpan Data Kantin
             </Button>
