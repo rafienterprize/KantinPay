@@ -107,7 +107,7 @@ export function AnimatedHeading({
           key={index}
           className="inline-block mr-[0.28em] last:mr-0 py-0.5 overflow-visible"
         >
-          <span className="gsap-word inline-block will-change-transform">
+          <span className="gsap-word inline-block">
             {word}
           </span>
         </span>

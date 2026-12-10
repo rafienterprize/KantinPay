@@ -94,12 +94,14 @@ export function HeroPhone3D({
 
   // Detect device capability on mount
   useEffect(() => {
-    setUseLightweight(shouldUseLightweightFrame());
+    const frame = window.requestAnimationFrame(() => {
+      setUseLightweight(shouldUseLightweightFrame());
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   // Lazy-activate 3D WebGL ONLY when this phone is near/in the viewport
   useEffect(() => {
-    if (useLightweight) return;
     const el = wrapperRef.current;
     if (!el) return;
 
@@ -107,18 +109,20 @@ export function HeroPhone3D({
       (entries) => {
         setIsNearViewport(entries[0]?.isIntersecting ?? false);
       },
-      { rootMargin: "150px 0px" }
+      { rootMargin: "600px 0px" }
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [useLightweight]);
+  }, []);
 
   // Mount Three.js + GLB on-demand when capable desktop AND near viewport
   useEffect(() => {
     if (useLightweight || !isNearViewport) {
-      setModelReady(false);
-      setPortalEl(null);
-      return;
+      const frame = window.requestAnimationFrame(() => {
+        setModelReady(false);
+        setPortalEl(null);
+      });
+      return () => window.cancelAnimationFrame(frame);
     }
 
     const container = stageRef.current;
@@ -363,17 +367,20 @@ export function HeroPhone3D({
         .kp-phone-float-wrap {
           animation: kpPhoneFloat 5.5s ease-in-out infinite;
         }
+        .kp-phone-float-wrap:not(.kp-visible) {
+          animation-play-state: paused;
+        }
       `}</style>
 
       {useLightweight ? (
-        <div className="kp-phone-float-wrap w-full flex justify-center">
+        <div className={`kp-phone-float-wrap w-full flex justify-center ${isNearViewport ? "kp-visible" : ""}`}>
           <LightweightPhoneFrame restAngle={restAngle}>
             {children}
           </LightweightPhoneFrame>
         </div>
       ) : (
         <>
-          <div className="kp-phone-float-wrap w-full flex justify-center">
+          <div className={`kp-phone-float-wrap w-full flex justify-center ${isNearViewport ? "kp-visible" : ""}`}>
             <div
               ref={stageRef}
               className={`relative w-full max-w-[360px] sm:max-w-[400px] lg:max-w-[430px] h-[490px] sm:h-[540px] lg:h-[570px] transition-opacity duration-300 ${

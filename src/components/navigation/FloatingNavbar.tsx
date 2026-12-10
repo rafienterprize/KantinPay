@@ -21,6 +21,7 @@ export function FloatingNavbar() {
   const canteenCount = useCanteenCount();
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<string>("");
+  const [navbarHeights, setNavbarHeights] = useState({ desktop: 60, mobile: 74 });
 
   const canteenLabel = canteenCount > 0 ? `${canteenCount} Kantin` : "Kantin";
   const navLinks = [
@@ -30,9 +31,34 @@ export function FloatingNavbar() {
     { label: "FAQ", id: "faq", href: "#faq", icon: HelpCircle },
   ];
 
+  // Calculate dynamic scroll offset based on viewport and navbar height
+  const getScrollOffset = (): number => {
+    const isDesktop = window.innerWidth >= 768;
+    const baseHeight = isDesktop ? navbarHeights.desktop : navbarHeights.mobile;
+    // Add CSS scroll margin (scroll-mt-20 = 80px) to account for it
+    return -(baseHeight + 80);
+  };
+
+  // Measure navbar heights on mount and resize
+  useEffect(() => {
+    const measureHeights = () => {
+      // Desktop navbar header is at top-5 with py-2.5, estimate ~60px
+      // Mobile top bar is py-2.5 (~10px) + bottom nav is 64px = ~74px total
+      setNavbarHeights({
+        desktop: 60,
+        mobile: 74,
+      });
+    };
+
+    measureHeights();
+    window.addEventListener("resize", measureHeights);
+    return () => window.removeEventListener("resize", measureHeights);
+  }, []);
+
   // Scroll spy to highlight active menu
   useEffect(() => {
     let frame = 0;
+    let lastDetectedSection = "";
 
     const handleScroll = () => {
       if (frame) return;
@@ -45,18 +71,29 @@ export function FloatingNavbar() {
           .map((id) => ({ id, el: document.getElementById(id) }))
           .filter((section): section is { id: string; el: HTMLElement } => Boolean(section.el));
 
-        const activationLine = Math.min(140, window.innerHeight * 0.25);
+        // Activation line aligned with actual scroll offset
+        // This should match where sections actually land after scroll
+        const isDesktop = window.innerWidth >= 768;
+        const baseHeight = isDesktop ? navbarHeights.desktop : navbarHeights.mobile;
+        // Activation line is slightly below navbar + scroll margin to ensure detection
+        const activationLine = baseHeight + 100;
+        
         let nextActiveSection = "";
 
-        for (const section of sections) {
+        // Find the LAST (most recent) section whose top is at or above the activation line
+        for (let i = sections.length - 1; i >= 0; i--) {
+          const section = sections[i];
           if (section.el.getBoundingClientRect().top <= activationLine) {
             nextActiveSection = section.id;
-          } else {
             break;
           }
         }
 
-        setActiveSection(nextActiveSection);
+        // Only update state if section actually changed to avoid unnecessary renders
+        if (nextActiveSection !== lastDetectedSection) {
+          lastDetectedSection = nextActiveSection;
+          setActiveSection(nextActiveSection);
+        }
       });
     };
 
@@ -69,7 +106,7 @@ export function FloatingNavbar() {
       window.removeEventListener("resize", handleScroll);
       if (frame) window.cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [navbarHeights]);
 
   const handleSmoothScroll = (
     e: React.MouseEvent<HTMLAnchorElement | HTMLButtonElement>,
@@ -78,9 +115,9 @@ export function FloatingNavbar() {
     e.preventDefault();
     e.stopPropagation();
 
-    setActiveSection(targetId === "top" ? "" : targetId);
-
     if (targetId === "top") {
+      // Scroll to top
+      setActiveSection("");
       if (scrollTo) {
         scrollTo(0, { offset: 0, duration: 1.2 });
       } else {
@@ -92,9 +129,15 @@ export function FloatingNavbar() {
 
     const targetElement = document.getElementById(targetId);
     if (targetElement) {
+      // Set active section immediately for visual feedback
+      setActiveSection(targetId);
+      
+      // Use dynamic offset based on navbar heights
+      const scrollOffset = getScrollOffset();
+      
       if (scrollTo) {
         scrollTo(targetElement, {
-          offset: -80,
+          offset: scrollOffset,
           duration: 1.25,
         });
       } else {

@@ -1,16 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import {
   Utensils,
   Smartphone,
   Wallet,
-  MessageSquare,
   CheckCircle2,
   ChevronDown,
-  Sparkles,
   Zap,
   Lock,
   Layers,
@@ -30,12 +27,47 @@ import { useCanteenCount } from "@/hooks/useCanteenCount";
 
 export default function LandingPage() {
   const { scrollTo } = useLenisScroll();
+  const decorativeBackgroundRef = useRef<HTMLDivElement>(null);
   const canteenCount = useCanteenCount();
   const canteenLabel = canteenCount > 0 ? `${canteenCount} Kantin` : "Kantin";
   const canteenLower = canteenCount > 0 ? `${canteenCount} kantin` : "kantin";
   // FAQ accordion active item state
   const [activeFaq, setActiveFaq] = useState<string | null>("faq-1");
   const [activeFaqCategory, setActiveFaqCategory] = useState<string>("all");
+
+  useEffect(() => {
+    const cleanup: (() => void)[] = [];
+
+    const setAnimationState = (root: Element, isVisible: boolean) => {
+      root.querySelectorAll("*").forEach((element) => {
+        const el = element as HTMLElement;
+        if (el.className && typeof el.className === "string" && el.className.includes("animate-")) {
+          el.style.animationPlayState = isVisible ? "running" : "paused";
+        }
+      });
+    };
+
+    if (decorativeBackgroundRef.current) {
+      const root = decorativeBackgroundRef.current;
+      const observer = new IntersectionObserver(
+        ([entry]) => setAnimationState(root, entry.isIntersecting),
+        { rootMargin: "300px 0px" }
+      );
+      observer.observe(root);
+      cleanup.push(() => observer.disconnect());
+    }
+
+    document.querySelectorAll("[data-lp-marquee]").forEach((marquee) => {
+      const observer = new IntersectionObserver(
+        ([entry]) => setAnimationState(marquee, entry.isIntersecting),
+        { rootMargin: "200px 0px" }
+      );
+      observer.observe(marquee);
+      cleanup.push(() => observer.disconnect());
+    });
+
+    return () => cleanup.forEach((dispose) => dispose());
+  }, []);
 
   const toggleFaq = (id: string) => {
     setActiveFaq(activeFaq === id ? null : id);
@@ -145,7 +177,7 @@ export default function LandingPage() {
 
       <div className="min-h-screen bg-[#FFFFFF] text-slate-800 selection:bg-[#D6EFFF] pb-24 md:pb-0 relative overflow-x-clip">
       {/* Full Page Animated Background - Middle & Bottom Sections (desktop only to keep mobile silky smooth) */}
-      <div className="hidden md:block absolute inset-0 w-full h-full pointer-events-none z-0 overflow-hidden">
+      <div ref={decorativeBackgroundRef} className="hidden md:block absolute inset-0 w-full h-full pointer-events-none z-0 overflow-hidden">
         {/* ===== MIDDLE SECTION (1000-2000px) ===== */}
         
         {/* Large Gradient Blobs - Middle */}
@@ -408,7 +440,7 @@ export default function LandingPage() {
       {/* =========================================================================
           2. MARQUEE TICKER STRIP (Horizontal infinite scroll text band)
          ========================================================================= */}
-      <div className="relative overflow-hidden border-y border-[#D1D1D1]/40 bg-[#D6EFFF]/30 py-4">
+      <div data-lp-marquee className="relative overflow-hidden border-y border-[#D1D1D1]/40 bg-[#D6EFFF]/30 py-4">
         <div className="flex animate-marquee whitespace-nowrap">
           {[...marqueeItems, ...marqueeItems].map((item, idx) => (
             <span
@@ -425,7 +457,7 @@ export default function LandingPage() {
           3. SPLIT SECTION — Text Left, Cooperative Ledger Card Right
              (Referensi: "Crafting brand experiences" layout)
          ========================================================================= */}
-      <section id="fitur" className="relative py-20 sm:py-28 px-4 sm:px-6 max-w-6xl mx-auto scroll-mt-20 z-10">
+      <section id="fitur" className="relative py-20 sm:py-28 px-4 sm:px-6 max-w-6xl mx-auto z-10">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center relative z-10">
           {/* Left: Large headline + sub-text */}
           <div className="space-y-6 text-center lg:text-left">
@@ -512,7 +544,7 @@ export default function LandingPage() {
           4. SPLIT SECTION — Phone Left, Service List Right
              (Referensi: "Deep into brand experience" layout — image kiri, list kanan)
          ========================================================================= */}
-      <section id="kantin" className="relative py-20 sm:py-28 px-4 sm:px-6 max-w-6xl mx-auto border-t border-slate-100 scroll-mt-20 z-10">
+      <section id="kantin" className="relative py-20 sm:py-28 px-4 sm:px-6 max-w-6xl mx-auto border-t border-slate-100 z-10">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center relative z-10">
           {/* Left: 3D Phone showing WhatsApp Bot */}
           <div className="flex justify-center relative order-2 lg:order-1">
@@ -692,7 +724,7 @@ export default function LandingPage() {
       {/* =========================================================================
           6. SECOND MARQUEE TICKER STRIP
          ========================================================================= */}
-      <div className="relative overflow-hidden border-y border-[#D1D1D1]/40 bg-[#D6EFFF]/20 py-4">
+      <div data-lp-marquee className="relative overflow-hidden border-y border-[#D1D1D1]/40 bg-[#D6EFFF]/20 py-4">
         <div className="flex animate-marquee-reverse whitespace-nowrap">
           {[
             "TRANSAKSI INSTAN",
@@ -916,7 +948,7 @@ export default function LandingPage() {
           9. CATATAN KOPERASI (Full-Width Pastel Band + Centered Paper Card)
              (Referensi: "Kind words, big ego boost" testimonial style)
          ========================================================================= */}
-      <section id="catatan" className="relative py-20 sm:py-28 px-4 sm:px-6 bg-gradient-to-b from-[#D6EFFF]/50 via-[#EBF7FF]/80 to-[#D6EFFF]/30 border-y border-[#5CC0F7]/20 scroll-mt-20 z-10">
+      <section id="catatan" className="relative py-20 sm:py-28 px-4 sm:px-6 bg-gradient-to-b from-[#D6EFFF]/50 via-[#EBF7FF]/80 to-[#D6EFFF]/30 border-y border-[#5CC0F7]/20 z-10">
         <div className="max-w-3xl mx-auto text-center">
           <AnimatedHeading
             as="h2"
@@ -957,7 +989,7 @@ export default function LandingPage() {
       {/* =========================================================================
           10. FAQ (Left Sticky Sidebar + Right Accordions)
          ========================================================================= */}
-      <section id="faq" className="relative py-20 sm:py-28 px-4 sm:px-6 max-w-6xl mx-auto scroll-mt-20 z-10">
+      <section id="faq" className="relative py-20 sm:py-28 px-4 sm:px-6 max-w-6xl mx-auto z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
           {/* Left Sticky Sidebar */}
           <div className="lg:col-span-4 text-center lg:text-left">
