@@ -145,6 +145,9 @@ export async function POST(req: NextRequest) {
       type: "info",
     });
 
+    const latestPayLater =
+      paymentMethod === "paylater" ? store.getStudentPayLater(currentUser.id) : null;
+
     // 2-way WhatsApp receipts to both Student & Merchant via Websheet Gateway
     await Promise.allSettled([
       currentUser.whatsappNumber
@@ -156,6 +159,9 @@ export async function POST(req: NextRequest) {
             remainingBalance: finalBalance,
             ref: refId,
             channel: channelLabel,
+            payLaterUsedAmount: latestPayLater?.usedAmount,
+            payLaterDueAt: latestPayLater?.dueAt,
+            payLaterDueDays: latestPayLater?.currentDueDays,
           })
         : Promise.resolve(),
       canteen.whatsappNumber && canteen.whatsappNotifyEnabled !== false

@@ -2,6 +2,7 @@ import { withNeonRead, withNeonWrite } from "@/lib/db/with-neon";
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { store } from "@/lib/db/store";
+import { whatsappService } from "@/services/whatsapp.service";
 
 export async function GET(req: NextRequest) {
   return withNeonRead(async () => {
@@ -70,6 +71,23 @@ export async function POST(req: NextRequest) {
       const result = store.repayPayLater(String(studentId), Number(amount));
       if (!result.success) {
         return NextResponse.json({ error: result.message }, { status: 400 });
+      }
+
+      const student = store.getUserById(String(studentId));
+      const pl = store.getStudentPayLater(String(studentId));
+      const cfg = store.getPayLaterConfig();
+      if (student?.whatsappNumber) {
+        await whatsappService
+          .sendPayLaterRepaymentNotice({
+            fullName: student.fullName,
+            whatsappNumber: student.whatsappNumber,
+            amountPaid: Number(amount),
+            remainingBill: pl.usedAmount,
+            dueAt: pl.dueAt,
+            cooldownDays: cfg.cooldownDays,
+            receivedBy: "Pengurus Koperasi Sekolah",
+          })
+          .catch(() => {});
       }
 
       return NextResponse.json(result);

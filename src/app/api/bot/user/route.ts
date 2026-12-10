@@ -30,21 +30,44 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // 1. Check registered student
+    // 1. Check registered student or teacher
     const student = findStudentByWhatsAppPhone(phone);
     if (student) {
+      const pl =
+        student.role === "student" ? store.getStudentPayLater(student.id) : null;
+      const dueDateLabel = pl?.dueAt
+        ? new Date(new Date(pl.dueAt).getTime() + WIB_OFFSET_MS).toLocaleDateString("id-ID", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+            timeZone: "UTC",
+          })
+        : null;
+
       return NextResponse.json(
         {
           ok: true,
           user: {
             id: student.id,
-            role: "student",
+            role: student.role,
             phone,
             nama: student.fullName,
             kelas: student.className || student.department || "-",
             nis: student.studentId || student.nip || "-",
             saldo: student.balance,
             status: student.status,
+            payLater: pl
+              ? {
+                  usedAmount: pl.usedAmount,
+                  maxLimit: pl.maxLimit,
+                  dueDateLabel,
+                  dueDays: pl.currentDueDays,
+                  isCooldownActive: pl.isCooldownActive,
+                  cooldownRemainingDays: pl.cooldownRemainingDays,
+                  isBalanceFrozen: pl.isBalanceFrozen,
+                }
+              : null,
           },
         },
         { headers: { "Cache-Control": "no-store, max-age=0" } }
