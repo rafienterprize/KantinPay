@@ -189,7 +189,7 @@ class DataStore {
 
   addCanteen(canteen: Omit<Canteen, "id" | "createdAt" | "updatedAt" | "dailyTotal" | "dailyCount">): Canteen {
     const newCanteen: Canteen = {
-      id: `canteen-${this.canteens.length + 1}`,
+      id: `canteen-${Date.now()}`,
       dailyTotal: 0,
       dailyCount: 0,
       createdAt: new Date().toISOString(),
@@ -198,6 +198,19 @@ class DataStore {
     };
     this.canteens.push(newCanteen);
     return newCanteen;
+  }
+
+  deleteCanteen(id: string): boolean {
+    const index = this.canteens.findIndex((c) => c.id === id);
+    if (index === -1) return false;
+    const [removed] = this.canteens.splice(index, 1);
+    if (removed?.merchantUserId) {
+      const userIdx = this.users.findIndex((u) => u.id === removed.merchantUserId);
+      if (userIdx !== -1) {
+        this.users.splice(userIdx, 1);
+      }
+    }
+    return true;
   }
 
   // Transactions
