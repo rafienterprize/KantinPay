@@ -55,6 +55,30 @@ export default function AdminPayLaterPage() {
 
   // Config saving
   const [savingConfig, setSavingConfig] = useState(false);
+  const [clearingCooldownId, setClearingCooldownId] = useState<string | null>(null);
+
+  const handleClearCooldown = async (studentId: string) => {
+    setClearingCooldownId(studentId);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/admin/paylater", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "clear_cooldown", studentId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFeedback({ type: "error", text: data.error || "Gagal menghapus masa jeda." });
+      } else {
+        setFeedback({ type: "success", text: data.message || "Masa jeda berhasil dihapus." });
+        await fetchData();
+      }
+    } catch {
+      setFeedback({ type: "error", text: "Terjadi gangguan jaringan." });
+    } finally {
+      setClearingCooldownId(null);
+    }
+  };
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(
     null
   );
@@ -540,6 +564,18 @@ export default function AdminPayLaterPage() {
                       >
                         Atur Hari
                       </Button>
+                      {payLater.isCooldownActive && (
+                        <Button
+                          type="button"
+                          variant="primary"
+                          size="sm"
+                          loading={clearingCooldownId === row.student.id}
+                          onClick={() => handleClearCooldown(row.student.id)}
+                          className="rounded-2xl px-3 h-8 text-xs"
+                        >
+                          Hapus Jeda
+                        </Button>
+                      )}
                       {payLater.usedAmount > 0 && (
                         <Button
                           type="button"
