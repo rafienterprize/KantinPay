@@ -134,6 +134,12 @@ export function VantaCloudsBackground({
     const observer = new IntersectionObserver(
       (entries) => {
         isVisible = entries[0]?.isIntersecting ?? true;
+        parallaxRefs.current.forEach((el) => {
+          const cloudImage = el?.querySelector("img");
+          if (cloudImage) {
+            cloudImage.style.animationPlayState = isVisible ? "running" : "paused";
+          }
+        });
         if (!isVisible && rafId) {
           window.cancelAnimationFrame(rafId);
           rafId = 0;
