@@ -24,10 +24,6 @@ interface AdminLayoutProps {
   };
 }
 
-// Module-level cache prevents the notification badge from flashing during route transitions
-let cachedNotifRead: boolean | null = null;
-let cachedSeenPending = 0;
-
 export function AdminLayout({
   children,
   pageTitle = "Panel Koperasi",
@@ -39,91 +35,44 @@ export function AdminLayout({
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
-  const [pendingTopUpCount, setPendingTopUpCount] = useState(0);
   const [liveNotifications, setLiveNotifications] = useState<NotificationItem[]>([]);
-  const [seenNotifCount, setSeenNotifCount] = useState(0);
-  const [notifReady, setNotifReady] = useState(cachedNotifRead !== null);
-  const [hasReadNotifications, setHasReadNotifications] = useState(
-    cachedNotifRead ?? true
-  );
-  const [seenPendingCount, setSeenPendingCount] = useState(cachedSeenPending);
+  const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
 
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const savedRead = sessionStorage.getItem("admin_notif_read") === "true";
-      const savedPending = parseInt(
-        sessionStorage.getItem("admin_notif_seen_pending") || "0",
-        10
-      );
-      const savedNotif = parseInt(
-        sessionStorage.getItem("admin_notif_seen_general") || "0",
-        10
-      );
-      const parsedPending = isNaN(savedPending) ? 0 : savedPending;
-      cachedNotifRead = savedRead;
-      cachedSeenPending = parsedPending;
-      setHasReadNotifications(savedRead);
-      setSeenPendingCount(parsedPending);
-      setSeenNotifCount(isNaN(savedNotif) ? 0 : savedNotif);
-      setNotifReady(true);
-    }
-    fetchCurrentUser();
-    fetchNotificationCount();
-  }, []);
-
-  useRealtimeSync(() => {
-    fetchNotificationCount();
-  });
-
-  const fetchNotificationCount = async () => {
+  const fetchNotificationCount = React.useCallback(async () => {
     try {
-      const [topUpRes, notifRes] = await Promise.all([
-        fetch("/api/admin/class-leader-topups", { cache: "no-store" }),
-        fetch("/api/notifications", { cache: "no-store" }),
-      ]);
-      if (topUpRes.ok) {
-        const data = await topUpRes.json();
-        const count = (data.logs || []).length;
-        setPendingTopUpCount(count);
-        if (typeof window !== "undefined") {
-          const savedPending = parseInt(
-            sessionStorage.getItem("admin_notif_seen_pending") || "0",
-            10
-          );
-          if (count > (isNaN(savedPending) ? 0 : savedPending)) {
-            cachedNotifRead = false;
-            setHasReadNotifications(false);
-            sessionStorage.setItem("admin_notif_read", "false");
-          }
-        }
-      }
+      const notifRes = await fetch("/api/notifications", { cache: "no-store" });
       if (notifRes.ok) {
         const notifData = await notifRes.json();
         const list: NotificationItem[] = notifData.notifications || [];
         setLiveNotifications(list);
-        if (typeof window !== "undefined") {
-          const savedGeneral = parseInt(
-            sessionStorage.getItem("admin_notif_seen_general") || "0",
-            10
-          );
-          if (list.length > (isNaN(savedGeneral) ? 0 : savedGeneral)) {
-            cachedNotifRead = false;
-            setHasReadNotifications(false);
-            sessionStorage.setItem("admin_notif_read", "false");
-          }
-        }
+        setUnreadNotificationCount(
+          typeof notifData.unreadCount === "number"
+            ? notifData.unreadCount
+            : list.filter((n) => !n.readAt).length
+        );
       }
     } catch {
       // ignore
     }
-  };
+  }, []);
 
-  const unreadNotificationCount = !notifReady
-    ? 0
-    : hasReadNotifications
-    ? Math.max(0, pendingTopUpCount - seenPendingCount) +
-      Math.max(0, liveNotifications.length - seenNotifCount)
-    : pendingTopUpCount + Math.max(0, liveNotifications.length - seenNotifCount);
+  useEffect(() => {
+    fetchCurrentUser();
+    fetchNotificationCount();
+  }, [fetchNotificationCount]);
+
+  useRealtimeSync(fetchNotificationCount);
+
+  const openAdminNotifications = () => {
+    setNotificationOpen(true);
+    if (unreadNotificationCount > 0) {
+      setUnreadNotificationCount(0);
+      setLiveNotifications((prev) =>
+        prev.map((n) => (n.readAt ? n : { ...n, readAt: new Date().toISOString() }))
+      );
+      fetch("/api/notifications", { method: "POST" }).catch(() => {});
+    }
+  };
 
   const fetchCurrentUser = async () => {
     try {
@@ -162,20 +111,7 @@ export function AdminLayout({
         {/* Desktop Fixed Sidebar */}
         <div className="hidden md:block">
           <AdminSidebar
-            onOpenNotification={() => {
-              setNotificationOpen(true);
-              cachedNotifRead = true;
-              cachedSeenPending = pendingTopUpCount;
-              setHasReadNotifications(true);
-              setSeenPendingCount(pendingTopUpCount);
-              setSeenNotifCount(liveNotifications.length);
-              if (typeof window !== "undefined") {
-                sessionStorage.setItem("admin_notif_read", "true");
-                sessionStorage.setItem("admin_notif_seen_pending", String(pendingTopUpCount));
-                sessionStorage.setItem("admin_notif_seen_general", String(liveNotifications.length));
-              }
-              fetchNotificationCount();
-            }}
+            onOpenNotification={openAdminNotifications}
             onOpenAccount={() => setAccountOpen(true)}
             notificationCount={unreadNotificationCount}
           />
