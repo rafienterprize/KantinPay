@@ -27,7 +27,7 @@ interface AdminSidebarProps {
 export function AdminSidebar({
   onOpenNotification,
   onOpenAccount,
-  notificationCount = 2,
+  notificationCount = 0,
 }: AdminSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();

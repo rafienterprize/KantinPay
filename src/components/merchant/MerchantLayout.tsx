@@ -111,7 +111,7 @@ export function MerchantLayout({
         role="merchant"
         onOpenNotification={() => setNotificationOpen(true)}
         onOpenAccount={() => setAccountOpen(true)}
-        notificationCount={2}
+        notificationCount={0}
       />
 
       {/* Notification Modal */}
@@ -127,36 +127,13 @@ export function MerchantLayout({
             <h3 className="font-heading font-bold text-sm text-slate-900 mb-3">
               Notifikasi Terbaru
             </h3>
-            <div className="space-y-3">
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
-                <div className="flex items-center justify-between">
-                  <Badge variant="primary" size="sm">
-                    Transaksi
-                  </Badge>
-                  <span className="text-[10px] text-slate-400">12:30 WIB</span>
-                </div>
-                <h4 className="font-heading font-semibold text-xs text-slate-800">
-                  Transaksi Berhasil
-                </h4>
-                <p className="text-xs text-slate-500">
-                  Pembayaran Rp15.000 dari Ahmad Fauzi (XII SIJA 1) berhasil.
-                </p>
-              </div>
-
-              <div className="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-200/70 space-y-1">
-                <div className="flex items-center justify-between">
-                  <Badge variant="success" size="sm">
-                    Sistem
-                  </Badge>
-                  <span className="text-[10px] text-slate-400">08:30 WIB</span>
-                </div>
-                <h4 className="font-heading font-semibold text-xs text-slate-800">
-                  Sistem Aktif
-                </h4>
-                <p className="text-xs text-slate-500">
-                  Portal kantin siap menerima transaksi hari ini.
-                </p>
-              </div>
+            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200/80 text-center">
+              <p className="text-xs font-heading font-semibold text-slate-600">
+                Belum ada notifikasi baru
+              </p>
+              <p className="text-[11px] text-slate-400 mt-1">
+                Pemberitahuan pembayaran siswa dan pencairan kantin akan muncul otomatis di sini.
+              </p>
             </div>
           </div>
         </div>
