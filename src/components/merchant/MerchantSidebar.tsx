@@ -105,7 +105,7 @@ export function MerchantSidebar({
               <span>Notifikasi</span>
             </div>
             {notificationCount > 0 && (
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#5CC0F7] text-white font-bold">
+              <span className="w-5 h-5 rounded-full bg-[#5CC0F7] text-white text-[10px] flex items-center justify-center font-bold leading-none shrink-0">
                 {notificationCount}
               </span>
             )}
