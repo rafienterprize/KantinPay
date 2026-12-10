@@ -302,19 +302,14 @@ export default function StudentDashboardPage() {
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
-                {user.isClassLeader ? (
+              {user.isClassLeader && (
+                <div className="flex items-center gap-2">
                   <span className="text-xs font-heading px-3 py-1.5 rounded-2xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1.5 font-medium">
                     <Crown className="w-3.5 h-3.5" />
                     Ketua Kelas {user.className}
                   </span>
-                ) : (
-                  <span className="text-xs font-heading px-3 py-1.5 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5 font-medium">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    Siswa Aktif • {user.className}
-                  </span>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           )}
         </div>
