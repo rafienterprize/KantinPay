@@ -9,6 +9,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Mail, Phone, Calendar, CheckCircle2, ShieldCheck, AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { NotificationItem } from "@/types";
 
 interface MerchantLayoutProps {
   children: React.ReactNode;
@@ -29,33 +30,58 @@ export function MerchantLayout({
   const [accountOpen, setAccountOpen] = useState(false);
   const [accountDeletedModalOpen, setAccountDeletedModalOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
+  const [liveNotifications, setLiveNotifications] = useState<NotificationItem[]>([]);
+  const [seenCount, setSeenCount] = useState(0);
 
   useEffect(() => {
-    const fetchCurrentUser = async () => {
+    if (typeof window !== "undefined") {
+      const saved = parseInt(sessionStorage.getItem("merchant_notif_seen") || "0", 10);
+      setSeenCount(isNaN(saved) ? 0 : saved);
+    }
+
+    const fetchCurrentUserAndNotifs = async () => {
       try {
-        const res = await fetch("/api/auth/me", { cache: "no-store" });
-        if (res.status === 401) {
-          const errData = await res.json().catch(() => ({}));
+        const [meRes, notifRes] = await Promise.all([
+          fetch("/api/auth/me", { cache: "no-store" }),
+          fetch("/api/notifications", { cache: "no-store" }),
+        ]);
+        if (meRes.status === 401) {
+          const errData = await meRes.json().catch(() => ({}));
           if (errData?.accountDeleted) {
             setAccountDeletedModalOpen(true);
             return;
           }
         }
-        const data = await res.json();
+        const data = await meRes.json();
         setCurrentUser(data.user);
+
+        if (notifRes.ok) {
+          const notifData = await notifRes.json();
+          setLiveNotifications(notifData.notifications || []);
+        }
       } catch (error) {
         console.error("Failed to fetch current user:", error);
       }
     };
 
-    fetchCurrentUser();
-    window.addEventListener("focus", fetchCurrentUser);
-    const interval = setInterval(fetchCurrentUser, 8000);
+    fetchCurrentUserAndNotifs();
+    window.addEventListener("focus", fetchCurrentUserAndNotifs);
+    const interval = setInterval(fetchCurrentUserAndNotifs, 8000);
     return () => {
-      window.removeEventListener("focus", fetchCurrentUser);
+      window.removeEventListener("focus", fetchCurrentUserAndNotifs);
       clearInterval(interval);
     };
   }, []);
+
+  const unreadCount = Math.max(0, liveNotifications.length - seenCount);
+
+  const openNotifications = () => {
+    setNotificationOpen(true);
+    setSeenCount(liveNotifications.length);
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("merchant_notif_seen", String(liveNotifications.length));
+    }
+  };
 
   const handleCloseDeletedAccount = async () => {
     try {
@@ -84,9 +110,9 @@ export function MerchantLayout({
         {/* Desktop Fixed Sidebar */}
         <div className="hidden md:block">
           <MerchantSidebar
-            onOpenNotification={() => setNotificationOpen(true)}
+            onOpenNotification={openNotifications}
             onOpenAccount={() => setAccountOpen(true)}
-            notificationCount={0}
+            notificationCount={unreadCount}
           />
         </div>
 
@@ -109,9 +135,9 @@ export function MerchantLayout({
       {/* Mobile Native Bottom Tab Bar */}
       <BottomTabBar
         role="merchant"
-        onOpenNotification={() => setNotificationOpen(true)}
+        onOpenNotification={openNotifications}
         onOpenAccount={() => setAccountOpen(true)}
-        notificationCount={0}
+        notificationCount={unreadCount}
       />
 
       {/* Notification Modal */}
@@ -127,14 +153,41 @@ export function MerchantLayout({
             <h3 className="font-heading font-bold text-sm text-slate-900 mb-3">
               Notifikasi Terbaru
             </h3>
-            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200/80 text-center">
-              <p className="text-xs font-heading font-semibold text-slate-600">
-                Belum ada notifikasi baru
-              </p>
-              <p className="text-[11px] text-slate-400 mt-1">
-                Pemberitahuan pembayaran siswa dan pencairan kantin akan muncul otomatis di sini.
-              </p>
-            </div>
+            {liveNotifications.length === 0 ? (
+              <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200/80 text-center">
+                <p className="text-xs font-heading font-semibold text-slate-600">
+                  Belum ada notifikasi baru
+                </p>
+                <p className="text-[11px] text-slate-400 mt-1">
+                  Pemberitahuan pembayaran siswa dan pencairan kantin akan muncul otomatis di sini.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                {liveNotifications.map((notif) => (
+                  <div
+                    key={notif.id}
+                    className="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-200/70 space-y-1"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge variant="success" size="sm">
+                        {notif.title}
+                      </Badge>
+                      <span className="text-[10px] text-slate-400 shrink-0">
+                        {new Date(notif.createdAt).toLocaleTimeString("id-ID", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}{" "}
+                        WIB
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      {notif.message}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </Modal>

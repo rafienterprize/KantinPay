@@ -5,6 +5,7 @@ import {
   findStudentByWhatsAppPhone,
 } from "@/lib/security/bot-auth";
 import { store } from "@/lib/db/store";
+import { whatsappService } from "@/services/whatsapp.service";
 
 export const dynamic = "force-dynamic";
 
@@ -86,10 +87,55 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const finalBalance = result.remainingBalance ?? student.balance;
+    const refId = result.transaction?.id || "KP-WA";
+    const fmtNominal = `Rp ${numericAmount.toLocaleString("id-ID")}`;
+    const fmtSaldo = `Rp ${finalBalance.toLocaleString("id-ID")}`;
+
+    // 2-way in-app notifications (stored in Neon Postgres for Website Student, Merchant & Admin)
+    store.addNotification({
+      userId: student.id,
+      title: "Pembayaran Berhasil (WhatsApp)",
+      message: `Pembayaran ${fmtNominal} di ${canteen.name} berhasil. Sisa saldo: ${fmtSaldo}.`,
+      type: "success",
+    });
+
+    if (canteen.merchantUserId) {
+      store.addNotification({
+        userId: canteen.merchantUserId,
+        title: "Pembayaran Masuk (WhatsApp)",
+        message: `${student.fullName} (${student.className || "-"}) membayar ${fmtNominal} di ${canteen.name}.`,
+        type: "success",
+      });
+    }
+
+    store.addNotification({
+      userId: "usr-admin-1",
+      title: "Transaksi Kantin (WhatsApp)",
+      message: `${student.fullName} (${student.className || "-"}) membayar ${fmtNominal} di ${canteen.name}.`,
+      type: "info",
+    });
+
+    // Notify merchant on WhatsApp as well (non-blocking if gateway fails)
+    if (canteen.whatsappNumber) {
+      await whatsappService
+        .sendPaymentAlertToMerchant({
+          ownerName: canteen.ownerName,
+          canteenName: canteen.name,
+          whatsappNumber: canteen.whatsappNumber,
+          studentName: student.fullName,
+          studentClass: student.className,
+          amount: numericAmount,
+          ref: refId,
+          channel: "WhatsApp",
+        })
+        .catch(() => {});
+    }
+
     return NextResponse.json({
       ok: true,
-      saldoAkhir: result.remainingBalance ?? student.balance,
-      ref: result.transaction?.id || "KP-WA",
+      saldoAkhir: finalBalance,
+      ref: refId,
       canteenName: canteen.name,
       nominal: numericAmount,
     });
