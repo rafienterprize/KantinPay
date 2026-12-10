@@ -120,30 +120,57 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    // Hourly activity chart matching Admin Dashboard structure
-    const timeSlots = [
-      { label: "07:00", startHour: 6, endHour: 8, baseAmount: 25000, baseCount: 2 },
-      { label: "08:00", startHour: 8, endHour: 9, baseAmount: 45000, baseCount: 4 },
-      { label: "09:30", startHour: 9, endHour: 11, baseAmount: 95000, baseCount: 8 },
-      { label: "11:00", startHour: 11, endHour: 12, baseAmount: 55000, baseCount: 5 },
-      { label: "12:00", startHour: 12, endHour: 13, baseAmount: 120000, baseCount: 10 },
-      { label: "13:30", startHour: 13, endHour: 15, baseAmount: 40000, baseCount: 3 },
-      { label: "15:00", startHour: 15, endHour: 18, baseAmount: 18000, baseCount: 2 },
-    ];
+    // Hourly activity chart aggregated strictly from real Neon class transactions (WIB)
+    const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+    const toWib = (d: Date) => new Date(d.getTime() + WIB_OFFSET_MS);
+    const TIME_SLOTS = ["07:00", "08:00", "09:30", "11:00", "12:00", "13:30", "15:00"] as const;
+    const getTimeSlot = (wibDate: Date): (typeof TIME_SLOTS)[number] => {
+      const mins = wibDate.getUTCHours() * 60 + wibDate.getUTCMinutes();
+      if (mins < 8 * 60) return "07:00";
+      if (mins < 9 * 60 + 30) return "08:00";
+      if (mins < 11 * 60) return "09:30";
+      if (mins < 12 * 60) return "11:00";
+      if (mins < 13 * 60 + 30) return "12:00";
+      if (mins < 15 * 60) return "13:30";
+      return "15:00";
+    };
+    const aggregateSlots = (txs: Transaction[]) => {
+      const map = new Map<string, { time: string; amount: number; count: number }>();
+      for (const s of TIME_SLOTS) map.set(s, { time: s, amount: 0, count: 0 });
+      for (const tx of txs) {
+        const d = new Date(tx.createdAt);
+        if (Number.isNaN(d.getTime())) continue;
+        const entry = map.get(getTimeSlot(toWib(d)));
+        if (entry) {
+          entry.amount += tx.amount;
+          entry.count += 1;
+        }
+      }
+      return TIME_SLOTS.map((s) => map.get(s)!);
+    };
 
-    const chart = timeSlots.map((slot) => {
-      const slotTxs = classPayments.filter((tx) => {
-        const h = new Date(tx.createdAt).getHours();
-        return h >= slot.startHour && h < slot.endHour;
-      });
-      const realAmount = slotTxs.reduce((s, tx) => s + tx.amount, 0);
-      const realCount = slotTxs.length;
-      return {
-        time: slot.label,
-        amount: realAmount > 0 ? realAmount : Math.round(slot.baseAmount * Math.max(0.5, totalStudents / 5)),
-        count: realCount > 0 ? realCount : slot.baseCount,
-      };
+    const now = new Date();
+    const nowWib = toWib(now);
+    const sevenDaysAgoMs = now.getTime() - 7 * 24 * 60 * 60 * 1000;
+
+    const todayClassPayments = classPayments.filter((tx) => {
+      const d = new Date(tx.createdAt);
+      if (Number.isNaN(d.getTime())) return false;
+      const w = toWib(d);
+      return (
+        w.getUTCFullYear() === nowWib.getUTCFullYear() &&
+        w.getUTCMonth() === nowWib.getUTCMonth() &&
+        w.getUTCDate() === nowWib.getUTCDate()
+      );
     });
+
+    const weekClassPayments = classPayments.filter((tx) => {
+      const d = new Date(tx.createdAt);
+      return !Number.isNaN(d.getTime()) && d.getTime() >= sevenDaysAgoMs;
+    });
+
+    const chart = aggregateSlots(todayClassPayments);
+    const chartWeek = aggregateSlots(weekClassPayments);
 
     // Pending class leader top-up requests & class billing (1x24h deadline)
     const pendingTopUps = store
@@ -206,6 +233,7 @@ export async function GET(req: NextRequest) {
       topSpenders,
       recentTransactions,
       chart,
+      chartWeek,
       pendingTopUps,
       notifications,
     });

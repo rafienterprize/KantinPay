@@ -98,6 +98,7 @@ interface ClassStatsData {
     isPrivateMasked?: boolean;
   }>;
   chart: Array<{ time: string; amount: number; count: number }>;
+  chartWeek?: Array<{ time: string; amount: number; count: number }>;
   pendingTopUps: ClassLeaderTopUpLog[];
   notifications: NotificationItem[];
 }
@@ -206,11 +207,11 @@ export default function StudentDashboardPage() {
     return matchesSearch && matchesType;
   });
 
-  const chartMultiplier = chartPeriod === "minggu-ini" ? 4.5 : 1;
-  const maxChartAmount = Math.max(
-    150000 * chartMultiplier,
-    ...(stats?.chart || []).map((p) => p.amount * chartMultiplier)
-  );
+  const activeChartSeries =
+    chartPeriod === "minggu-ini"
+      ? stats?.chartWeek || stats?.chart || []
+      : stats?.chart || [];
+  const maxChartAmount = Math.max(...activeChartSeries.map((p) => p.amount), 1);
 
   // Guard: If currently logged in as Admin or Merchant (e.g., from another browser tab)
   if (!loading && user && user.role !== "student") {
@@ -959,13 +960,11 @@ export default function StudentDashboardPage() {
                       ))}
                     </div>
                   ) : (
-                    stats.chart.map((point) => {
-                      const scaledAmount = Math.round(point.amount * chartMultiplier);
-                      const scaledCount = Math.round(point.count * chartMultiplier);
-                      const percentage = Math.min(
-                        100,
-                        Math.max(8, Math.round((scaledAmount / maxChartAmount) * 100))
-                      );
+                    activeChartSeries.map((point) => {
+                      const percentage =
+                        point.amount > 0
+                          ? Math.max(4, Math.min(100, Math.round((point.amount / maxChartAmount) * 100)))
+                          : 0;
 
                       return (
                         <div key={point.time} className="space-y-1">
@@ -975,7 +974,7 @@ export default function StudentDashboardPage() {
                               {point.time} WIB
                             </span>
                             <span className="text-slate-500 font-medium">
-                              {formatRupiah(scaledAmount)} • {scaledCount} Transaksi
+                              {formatRupiah(point.amount)} • {point.count} Transaksi
                             </span>
                           </div>
                           <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
