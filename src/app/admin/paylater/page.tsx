@@ -626,7 +626,6 @@ export default function AdminPayLaterPage() {
                       {log.studentName}{" "}
                       <span className="font-normal text-slate-500">({log.className})</span>
                     </p>
-                    <p className="text-[11px] text-slate-600 mt-0.5">{log.note}</p>
                   </div>
                   <div className="text-left sm:text-right shrink-0">
                     {log.amount > 0 && (
