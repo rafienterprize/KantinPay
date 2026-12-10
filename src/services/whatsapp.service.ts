@@ -33,8 +33,12 @@ async function dispatchWhatsAppMessage(
   const waLink = `https://wa.me/${targetPhone}?text=${encodeURIComponent(message)}`;
   const sentAt = new Date().toISOString();
 
-  const gatewayUrl = process.env.WHATSAPP_BOT_API_URL?.trim();
-  const gatewayToken = process.env.WHATSAPP_BOT_API_TOKEN?.trim();
+  const gatewayUrl =
+    process.env.WHATSAPP_BOT_API_URL?.trim() ||
+    process.env.WEBSHEET_API_URL?.trim();
+  const gatewayToken =
+    process.env.WHATSAPP_BOT_API_TOKEN?.trim() ||
+    process.env.WEBSHEET_API_KEY?.trim();
 
   if (gatewayUrl && targetPhone) {
     try {
@@ -42,6 +46,8 @@ async function dispatchWhatsAppMessage(
         "Content-Type": "application/json",
       };
       if (gatewayToken) {
+        // Websheet Gateway expects `x-api-key`; also send Bearer for generic gateways
+        headers["x-api-key"] = gatewayToken;
         headers.Authorization = `Bearer ${gatewayToken}`;
       }
 
@@ -49,10 +55,15 @@ async function dispatchWhatsAppMessage(
         method: "POST",
         headers,
         body: JSON.stringify({
+          // Websheet Gateway (`https://websheetapp.my.id/api/send`) format
+          number: targetPhone,
+          message,
+          delayMin: 1,
+          delayMax: 2,
+          // Compatibility fields for other WA gateways
           target: targetPhone,
           phone: targetPhone,
           to: `${targetPhone}@s.whatsapp.net`,
-          message,
           text: message,
         }),
         signal: AbortSignal.timeout(8000),
