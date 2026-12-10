@@ -1,8 +1,10 @@
+import { withNeonRead } from "@/lib/db/with-neon";
 import { NextResponse } from "next/server";
 import { getSession, destroySession } from "@/lib/auth/session";
 import { store } from "@/lib/db/store";
 
 export async function GET() {
+  return withNeonRead(async () => {
   const session = await getSession();
   if (!session) {
     return NextResponse.json({ user: null }, { status: 401 });
@@ -38,5 +40,7 @@ export async function GET() {
       whatsappNumber: user.whatsappNumber,
       status: user.status,
     },
+  });
+
   });
 }

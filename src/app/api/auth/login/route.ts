@@ -1,3 +1,4 @@
+import { withNeonWrite } from "@/lib/db/with-neon";
 import { NextResponse } from "next/server";
 import { authService } from "@/services/auth.service";
 import { createSession } from "@/lib/auth/session";
@@ -10,6 +11,7 @@ import {
 } from "@/lib/security/login-crypto.server";
 
 export async function POST(request: Request) {
+  return withNeonWrite(async () => {
   try {
     const clientIp = getClientIp(request.headers);
     const body = await request.json();
@@ -138,4 +140,6 @@ export async function POST(request: Request) {
       { status: 500 }
     );
   }
+
+  });
 }

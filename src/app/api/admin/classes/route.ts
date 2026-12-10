@@ -1,8 +1,10 @@
+import { withNeonRead } from "@/lib/db/with-neon";
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { store } from "@/lib/db/store";
 
 export async function GET(request: Request) {
+  return withNeonRead(async () => {
   try {
     const session = await getSession(request);
     if (!session || session.role !== "admin") {
@@ -68,4 +70,6 @@ export async function GET(request: Request) {
       { status: 500 }
     );
   }
+
+  });
 }

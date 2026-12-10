@@ -1,7 +1,9 @@
+import { withNeonRead } from "@/lib/db/with-neon";
 import { NextResponse } from "next/server";
 import { store } from "@/lib/db/store";
 
 export async function GET() {
+  return withNeonRead(async () => {
   const kpis = store.getKPIs();
 
   // Real distribution chart data
@@ -28,5 +30,7 @@ export async function GET() {
     kpis,
     chart: hourlyActivity,
     unpaidSummary,
+  });
+
   });
 }
