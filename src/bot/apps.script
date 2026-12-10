@@ -113,18 +113,20 @@ function handleMessage_(phone, text) {
 
   const user = Backend.getUser(phone);
   if (!user) {
-    return 'Nomor kamu belum terdaftar di ' + CONFIG.BOT_NAME + '. Hubungi admin koperasi sekolah ya.';
+    return 'Halo, ' + getTimeGreeting_() + '! 👋\n\n' +
+      'Sepertinya nomor WhatsApp kamu belum terdaftar di *' + CONFIG.BOT_NAME + '*.\n' +
+      'Silakan hubungi pengurus koperasi sekolah agar akunmu segera diaktifkan ya.';
   }
 
   // Perintah global (bisa kapan saja)
   if (/^(BATAL|CANCEL|MENU)$/.test(upper)) {
     clearSession_(phone);
-    return 'Oke, dibatalkan.\n\n' + helpText_();
+    return 'Oke, proses sebelumnya sudah dibatalkan ya.\n\n' + welcomeText_(user);
   }
-  if (/^(HELP|BANTUAN|\?)$/.test(upper)) return helpText_();
+  if (/^(HELP|BANTUAN|\?)$/.test(upper)) return welcomeText_(user);
   if (/^(CEK\s*)?SALDO$/.test(upper)) {
     const kelasInfo = user.kelas ? ' (' + user.kelas + ')' : '';
-    return 'Halo *' + user.nama + '*' + kelasInfo + '\nSaldo KantinPay kamu: *' + rupiah_(user.saldo) + '*';
+    return 'Halo *' + user.nama + '*' + kelasInfo + '\nSaldo KantinPay kamu saat ini: *' + rupiah_(user.saldo) + '*';
   }
   if (/^(RIWAYAT|HISTORY|MUTASI)$/.test(upper)) {
     return formatHistory_(phone);
@@ -141,7 +143,8 @@ function handleMessage_(phone, text) {
     }
   }
 
-  return 'Perintah tidak dikenali.\n\n' + helpText_();
+  // Sapaan otomatis real-time (misal user mengetik "p", "halo", "tes", atau pesan umum lainnya)
+  return welcomeText_(user);
 }
 
 /* --- Step 1: tampilkan daftar kantin --- */
@@ -242,13 +245,29 @@ function formatHistory_(phone) {
     '\n\nSaldo saat ini: *' + rupiah_(data.saldo) + '*';
 }
 
-function helpText_() {
-  return '*' + CONFIG.BOT_NAME + ' Bot*\n\n' +
-    '• *BAYAR* - bayar di kantin\n' +
-    '• *SALDO* - cek saldo terkini\n' +
-    '• *RIWAYAT* - lihat 5 transaksi terakhir\n' +
-    '• *BATAL* - batalkan proses\n' +
-    '• *HELP* - bantuan';
+function getTimeGreeting_() {
+  const hour = parseInt(Utilities.formatDate(new Date(), 'Asia/Jakarta', 'H'), 10);
+  if (hour >= 4 && hour < 11) return 'selamat pagi';
+  if (hour >= 11 && hour < 15) return 'selamat siang';
+  if (hour >= 15 && hour < 18) return 'selamat sore';
+  return 'selamat malam';
+}
+
+function welcomeText_(user) {
+  const greeting = getTimeGreeting_();
+  const sapaan = user && user.nama
+    ? 'Halo, ' + greeting + ' *' + user.nama + '*! 👋'
+    : 'Halo, ' + greeting + '! 👋';
+
+  return sapaan + '\n' +
+    'Ada yang bisa aku bantu di *' + CONFIG.BOT_NAME + '* hari ini?\n\n' +
+    'Kamu bisa kirim salah satu perintah di bawah ini:\n' +
+    '• *BAYAR* — Bayar jajan di kantin sekolah\n' +
+    '• *SALDO* — Cek sisa saldo kamu saat ini\n' +
+    '• *RIWAYAT* — Lihat 5 transaksi terakhir\n' +
+    '• *BATAL* — Batalkan transaksi yang sedang berjalan\n' +
+    '• *HELP* — Tampilkan panduan ini lagi\n\n' +
+    'Tinggal ketik perintahnya ya, misalnya *BAYAR* atau *SALDO* 😊';
 }
 
 /* =====================================================================

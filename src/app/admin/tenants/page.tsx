@@ -442,7 +442,7 @@ export default function TenantsPage() {
             required
             value={newTenant.name}
             onChange={(e) => setNewTenant({ ...newTenant, name: e.target.value })}
-            placeholder="Kantin 9"
+            placeholder="Masukkan Nama Kantin"
             icon={<Store className="w-4 h-4" />}
           />
 
@@ -451,17 +451,23 @@ export default function TenantsPage() {
             required
             value={newTenant.ownerName}
             onChange={(e) => setNewTenant({ ...newTenant, ownerName: e.target.value })}
-            placeholder="Ibu Endang"
+            placeholder="Masukkan Nama Pemilik"
           />
 
           <div>
             <Input
               label="Nomor WhatsApp (Untuk Bot WA)"
               required
+              inputMode="tel"
               autoComplete="off"
               value={newTenant.whatsappNumber}
-              onChange={(e) => setNewTenant({ ...newTenant, whatsappNumber: e.target.value })}
-              placeholder="081311223309"
+              onChange={(e) =>
+                setNewTenant({
+                  ...newTenant,
+                  whatsappNumber: e.target.value.replace(/\D/g, "").slice(0, 15),
+                })
+              }
+              placeholder="Masukkan Nomor WhatsApp"
               icon={<Phone className="w-4 h-4" />}
             />
             <p className="text-[11px] text-slate-500 mt-1.5 leading-relaxed">
@@ -476,37 +482,37 @@ export default function TenantsPage() {
             autoComplete="off"
             value={newTenant.email}
             onChange={(e) => setNewTenant({ ...newTenant, email: e.target.value })}
-            placeholder="kantin9@kantinpay.sch.id"
+            placeholder="Masukkan Email Kantin"
             icon={<Mail className="w-4 h-4" />}
           />
 
-          <div className="relative">
-            <Input
-              label="Kata Sandi Akun"
-              type={showTenantPassword ? "text" : "password"}
-              required
-              minLength={6}
-              autoComplete="new-password"
-              value={newTenant.password}
-              onChange={(e) => setNewTenant({ ...newTenant, password: e.target.value })}
-              placeholder="Minimal 6 karakter"
-              icon={<Lock className="w-4 h-4" />}
-            />
-            <button
-              type="button"
-              onClick={() => setShowTenantPassword((prev) => !prev)}
-              className="absolute right-3.5 top-[34px] text-slate-400 hover:text-slate-600 transition cursor-pointer"
-              aria-label={showTenantPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-            >
-              {showTenantPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-            </button>
-          </div>
+          <Input
+            label="Kata Sandi Akun"
+            type={showTenantPassword ? "text" : "password"}
+            required
+            minLength={6}
+            autoComplete="new-password"
+            value={newTenant.password}
+            onChange={(e) => setNewTenant({ ...newTenant, password: e.target.value })}
+            placeholder="Masukkan Kata Sandi (min. 6 karakter)"
+            icon={<Lock className="w-4 h-4" />}
+            rightElement={
+              <button
+                type="button"
+                onClick={() => setShowTenantPassword((prev) => !prev)}
+                className="text-slate-400 hover:text-slate-600 transition cursor-pointer flex items-center justify-center"
+                aria-label={showTenantPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+              >
+                {showTenantPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            }
+          />
 
           <Input
             label="Deskripsi Menu & Spesialisasi"
             value={newTenant.description}
             onChange={(e) => setNewTenant({ ...newTenant, description: e.target.value })}
-            placeholder="Menyediakan aneka olahan ayam & nasi kotak"
+            placeholder="Masukkan Deskripsi Menu"
           />
 
           <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
