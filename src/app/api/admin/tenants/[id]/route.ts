@@ -16,7 +16,15 @@ export async function PATCH(
 
       const { id } = await params;
       const body = await req.json();
-      const { name, ownerName, whatsappNumber, category, description, password } = body;
+      const {
+        name,
+        ownerName,
+        whatsappNumber,
+        category,
+        description,
+        password,
+        whatsappNotifyEnabled,
+      } = body;
 
       if (!name || !ownerName || !whatsappNumber || !category) {
         return NextResponse.json(
@@ -44,13 +52,23 @@ export async function PATCH(
         );
       }
 
-      const updateData = {
+      const updateData: {
+        name: string;
+        ownerName: string;
+        whatsappNumber: string;
+        category: string;
+        description?: string;
+        whatsappNotifyEnabled?: boolean;
+      } = {
         name,
         ownerName,
         whatsappNumber,
         category,
         description,
       };
+      if (typeof whatsappNotifyEnabled === "boolean") {
+        updateData.whatsappNotifyEnabled = whatsappNotifyEnabled;
+      }
 
       const updatedTenant = store.updateCanteen(id, updateData);
 

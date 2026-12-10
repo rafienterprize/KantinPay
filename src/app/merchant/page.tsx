@@ -13,6 +13,8 @@ import {
   Receipt,
   TrendingUp,
   Users,
+  Bell,
+  BellOff,
 } from "lucide-react";
 import { MerchantLayout } from "@/components/merchant/MerchantLayout";
 import { SkeletonCard } from "@/components/ui/Skeleton";
@@ -26,6 +28,7 @@ interface MerchantInfo {
   tenantCode: string;
   description: string;
   status: string;
+  whatsappNotifyEnabled?: boolean;
   dailyTotal: number;
   dailyCount: number;
   weeklyTotal: number;
@@ -54,6 +57,28 @@ export default function MerchantDashboard() {
   const [showFilterModal, setShowFilterModal] = useState(false);
   const [statusFilter, setStatusFilter] = useState<"all" | "success" | "pending">("all");
   const [dateFilter, setDateFilter] = useState<"today" | "week" | "month">("today");
+  const [togglingNotif, setTogglingNotif] = useState(false);
+
+  const handleToggleWhatsappNotif = async () => {
+    if (!merchantData || togglingNotif) return;
+    const nextEnabled = merchantData.whatsappNotifyEnabled === false;
+    setTogglingNotif(true);
+    setMerchantData({ ...merchantData, whatsappNotifyEnabled: nextEnabled });
+    try {
+      const res = await fetch("/api/merchant/whatsapp-notif", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled: nextEnabled }),
+      });
+      if (!res.ok) {
+        setMerchantData({ ...merchantData, whatsappNotifyEnabled: !nextEnabled });
+      }
+    } catch {
+      setMerchantData({ ...merchantData, whatsappNotifyEnabled: !nextEnabled });
+    } finally {
+      setTogglingNotif(false);
+    }
+  };
 
   const fetchDashboard = useCallback(async () => {
     try {
@@ -153,7 +178,42 @@ export default function MerchantDashboard() {
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2.5">
+              {merchantData && (
+                <button
+                  type="button"
+                  onClick={handleToggleWhatsappNotif}
+                  disabled={togglingNotif}
+                  title="Nyalakan atau matikan notifikasi pembayaran masuk ke WhatsApp"
+                  className={`flex items-center gap-2.5 px-3.5 py-2 rounded-2xl border text-xs font-heading font-semibold transition cursor-pointer ${
+                    merchantData.whatsappNotifyEnabled !== false
+                      ? "bg-[#D6EFFF]/70 border-[#5CC0F7] text-[#0284c7]"
+                      : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  {merchantData.whatsappNotifyEnabled !== false ? (
+                    <Bell className="w-3.5 h-3.5 text-[#0284c7]" />
+                  ) : (
+                    <BellOff className="w-3.5 h-3.5 text-slate-400" />
+                  )}
+                  <span>Notif WA</span>
+                  <span
+                    className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
+                      merchantData.whatsappNotifyEnabled !== false
+                        ? "bg-[#5CC0F7]"
+                        : "bg-slate-300"
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform ${
+                        merchantData.whatsappNotifyEnabled !== false
+                          ? "translate-x-4.5"
+                          : "translate-x-1"
+                      }`}
+                    />
+                  </span>
+                </button>
+              )}
               <span className="text-xs font-heading px-3 py-1.5 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5 font-medium">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 {merchantData?.status === "closed"

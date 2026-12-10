@@ -116,8 +116,8 @@ export async function POST(req: NextRequest) {
       type: "info",
     });
 
-    // Notify merchant on WhatsApp as well (non-blocking if gateway fails)
-    if (canteen.whatsappNumber) {
+    // Notify merchant on WhatsApp only if enabled for this canteen (non-blocking if gateway fails)
+    if (canteen.whatsappNumber && canteen.whatsappNotifyEnabled !== false) {
       await whatsappService
         .sendPaymentAlertToMerchant({
           ownerName: canteen.ownerName,
