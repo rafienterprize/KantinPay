@@ -22,9 +22,10 @@ export function FloatingNavbar() {
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<string>("");
 
+  const canteenLabel = canteenCount > 0 ? `${canteenCount} Kantin` : "Kantin";
   const navLinks = [
     { label: "Fitur", id: "fitur", href: "#fitur", icon: Sparkles },
-    { label: `${canteenCount} Kantin`, id: "kantin", href: "#kantin", icon: Store },
+    { label: canteenLabel, id: "kantin", href: "#kantin", icon: Store },
     { label: "Catatan", id: "catatan", href: "#catatan", icon: Utensils },
     { label: "FAQ", id: "faq", href: "#faq", icon: HelpCircle },
   ];
@@ -230,7 +231,7 @@ export function FloatingNavbar() {
           },
           {
             id: "kantin",
-            label: `${canteenCount} Kantin`,
+            label: canteenLabel,
             icon: Store,
             onClick: (e) => handleSmoothScroll(e, "kantin"),
           },

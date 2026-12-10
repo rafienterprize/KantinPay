@@ -2,31 +2,17 @@
 
 import React, { useEffect, useRef } from "react";
 
-interface VantaEffect {
-  destroy: () => void;
-  resize?: () => void;
-}
-
-type VantaCloudsFactory = (options: Record<string, unknown>) => VantaEffect;
-
 interface VantaCloudsBackgroundProps {
   className?: string;
 }
 
 interface CloudLayerConfig {
   src: string;
-  /** Responsive placement & sizing (mobile-first + exact Untitled design.svg proportions on md+) */
   positionClass: string;
-  /** Mouse tracking parallax strength in px (larger = closer foreground cloud) */
   parallaxX: number;
   parallaxY: number;
-  /** Gentle continuous wind drift amplitude in px */
-  driftX: number;
-  driftY: number;
-  /** Wind drift speed multiplier */
-  speed: number;
-  /** Initial phase offset in radians */
-  phase: number;
+  driftDuration: string;
+  driftDelay: string;
 }
 
 const CLOUD_LAYERS: CloudLayerConfig[] = [
@@ -35,262 +21,192 @@ const CLOUD_LAYERS: CloudLayerConfig[] = [
     src: "/clouds/cloud-1.svg",
     positionClass:
       "top-[4%] left-[46%] w-[50%] sm:top-[2%] sm:left-[48%] sm:w-[38%] md:top-[-2%] md:left-[49.5%] md:w-[31%]",
-    parallaxX: 18,
-    parallaxY: 10,
-    driftX: 20,
-    driftY: 5,
-    speed: 0.45,
-    phase: 0.4,
+    parallaxX: 16,
+    parallaxY: 8,
+    driftDuration: "18s",
+    driftDelay: "0s",
   },
   // Cloud 2: Top-left-center large foreground cloud
   {
     src: "/clouds/cloud-2.svg",
     positionClass:
       "top-[6%] left-[4%] w-[44%] sm:top-[4%] sm:left-[12%] sm:w-[34%] md:top-[3%] md:left-[19%] md:w-[25%]",
-    parallaxX: 44,
-    parallaxY: 22,
-    driftX: 30,
-    driftY: 8,
-    speed: 0.35,
-    phase: 1.7,
+    parallaxX: 34,
+    parallaxY: 16,
+    driftDuration: "22s",
+    driftDelay: "-4s",
   },
   // Cloud 3: Mid-right medium cloud
   {
     src: "/clouds/cloud-3.svg",
     positionClass:
       "top-[22%] right-[3%] w-[28%] sm:top-[22%] sm:right-[4%] sm:w-[20%] md:top-[24%] md:right-auto md:left-[85%] md:w-[13%]",
-    parallaxX: 32,
-    parallaxY: 16,
-    driftX: 24,
-    driftY: 6,
-    speed: 0.42,
-    phase: 3.1,
+    parallaxX: 26,
+    parallaxY: 12,
+    driftDuration: "20s",
+    driftDelay: "-9s",
   },
   // Cloud 4: Mid-center distant cloud
   {
     src: "/clouds/cloud-4.svg",
     positionClass:
       "top-[16%] left-[42%] w-[20%] sm:top-[16%] sm:left-[46%] sm:w-[12%] md:top-[16%] md:left-[47.5%] md:w-[7.5%]",
-    parallaxX: 20,
-    parallaxY: 11,
-    driftX: 18,
-    driftY: 5,
-    speed: 0.5,
-    phase: 4.5,
+    parallaxX: 14,
+    parallaxY: 8,
+    driftDuration: "16s",
+    driftDelay: "-6s",
   },
-  // Cloud 5: Mid-left large foreground cloud (above hero badge)
+  // Cloud 5: Mid-left large foreground cloud
   {
     src: "/clouds/cloud-5.svg",
     positionClass:
       "top-[24%] left-[-2%] w-[38%] sm:top-[23%] sm:left-[1%] sm:w-[26%] md:top-[24%] md:left-[1.6%] md:w-[19%]",
-    parallaxX: 48,
-    parallaxY: 24,
-    driftX: 26,
-    driftY: 7,
-    speed: 0.38,
-    phase: 2.3,
+    parallaxX: 38,
+    parallaxY: 18,
+    driftDuration: "24s",
+    driftDelay: "-11s",
   },
 ];
-
-function resolveCloudsFactory(mod: unknown): VantaCloudsFactory | null {
-  if (typeof mod === "function") return mod as VantaCloudsFactory;
-  if (mod && typeof mod === "object") {
-    const record = mod as Record<string, unknown>;
-    if (typeof record.default === "function") {
-      return record.default as VantaCloudsFactory;
-    }
-    if (record.default && typeof record.default === "object") {
-      const nested = record.default as Record<string, unknown>;
-      if (typeof nested.default === "function") {
-        return nested.default as VantaCloudsFactory;
-      }
-    }
-  }
-  const win = window as unknown as {
-    VANTA?: { CLOUDS?: VantaCloudsFactory };
-    _vantaEffect?: { default?: VantaCloudsFactory } | VantaCloudsFactory;
-  };
-  if (typeof win.VANTA?.CLOUDS === "function") return win.VANTA.CLOUDS;
-  if (typeof win._vantaEffect === "function") return win._vantaEffect;
-  if (typeof win._vantaEffect?.default === "function") {
-    return win._vantaEffect.default;
-  }
-  return null;
-}
 
 export function VantaCloudsBackground({
   className = "",
 }: VantaCloudsBackgroundProps) {
-  const vantaContainerRef = useRef<HTMLDivElement>(null);
-  const cloudRefs = useRef<(HTMLImageElement | null)[]>([]);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const parallaxRefs = useRef<(HTMLDivElement | null)[]>([]);
 
-  // 1. Subtle Vanta.js CLOUDS WebGL sky atmosphere
+  // Lightweight on-demand mouse parallax (desktop fine-pointer only; 0% CPU when idle or off-screen)
   useEffect(() => {
-    let vantaEffect: VantaEffect | null = null;
-    let isCancelled = false;
+    const container = containerRef.current;
+    if (!container) return;
 
-    const initVanta = async () => {
-      if (!vantaContainerRef.current) return;
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
+    if (prefersReducedMotion || isCoarsePointer) return;
 
-      try {
-        const THREE = await import("three");
-        (window as unknown as { THREE?: typeof THREE }).THREE = THREE;
-
-        const vantaModule = await import(
-          // @ts-expect-error vanta does not ship TypeScript declarations
-          "vanta/dist/vanta.clouds.min"
-        );
-
-        const CLOUDS = resolveCloudsFactory(vantaModule);
-        if (isCancelled || !vantaContainerRef.current || !CLOUDS) {
-          return;
-        }
-
-        vantaEffect = CLOUDS({
-          el: vantaContainerRef.current,
-          THREE,
-          mouseControls: true,
-          touchControls: true,
-          gyroControls: false,
-          minHeight: 200.0,
-          minWidth: 200.0,
-          backgroundColor: 0xffffff,
-          skyColor: 0x6ec9f9,
-          cloudColor: 0xeef8ff,
-          cloudShadowColor: 0x8fd2f7,
-          sunColor: 0xffffff,
-          sunGlareColor: 0xd6efff,
-          sunlightColor: 0xeaf7ff,
-          speed: 0.8,
-        });
-      } catch (err) {
-        if (process.env.NODE_ENV === "development") {
-          console.error("Vanta Clouds init error:", err);
-        }
-      }
-    };
-
-    initVanta();
-
-    return () => {
-      isCancelled = true;
-      if (vantaEffect) {
-        try {
-          vantaEffect.destroy();
-        } catch {
-          // ignore cleanup errors
-        }
-        vantaEffect = null;
-      }
-    };
-  }, []);
-
-  // 2. Per-cloud 60fps continuous wind drift + interactive mouse/touch parallax tracking
-  useEffect(() => {
+    let isVisible = true;
     let rafId = 0;
-    let targetMouseX = 0;
-    let targetMouseY = 0;
-    let currentMouseX = 0;
-    let currentMouseY = 0;
-    const startTime = performance.now();
+    let targetX = 0;
+    let targetY = 0;
+    let currentX = 0;
+    let currentY = 0;
 
-    const handlePointerMove = (e: MouseEvent) => {
-      const nx = (e.clientX / window.innerWidth - 0.5) * 2;
-      const ny = (e.clientY / window.innerHeight - 0.5) * 2;
-      targetMouseX = nx;
-      targetMouseY = ny;
+    const step = () => {
+      rafId = 0;
+      if (!isVisible || document.hidden) return;
+
+      const dx = targetX - currentX;
+      const dy = targetY - currentY;
+      currentX += dx * 0.08;
+      currentY += dy * 0.08;
+
+      CLOUD_LAYERS.forEach((cloud, idx) => {
+        const el = parallaxRefs.current[idx];
+        if (!el) return;
+        const x = (currentX * cloud.parallaxX).toFixed(1);
+        const y = (currentY * cloud.parallaxY).toFixed(1);
+        el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      });
+
+      // Stop the RAF loop completely once settled to keep CPU/GPU at 0%
+      if (Math.abs(dx) > 0.002 || Math.abs(dy) > 0.002) {
+        rafId = window.requestAnimationFrame(step);
+      }
     };
 
-    const handleTouchMove = (e: TouchEvent) => {
-      if (e.touches.length > 0) {
-        const touch = e.touches[0];
-        targetMouseX = (touch.clientX / window.innerWidth - 0.5) * 2;
-        targetMouseY = (touch.clientY / window.innerHeight - 0.5) * 2;
+    const scheduleStep = () => {
+      if (!rafId && isVisible && !document.hidden) {
+        rafId = window.requestAnimationFrame(step);
       }
+    };
+
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!isVisible) return;
+      targetX = (e.clientX / window.innerWidth - 0.5) * 2;
+      targetY = (e.clientY / window.innerHeight - 0.5) * 2;
+      scheduleStep();
     };
 
     const handleMouseLeave = () => {
-      targetMouseX = 0;
-      targetMouseY = 0;
+      targetX = 0;
+      targetY = 0;
+      scheduleStep();
     };
 
-    const animate = (now: number) => {
-      const elapsed = (now - startTime) / 1000;
-      const mobileScale = window.innerWidth < 768 ? 0.5 : 1;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        isVisible = entries[0]?.isIntersecting ?? true;
+        if (!isVisible && rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      },
+      { rootMargin: "100px 0px" }
+    );
+    observer.observe(container);
 
-      currentMouseX += (targetMouseX - currentMouseX) * 0.065;
-      currentMouseY += (targetMouseY - currentMouseY) * 0.065;
-
-      CLOUD_LAYERS.forEach((cloud, index) => {
-        const el = cloudRefs.current[index];
-        if (!el) return;
-
-        const driftX =
-          Math.sin(elapsed * cloud.speed + cloud.phase) *
-          cloud.driftX *
-          mobileScale;
-        const driftY =
-          Math.cos(elapsed * (cloud.speed * 0.8) + cloud.phase) *
-          cloud.driftY *
-          mobileScale;
-
-        const x = driftX + currentMouseX * cloud.parallaxX * mobileScale;
-        const y = driftY + currentMouseY * cloud.parallaxY * mobileScale;
-
-        el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
-      });
-
-      rafId = window.requestAnimationFrame(animate);
-    };
-
-    window.addEventListener("mousemove", handlePointerMove, { passive: true });
-    window.addEventListener("touchmove", handleTouchMove, { passive: true });
+    window.addEventListener("mousemove", handleMouseMove, { passive: true });
     document.addEventListener("mouseleave", handleMouseLeave);
-    rafId = window.requestAnimationFrame(animate);
 
     return () => {
-      window.cancelAnimationFrame(rafId);
-      window.removeEventListener("mousemove", handlePointerMove);
-      window.removeEventListener("touchmove", handleTouchMove);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      observer.disconnect();
+      window.removeEventListener("mousemove", handleMouseMove);
       document.removeEventListener("mouseleave", handleMouseLeave);
     };
   }, []);
 
   return (
     <div
+      ref={containerRef}
       className={`absolute inset-0 w-full h-full overflow-hidden pointer-events-none ${className}`}
       aria-hidden="true"
     >
-      {/* Layer 1: Base Sky Background from Untitled design.svg (without static frozen clouds) */}
+      <style>{`
+        @keyframes kpCloudDrift {
+          0%, 100% { transform: translate3d(0px, 0px, 0); }
+          50% { transform: translate3d(18px, -6px, 0); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .kp-cloud-drift { animation: none !important; }
+        }
+      `}</style>
+
+      {/* Layer 1: Lightweight Sky Background */}
       <img
         src="/hero-sky-bg.jpg"
         alt=""
+        decoding="async"
         className="absolute inset-0 w-full h-full object-cover object-center select-none"
       />
 
-      {/* Layer 2: Soft Vanta.js CLOUDS WebGL sky ambiance */}
+      {/* Layer 2: Soft atmospheric sky glow (pure CSS, replaces heavy WebGL Vanta shader) */}
       <div
-        ref={vantaContainerRef}
-        className="absolute inset-0 w-full h-full opacity-30"
+        className="absolute inset-0 pointer-events-none"
         style={{
-          WebkitMaskImage:
-            "linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.45) 45%, rgba(0,0,0,0) 80%)",
-          maskImage:
-            "linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.45) 45%, rgba(0,0,0,0) 80%)",
+          background:
+            "radial-gradient(ellipse 80% 50% at 50% 10%, rgba(255,255,255,0.45) 0%, rgba(214,239,255,0.18) 55%, transparent 100%)",
         }}
       />
 
-      {/* Layer 3: 5 Tight-Cropped Vector Clouds (no straight-edge clipping on mobile or desktop) */}
+      {/* Layer 3: 5 Tight-Cropped Vector Clouds (CSS drift + on-demand mouse parallax) */}
       {CLOUD_LAYERS.map((cloud, idx) => (
-        <img
+        <div
           key={cloud.src}
           ref={(el) => {
-            cloudRefs.current[idx] = el;
+            parallaxRefs.current[idx] = el;
           }}
-          src={cloud.src}
-          alt=""
-          className={`absolute h-auto select-none will-change-transform ${cloud.positionClass}`}
-        />
+          className={`absolute ${cloud.positionClass}`}
+        >
+          <img
+            src={cloud.src}
+            alt=""
+            decoding="async"
+            className="w-full h-auto select-none kp-cloud-drift"
+            style={{
+              animation: `kpCloudDrift ${cloud.driftDuration} ease-in-out ${cloud.driftDelay} infinite`,
+            }}
+          />
+        </div>
       ))}
 
       {/* Layer 4: Smooth bottom transition fade into the marquee strip */}
