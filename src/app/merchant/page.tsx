@@ -55,7 +55,6 @@ export default function MerchantDashboard() {
   const [transactions, setTransactions] = useState<MerchantTx[]>([]);
   const [todayString, setTodayString] = useState("");
   const [showFilterModal, setShowFilterModal] = useState(false);
-  const [statusFilter, setStatusFilter] = useState<"all" | "success" | "pending">("all");
   const [dateFilter, setDateFilter] = useState<"today" | "week" | "month">("today");
   const [togglingNotif, setTogglingNotif] = useState(false);
 
@@ -123,8 +122,6 @@ export default function MerchantDashboard() {
         trx.studentClass.toLowerCase().includes(searchQuery.toLowerCase()) ||
         trx.id.toLowerCase().includes(searchQuery.toLowerCase());
 
-      const matchesStatus = statusFilter === "all" || trx.status === statusFilter;
-
       let matchesDate = true;
       if (dateFilter === "today") {
         matchesDate = trx.date === todayKeyWib;
@@ -136,7 +133,7 @@ export default function MerchantDashboard() {
         matchesDate = !Number.isNaN(d) && nowMs - d <= 31 * 24 * 60 * 60 * 1000;
       }
 
-      return matchesSearch && matchesStatus && matchesDate;
+      return matchesSearch && matchesDate;
     })
     .sort((a, b) => {
       if (sortBy === "amount") return b.amount - a.amount;
@@ -334,29 +331,6 @@ export default function MerchantDashboard() {
             </div>
           </div>
 
-          {/* Filter Options */}
-          <div className="flex items-center gap-2">
-            {(
-              [
-                { value: "all", label: "Semua" },
-                { value: "success", label: "Sukses" },
-                { value: "pending", label: "Pending" },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => setStatusFilter(opt.value)}
-                className={`px-4 py-2 rounded-2xl text-xs font-heading font-semibold transition cursor-pointer ${
-                  statusFilter === opt.value
-                    ? "bg-[#D6EFFF] text-[#0284c7] border border-[#5CC0F7]/40"
-                    : "bg-slate-50 text-slate-600 hover:bg-slate-100"
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-
           {/* Sort and View Controls */}
           <div className="flex items-center justify-between">
             <button
@@ -416,15 +390,6 @@ export default function MerchantDashboard() {
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-slate-600">{trx.studentClass}</span>
-                    <span
-                      className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-heading font-semibold ${
-                        trx.status === "success"
-                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                          : "bg-amber-50 text-amber-700 border border-amber-200"
-                      }`}
-                    >
-                      {trx.status === "success" ? "Sukses" : "Pending"}
-                    </span>
                   </div>
                   {viewMode === "grid" && (
                     <div className="text-lg font-heading font-bold text-emerald-600">
@@ -470,35 +435,9 @@ export default function MerchantDashboard() {
         isOpen={showFilterModal}
         onClose={() => setShowFilterModal(false)}
         title="Filter Transaksi Kantin"
-        description="Sesuaikan tampilan transaksi berdasarkan status dan periode waktu"
+        description="Sesuaikan tampilan transaksi berdasarkan periode waktu dan mode tampilan"
       >
         <div className="space-y-5 py-2">
-          <div className="space-y-2">
-            <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
-              Status Transaksi
-            </label>
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { value: "all" as const, label: "Semua" },
-                { value: "success" as const, label: "Sukses" },
-                { value: "pending" as const, label: "Pending" },
-              ].map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => setStatusFilter(opt.value)}
-                  className={`px-3.5 py-2.5 rounded-2xl text-xs font-heading font-semibold border transition cursor-pointer ${
-                    statusFilter === opt.value
-                      ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
-                      : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
           <div className="space-y-2">
             <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
               Periode Waktu
@@ -559,7 +498,6 @@ export default function MerchantDashboard() {
               variant="outline"
               size="sm"
               onClick={() => {
-                setStatusFilter("all");
                 setDateFilter("today");
                 setViewMode("list");
               }}
