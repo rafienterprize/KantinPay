@@ -128,8 +128,16 @@ export function AdminLayout({
 
   const fetchCurrentUser = async () => {
     try {
-      const res = await fetch("/api/auth/me");
+      const res = await fetch("/api/auth/me", { cache: "no-store" });
+      if (res.status === 401 || res.status === 403) {
+        window.location.replace("/login");
+        return;
+      }
       const data = await res.json();
+      if (!data.user || data.user.role !== "admin") {
+        window.location.replace("/login");
+        return;
+      }
       setCurrentUser(data.user);
     } catch (error) {
       console.error("Failed to fetch current user:", error);
