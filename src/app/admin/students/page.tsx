@@ -573,7 +573,7 @@ export default function StudentsPage() {
             required
             value={newStudent.fullName}
             onChange={(e) => setNewStudent({ ...newStudent, fullName: e.target.value })}
-            placeholder="Ahmad Fauzi"
+            placeholder="Masukkan Nama Lengkap"
             icon={<GraduationCap className="w-4 h-4" />}
           />
 
@@ -581,9 +581,14 @@ export default function StudentsPage() {
             <Input
               label="Nomor Induk Siswa (NIS)"
               required
+              inputMode="numeric"
+              maxLength={12}
               value={newStudent.studentId}
-              onChange={(e) => setNewStudent({ ...newStudent, studentId: e.target.value })}
-              placeholder="20241011"
+              onChange={(e) => {
+                const digits = e.target.value.replace(/\D/g, "").slice(0, 12);
+                setNewStudent({ ...newStudent, studentId: digits });
+              }}
+              placeholder="Masukkan NIS"
             />
 
             <div>
@@ -613,40 +618,46 @@ export default function StudentsPage() {
             autoComplete="off"
             value={newStudent.email}
             onChange={(e) => setNewStudent({ ...newStudent, email: e.target.value })}
-            placeholder="fauzi@kantinpay.sch.id"
+            placeholder="Masukkan Email Siswa"
             icon={<Mail className="w-4 h-4" />}
           />
 
-          <div className="relative">
-            <Input
-              label="Kata Sandi Akun"
-              type={showStudentPassword ? "text" : "password"}
-              required
-              minLength={6}
-              autoComplete="new-password"
-              value={newStudent.password}
-              onChange={(e) => setNewStudent({ ...newStudent, password: e.target.value })}
-              placeholder="Minimal 6 karakter"
-              icon={<Lock className="w-4 h-4" />}
-            />
-            <button
-              type="button"
-              onClick={() => setShowStudentPassword((prev) => !prev)}
-              className="absolute right-3.5 top-[34px] text-slate-400 hover:text-slate-600 transition cursor-pointer"
-              aria-label={showStudentPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-            >
-              {showStudentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-            </button>
-          </div>
+          <Input
+            label="Kata Sandi Akun"
+            type={showStudentPassword ? "text" : "password"}
+            required
+            minLength={6}
+            autoComplete="new-password"
+            value={newStudent.password}
+            onChange={(e) => setNewStudent({ ...newStudent, password: e.target.value })}
+            placeholder="Masukkan Kata Sandi (min. 6 karakter)"
+            icon={<Lock className="w-4 h-4" />}
+            rightElement={
+              <button
+                type="button"
+                onClick={() => setShowStudentPassword((prev) => !prev)}
+                className="text-slate-400 hover:text-slate-600 transition cursor-pointer flex items-center justify-center"
+                aria-label={showStudentPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+              >
+                {showStudentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            }
+          />
 
           <div>
             <Input
               label="Nomor WhatsApp (Untuk Bot WA)"
               required
+              inputMode="tel"
               autoComplete="off"
               value={newStudent.whatsappNumber}
-              onChange={(e) => setNewStudent({ ...newStudent, whatsappNumber: e.target.value })}
-              placeholder="082199887711"
+              onChange={(e) =>
+                setNewStudent({
+                  ...newStudent,
+                  whatsappNumber: e.target.value.replace(/\D/g, "").slice(0, 15),
+                })
+              }
+              placeholder="Masukkan Nomor WhatsApp"
               icon={<Phone className="w-4 h-4" />}
             />
             <p className="text-[11px] text-slate-500 mt-1.5 leading-relaxed">
@@ -656,12 +667,20 @@ export default function StudentsPage() {
 
           <Input
             label="Saldo Awal Setoran (Opsional)"
-            type="number"
-            min="0"
-            step="1000"
-            value={newStudent.initialBalance}
-            onChange={(e) => setNewStudent({ ...newStudent, initialBalance: Number(e.target.value) })}
-            placeholder="0"
+            type="text"
+            inputMode="numeric"
+            value={newStudent.initialBalance > 0 ? String(newStudent.initialBalance) : ""}
+            onChange={(e) => {
+              const digits = e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+              if (digits === "") {
+                setNewStudent({ ...newStudent, initialBalance: 0 });
+                return;
+              }
+              const parsed = Number(digits);
+              if (parsed > MAX_TOPUP_AMOUNT) return;
+              setNewStudent({ ...newStudent, initialBalance: parsed });
+            }}
+            placeholder="Masukkan Nominal"
             icon={<Wallet className="w-4 h-4" />}
           />
 

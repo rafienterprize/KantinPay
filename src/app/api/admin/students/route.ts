@@ -51,9 +51,17 @@ export async function POST(request: Request) {
       );
     }
 
+    const cleanNis = String(studentId).replace(/\D/g, "");
+    if (!cleanNis || cleanNis.length > 12) {
+      return NextResponse.json(
+        { error: "NIS harus berupa angka dengan panjang maksimal 12 digit." },
+        { status: 400 }
+      );
+    }
+
     const result = await userService.createStudent({
       fullName,
-      studentId,
+      studentId: cleanNis,
       email,
       password,
       whatsappNumber,
