@@ -561,7 +561,7 @@ export default function AdminTeachersPage() {
           </div>
 
           {/* Coordinator Toggle */}
-          <label className="flex items-center justify-between p-3.5 rounded-2xl bg-[#D6EFFF]/45 border border-[#5CC0F7]/35 cursor-pointer">
+          <div className="flex items-center justify-between gap-4 p-3.5 rounded-2xl bg-[#D6EFFF]/45 border border-[#5CC0F7]/35">
             <div>
               <span className="text-xs font-heading font-bold text-slate-900 block">
                 Jadikan Koordinator Top-Up Jurusan
@@ -570,15 +570,27 @@ export default function AdminTeachersPage() {
                 Guru ini dipercaya untuk men-top-up saldo rekan guru di jurusannya.
               </span>
             </div>
-            <input
-              type="checkbox"
-              checked={newTeacher.isDepartmentCoordinator}
-              onChange={(e) =>
-                setNewTeacher({ ...newTeacher, isDepartmentCoordinator: e.target.checked })
+            <button
+              type="button"
+              role="switch"
+              aria-checked={newTeacher.isDepartmentCoordinator}
+              onClick={() =>
+                setNewTeacher({
+                  ...newTeacher,
+                  isDepartmentCoordinator: !newTeacher.isDepartmentCoordinator,
+                })
               }
-              className="w-5 h-5 accent-[#5CC0F7] cursor-pointer"
-            />
-          </label>
+              className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                newTeacher.isDepartmentCoordinator ? "bg-[#5CC0F7]" : "bg-slate-300"
+              }`}
+            >
+              <span
+                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform ${
+                  newTeacher.isDepartmentCoordinator ? "translate-x-6" : "translate-x-1"
+                }`}
+              />
+            </button>
+          </div>
 
           <div className="pt-4 flex items-center gap-3 border-t border-slate-100">
             <Button
@@ -789,7 +801,7 @@ export default function AdminTeachersPage() {
               placeholder="Kosongkan jika tidak ingin mengubah"
             />
 
-            <label className="flex items-center justify-between p-3.5 rounded-2xl bg-[#D6EFFF]/45 border border-[#5CC0F7]/35 cursor-pointer">
+            <div className="flex items-center justify-between gap-4 p-3.5 rounded-2xl bg-[#D6EFFF]/45 border border-[#5CC0F7]/35">
               <div>
                 <span className="text-xs font-heading font-bold text-slate-900 block">
                   Koordinator Top-Up Jurusan
@@ -798,15 +810,27 @@ export default function AdminTeachersPage() {
                   Bisa men-top-up saldo rekan guru dalam jurusan yang sama.
                 </span>
               </div>
-              <input
-                type="checkbox"
-                checked={editForm.isDepartmentCoordinator}
-                onChange={(e) =>
-                  setEditForm({ ...editForm, isDepartmentCoordinator: e.target.checked })
+              <button
+                type="button"
+                role="switch"
+                aria-checked={editForm.isDepartmentCoordinator}
+                onClick={() =>
+                  setEditForm({
+                    ...editForm,
+                    isDepartmentCoordinator: !editForm.isDepartmentCoordinator,
+                  })
                 }
-                className="w-5 h-5 accent-[#5CC0F7] cursor-pointer"
-              />
-            </label>
+                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                  editForm.isDepartmentCoordinator ? "bg-[#5CC0F7]" : "bg-slate-300"
+                }`}
+              >
+                <span
+                  className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform ${
+                    editForm.isDepartmentCoordinator ? "translate-x-6" : "translate-x-1"
+                  }`}
+                />
+              </button>
+            </div>
 
             {deleteConfirm ? (
               <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 space-y-2.5">
