@@ -55,6 +55,7 @@ export async function POST(request: NextRequest) {
           amountPaid: numericAmount,
           remainingBill: pl.usedAmount,
           dueAt: pl.dueAt,
+          cooldownActive: pl.isCooldownActive,
           cooldownDays: cfg.cooldownDays,
           receivedBy: `Ketua Kelas ${leader.className || ""} (${leader.fullName})`.trim(),
         })

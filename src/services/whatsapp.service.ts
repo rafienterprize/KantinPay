@@ -232,6 +232,7 @@ export const whatsappService = {
     amountPaid: number;
     remainingBill: number;
     dueAt?: string | null;
+    cooldownActive?: boolean;
     cooldownDays?: number;
     receivedBy: string;
   }): Promise<WhatsAppDispatchResult> {
@@ -258,9 +259,11 @@ export const whatsappService = {
       ...(isFullyPaid
         ? [
             "",
-            `Saldo asli kamu aktif normal. Fitur PayLater masuk masa jeda *${
-              params.cooldownDays ?? 7
-            } hari* sebelum dapat digunakan kembali.`,
+            params.cooldownActive
+              ? `Saldo asli kamu aktif normal. Fitur PayLater masuk masa jeda *${
+                  params.cooldownDays ?? 7
+                } hari* karena sempat mencapai batas limit penuh.`
+              : `Saldo asli & limit PayLater kamu langsung aktif normal dan siap digunakan kembali tanpa masa jeda.`,
           ]
         : params.dueAt
         ? [`• Bayar Sisa Sebelum: *${formatWibDate(params.dueAt)}*`]
