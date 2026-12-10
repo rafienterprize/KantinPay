@@ -275,16 +275,6 @@ export default function AdminTeachersPage() {
               Kelola akun guru per jurusan/kelompok serta atur Koordinator Guru yang diberi kepercayaan untuk top-up rekan guru.
             </p>
           </div>
-
-          <Button
-            variant="primary"
-            size="md"
-            onClick={() => setAddModalOpen(true)}
-            className="rounded-2xl shrink-0"
-          >
-            <Plus className="w-4 h-4 mr-1.5" />
-            Tambah Guru
-          </Button>
         </div>
 
         {/* 3 KPI Cards */}
