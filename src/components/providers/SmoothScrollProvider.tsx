@@ -43,11 +43,19 @@ export function SmoothScrollProvider({
     // Register GSAP ScrollTrigger
     gsap.registerPlugin(ScrollTrigger);
 
-    // Initialize Lenis smooth scrolling
+    // Use native scrolling on mobile / touch / reduced-motion devices for best battery & FPS
+    const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
+    const isSmallScreen = window.innerWidth < 768;
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (isCoarsePointer || isSmallScreen || prefersReducedMotion) {
+      return;
+    }
+
+    // Initialize Lenis smooth scrolling on desktop only
     const lenis = new Lenis({
       autoRaf: true,
       anchors: true,
-      duration: 1.25,
+      duration: 1.1,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       orientation: "vertical",
       gestureOrientation: "vertical",
