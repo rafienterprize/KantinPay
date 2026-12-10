@@ -459,14 +459,13 @@ export default function MerchantAnalyticsPage() {
                     <th className="text-left py-3 px-4 text-xs font-heading font-bold text-slate-700">Nama Siswa</th>
                     <th className="text-left py-3 px-4 text-xs font-heading font-bold text-slate-700">Kelas</th>
                     <th className="text-right py-3 px-4 text-xs font-heading font-bold text-slate-700">Nominal</th>
-                    <th className="text-center py-3 px-4 text-xs font-heading font-bold text-slate-700">Status</th>
                   </tr>
                 </thead>
                 <tbody>
                   {Object.keys(groupedHistory).map((periodLabel) => (
                     <React.Fragment key={periodLabel}>
                       <tr className="bg-slate-50">
-                        <td colSpan={7} className="py-2 px-4">
+                        <td colSpan={6} className="py-2 px-4">
                           <span className="text-xs font-heading font-bold text-slate-700 uppercase tracking-wider">
                             {periodLabel}
                           </span>
@@ -481,11 +480,6 @@ export default function MerchantAnalyticsPage() {
                           <td className="py-3 px-4 text-xs text-slate-600">{row.studentClass}</td>
                           <td className="py-3 px-4 text-xs font-heading font-bold text-right text-emerald-600">
                             Rp {row.amount.toLocaleString("id-ID")}
-                          </td>
-                          <td className="py-3 px-4 text-center">
-                            <span className="inline-block px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-heading font-semibold border border-emerald-200">
-                              {row.status === "success" ? "Sukses" : row.status}
-                            </span>
                           </td>
                         </tr>
                       ))}
