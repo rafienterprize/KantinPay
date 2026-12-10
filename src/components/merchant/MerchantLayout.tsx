@@ -170,9 +170,9 @@ export function MerchantLayout({
                     className="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-200/70 space-y-1"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <Badge variant="success" size="sm">
+                      <h4 className="font-heading font-bold text-xs text-emerald-900">
                         {notif.title}
-                      </Badge>
+                      </h4>
                       <span className="text-[10px] text-slate-400 shrink-0">
                         {new Date(notif.createdAt).toLocaleTimeString("id-ID", {
                           hour: "2-digit",

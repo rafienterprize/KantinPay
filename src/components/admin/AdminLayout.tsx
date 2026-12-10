@@ -245,18 +245,9 @@ export function AdminLayout({
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <Badge
-                        variant={
-                          notif.type === "success"
-                            ? "success"
-                            : notif.type === "warning"
-                            ? "warning"
-                            : "primary"
-                        }
-                        size="sm"
-                      >
+                      <h4 className="font-heading font-bold text-xs text-slate-900">
                         {notif.title}
-                      </Badge>
+                      </h4>
                       <span className="text-[10px] text-slate-400 shrink-0">
                         {new Date(notif.createdAt).toLocaleTimeString("id-ID", {
                           hour: "2-digit",
