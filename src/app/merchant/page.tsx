@@ -280,7 +280,7 @@ export default function MerchantDashboard() {
         {/* WhatsApp Payment Notification ON/OFF Card */}
         {merchantData && (
           <div className="rounded-3xl bg-white p-5 border border-[#D1D1D1]/60 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-3.5">
+            <div className="flex items-center gap-3.5">
               <div
                 className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
                   merchantData.whatsappNotifyEnabled !== false
@@ -294,16 +294,9 @@ export default function MerchantDashboard() {
                   <BellOff className="w-5 h-5" />
                 )}
               </div>
-              <div>
-                <h3 className="text-sm font-heading font-bold text-slate-900">
-                  Notifikasi Pembayaran WhatsApp
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                  {merchantData.whatsappNotifyEnabled !== false
-                    ? "Aktif (ON) — Setiap pembayaran siswa otomatis dikirim ke WhatsApp Anda. Bisa juga ketik NOTIF OFF di WA."
-                    : "Nonaktif (OFF) — Pesan WA per transaksi dimatikan agar tidak spam saat jam ramai. Ketik NOTIF ON di WA untuk mengaktifkan lagi."}
-                </p>
-              </div>
+              <h3 className="text-sm font-heading font-bold text-slate-900">
+                Notifikasi Pembayaran WhatsApp
+              </h3>
             </div>
 
             <button
