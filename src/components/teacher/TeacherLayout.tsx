@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { NotificationItem } from "@/types";
 import { cn } from "@/lib/utils";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 
 interface TeacherLayoutUser {
   id: string;
@@ -62,56 +63,51 @@ export function TeacherLayout({
     if (propUser) setCurrentUser(propUser);
   }, [propUser]);
 
+  const fetchSessionAndNotifs = React.useCallback(async () => {
+    try {
+      const [meRes, notifRes] = await Promise.all([
+        fetch("/api/auth/me", { cache: "no-store" }),
+        fetch("/api/notifications", { cache: "no-store" }),
+      ]);
+
+      if (meRes.status === 401) {
+        const err = await meRes.json().catch(() => ({}));
+        if (err?.accountDeleted) {
+          setAccountDeletedOpen(true);
+          return;
+        }
+        window.location.replace("/login");
+        return;
+      }
+
+      if (meRes.ok) {
+        const meData = await meRes.json();
+        if (meData.user) {
+          setCurrentUser(meData.user);
+          document.title = meData.user.isDepartmentCoordinator
+            ? "Dashboard Koordinator Guru"
+            : "Dashboard Guru";
+        }
+      }
+
+      if (notifRes.ok) {
+        const notifData = await notifRes.json();
+        setLiveNotifications(notifData.notifications || []);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
   useEffect(() => {
     if (typeof window !== "undefined") {
       const saved = parseInt(sessionStorage.getItem("teacher_notif_seen") || "0", 10);
       setSeenCount(isNaN(saved) ? 0 : saved);
     }
-
-    const fetchSessionAndNotifs = async () => {
-      try {
-        const [meRes, notifRes] = await Promise.all([
-          fetch("/api/auth/me", { cache: "no-store" }),
-          fetch("/api/notifications", { cache: "no-store" }),
-        ]);
-
-        if (meRes.status === 401) {
-          const err = await meRes.json().catch(() => ({}));
-          if (err?.accountDeleted) {
-            setAccountDeletedOpen(true);
-            return;
-          }
-          window.location.replace("/login");
-          return;
-        }
-
-        if (meRes.ok) {
-          const meData = await meRes.json();
-          if (meData.user) {
-            setCurrentUser(meData.user);
-            document.title = meData.user.isDepartmentCoordinator
-              ? "Dashboard Koordinator Guru"
-              : "Dashboard Guru";
-          }
-        }
-
-        if (notifRes.ok) {
-          const notifData = await notifRes.json();
-          setLiveNotifications(notifData.notifications || []);
-        }
-      } catch {
-        // ignore
-      }
-    };
-
     fetchSessionAndNotifs();
-    const interval = setInterval(fetchSessionAndNotifs, 10000);
-    window.addEventListener("focus", fetchSessionAndNotifs);
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener("focus", fetchSessionAndNotifs);
-    };
-  }, []);
+  }, [fetchSessionAndNotifs]);
+
+  useRealtimeSync(fetchSessionAndNotifs);
 
   const unreadCount = Math.max(0, liveNotifications.length - seenCount);
 

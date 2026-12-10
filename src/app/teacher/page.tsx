@@ -5,6 +5,7 @@ import Link from "next/link";
 import { TeacherLayout } from "@/components/teacher/TeacherLayout";
 import { formatRupiah } from "@/lib/utils";
 import { SkeletonCard } from "@/components/ui/Skeleton";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import {
   Wallet,
   Receipt,
@@ -80,6 +81,8 @@ export default function TeacherDashboardPage() {
     );
     fetchData();
   }, [fetchData]);
+
+  useRealtimeSync(fetchData);
 
   const user = data?.user;
 

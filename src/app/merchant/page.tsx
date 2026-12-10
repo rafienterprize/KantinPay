@@ -20,6 +20,7 @@ import { MerchantLayout } from "@/components/merchant/MerchantLayout";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 
 interface MerchantInfo {
   id: string;
@@ -104,13 +105,9 @@ export default function MerchantDashboard() {
     );
 
     fetchDashboard();
-    const interval = setInterval(fetchDashboard, 15000);
-    window.addEventListener("focus", fetchDashboard);
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener("focus", fetchDashboard);
-    };
   }, [fetchDashboard]);
+
+  useRealtimeSync(fetchDashboard);
 
   const nowMs = Date.now();
   const todayKeyWib = new Date(nowMs + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);

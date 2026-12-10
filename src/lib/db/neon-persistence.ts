@@ -44,6 +44,17 @@ export async function loadNeonState<T>(): Promise<T | null> {
   return (rows[0].data as T) ?? null;
 }
 
+export async function getNeonStateVersion(): Promise<string | null> {
+  const sql = await ensureStateTable();
+  if (!sql) return null;
+
+  const rows = await sql`
+    SELECT updated_at::text AS version FROM kantinpay_app_state WHERE id = 'main' LIMIT 1
+  `;
+  if (!rows || rows.length === 0) return null;
+  return (rows[0].version as string) ?? null;
+}
+
 export async function saveNeonState<T>(state: T): Promise<void> {
   const sql = await ensureStateTable();
   if (!sql) return;

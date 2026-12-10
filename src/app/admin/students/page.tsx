@@ -26,6 +26,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import { Badge } from "@/components/ui/Badge";
 import { SkeletonTable } from "@/components/ui/Skeleton";
 import { Select } from "@/components/ui/Select";
@@ -85,8 +86,8 @@ export default function StudentsPage() {
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [detailStudent, setDetailStudent] = useState<User | null>(null);
 
-  const fetchStudents = useCallback(async () => {
-    setLoading(true);
+  const fetchStudents = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const params = new URLSearchParams();
       if (searchTerm) params.set("search", searchTerm);
@@ -95,7 +96,7 @@ export default function StudentsPage() {
       params.set("page", page.toString());
       params.set("limit", limit.toString());
 
-      const res = await fetch(`/api/admin/students?${params.toString()}`);
+      const res = await fetch(`/api/admin/students?${params.toString()}`, { cache: "no-store" });
       const data = await res.json();
 
       let list: User[] = data.students || [];
@@ -117,8 +118,12 @@ export default function StudentsPage() {
   }, [searchTerm, classFilter, statusFilter, balanceFilter, page, limit]);
 
   useEffect(() => {
-    fetchStudents();
+    fetchStudents(false);
   }, [fetchStudents]);
+
+  useRealtimeSync(() => {
+    fetchStudents(true);
+  });
 
   const handleOpenTopUp = (student: User) => {
     setSelectedStudent(student);

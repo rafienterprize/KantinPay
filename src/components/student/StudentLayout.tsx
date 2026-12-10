@@ -33,6 +33,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Badge } from "@/components/ui/Badge";
 import { BottomTabBar } from "@/components/navigation/BottomTabBar";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import { NotificationItem, ClassLeaderTopUpLog } from "@/types";
 
 export interface StudentLayoutUser {
@@ -164,32 +165,27 @@ export function StudentLayout({
     user ?? cachedStudentUser
   );
 
+  const fetchStudentNotifs = React.useCallback(async () => {
+    try {
+      const res = await fetch("/api/notifications", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        setLiveNotifications(data.notifications || []);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
   useEffect(() => {
     if (typeof window !== "undefined") {
       const saved = parseInt(sessionStorage.getItem("student_notif_seen") || "0", 10);
       setSeenNotifCount(isNaN(saved) ? 0 : saved);
     }
-
-    const fetchStudentNotifs = async () => {
-      try {
-        const res = await fetch("/api/notifications", { cache: "no-store" });
-        if (res.ok) {
-          const data = await res.json();
-          setLiveNotifications(data.notifications || []);
-        }
-      } catch {
-        // ignore
-      }
-    };
-
     fetchStudentNotifs();
-    window.addEventListener("focus", fetchStudentNotifs);
-    const interval = setInterval(fetchStudentNotifs, 10000);
-    return () => {
-      window.removeEventListener("focus", fetchStudentNotifs);
-      clearInterval(interval);
-    };
-  }, []);
+  }, [fetchStudentNotifs]);
+
+  useRealtimeSync(fetchStudentNotifs);
 
   useEffect(() => {
     if (user) {

@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { SkeletonCard, SkeletonTable } from "@/components/ui/Skeleton";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import { formatRupiah } from "@/lib/utils";
 import { PayLaterConfig, StudentPayLaterStatus, PayLaterLog, User } from "@/types";
 
@@ -100,8 +101,8 @@ export default function AdminPayLaterPage() {
   const [daysLoading, setDaysLoading] = useState(false);
   const [daysError, setDaysError] = useState("");
 
-  const fetchData = useCallback(async () => {
-    setLoading(true);
+  const fetchData = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await fetch("/api/admin/paylater", { cache: "no-store" });
       if (res.ok) {
@@ -125,8 +126,12 @@ export default function AdminPayLaterPage() {
   }, []);
 
   useEffect(() => {
-    fetchData();
+    fetchData(false);
   }, [fetchData]);
+
+  useRealtimeSync(() => {
+    fetchData(true);
+  });
 
   const handleSaveConfig = async (e: React.FormEvent) => {
     e.preventDefault();

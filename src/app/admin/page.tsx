@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { useCanteenCount } from "@/hooks/useCanteenCount";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 
 interface AnalyticsData {
   kpis: {
@@ -53,6 +54,19 @@ export default function AdminDashboardPage() {
   const [showFilterModal, setShowFilterModal] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
 
+  const fetchAnalytics = React.useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/analytics", { cache: "no-store" });
+      if (!res.ok) return;
+      const json = await res.json();
+      if (json && json.kpis) setData(json);
+    } catch {
+      // ignore
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     setTodayString(
       new Date().toLocaleDateString("id-ID", {
@@ -62,26 +76,17 @@ export default function AdminDashboardPage() {
         year: "numeric",
       })
     );
-    
-    // Fetch analytics (guard against non-200 / rate-limit responses so data.kpis is never undefined)
-    fetch("/api/admin/analytics")
-      .then(async (res) => {
-        if (!res.ok) return null;
-        const json = await res.json();
-        return json && json.kpis ? json : null;
-      })
-      .then((validData) => {
-        if (validData) setData(validData);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-      
+
+    fetchAnalytics();
+
     // Fetch current user
-    fetch("/api/auth/me")
+    fetch("/api/auth/me", { cache: "no-store" })
       .then((res) => res.json())
       .then((res) => setCurrentUser(res.user))
       .catch((error) => console.error("Failed to fetch current user:", error));
-  }, []);
+  }, [fetchAnalytics]);
+
+  useRealtimeSync(fetchAnalytics);
 
   return (
     <AdminLayout

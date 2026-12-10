@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { Select } from "@/components/ui/Select";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import {
   Briefcase,
   Wallet,
@@ -80,8 +81,8 @@ export default function AdminTeachersPage() {
   const [topUpLoading, setTopUpLoading] = useState(false);
   const [topUpError, setTopUpError] = useState("");
 
-  const fetchTeachers = useCallback(async () => {
-    setLoading(true);
+  const fetchTeachers = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const params = new URLSearchParams();
       if (searchTerm.trim()) params.set("search", searchTerm.trim());
@@ -103,8 +104,12 @@ export default function AdminTeachersPage() {
   }, [searchTerm, selectedDept]);
 
   useEffect(() => {
-    fetchTeachers();
+    fetchTeachers(false);
   }, [fetchTeachers]);
+
+  useRealtimeSync(() => {
+    fetchTeachers(true);
+  });
 
   const handleAddTeacher = async (e: React.FormEvent) => {
     e.preventDefault();

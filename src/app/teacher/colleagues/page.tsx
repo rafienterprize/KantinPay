@@ -6,6 +6,7 @@ import { formatRupiah } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import { Crown, Users, Phone, AlertCircle, CheckCircle2, Wallet } from "lucide-react";
 
 interface Colleague {
@@ -49,6 +50,8 @@ export default function TeacherColleaguesPage() {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  useRealtimeSync(fetchData);
 
   const isCoordinator = Boolean(user?.isDepartmentCoordinator);
 

@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Modal } from "@/components/ui/Modal";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import { Badge } from "@/components/ui/Badge";
 import { formatRupiah } from "@/lib/utils";
 import { Canteen } from "@/types";
@@ -68,8 +69,8 @@ export default function TenantsPage() {
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [detailTenant, setDetailTenant] = useState<Canteen | null>(null);
 
-  const fetchCanteens = useCallback(async () => {
-    setLoading(true);
+  const fetchCanteens = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const params = new URLSearchParams();
       if (searchTerm) params.set("search", searchTerm);
@@ -77,7 +78,7 @@ export default function TenantsPage() {
       if (statusFilter !== "all") params.set("status", statusFilter);
       params.set("sortBy", sortBy);
 
-      const res = await fetch(`/api/admin/tenants?${params.toString()}`);
+      const res = await fetch(`/api/admin/tenants?${params.toString()}`, { cache: "no-store" });
       const data = await res.json();
       let list: Canteen[] = data.canteens || [];
 
@@ -94,8 +95,12 @@ export default function TenantsPage() {
   }, [searchTerm, categoryFilter, statusFilter, connectionFilter, sortBy]);
 
   useEffect(() => {
-    fetchCanteens();
+    fetchCanteens(false);
   }, [fetchCanteens]);
+
+  useRealtimeSync(() => {
+    fetchCanteens(true);
+  });
 
   const handleAddTenantSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

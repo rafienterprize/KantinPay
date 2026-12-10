@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { MerchantLayout } from "@/components/merchant/MerchantLayout";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import {
   TrendingUp,
   TrendingDown,
@@ -94,6 +95,8 @@ export default function MerchantAnalyticsPage() {
     );
     fetchAnalytics();
   }, [fetchAnalytics]);
+
+  useRealtimeSync(fetchAnalytics);
 
   const filteredHistory = historyData.filter((item) => {
     const matchesSearch =
