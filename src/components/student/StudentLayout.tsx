@@ -158,9 +158,38 @@ export function StudentLayout({
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [hasReadNotif, setHasReadNotif] = useState(false);
+  const [liveNotifications, setLiveNotifications] = useState<NotificationItem[]>([]);
+  const [seenNotifCount, setSeenNotifCount] = useState(0);
   const [stableUser, setStableUser] = useState<StudentLayoutUser | null>(
     user ?? cachedStudentUser
   );
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const saved = parseInt(sessionStorage.getItem("student_notif_seen") || "0", 10);
+      setSeenNotifCount(isNaN(saved) ? 0 : saved);
+    }
+
+    const fetchStudentNotifs = async () => {
+      try {
+        const res = await fetch("/api/notifications", { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          setLiveNotifications(data.notifications || []);
+        }
+      } catch {
+        // ignore
+      }
+    };
+
+    fetchStudentNotifs();
+    window.addEventListener("focus", fetchStudentNotifs);
+    const interval = setInterval(fetchStudentNotifs, 10000);
+    return () => {
+      window.removeEventListener("focus", fetchStudentNotifs);
+      clearInterval(interval);
+    };
+  }, []);
 
   useEffect(() => {
     if (user) {
@@ -200,9 +229,33 @@ export function StudentLayout({
     },
   ];
 
+  // Merge live Neon notifications with any prop notifications (deduplicated by id)
+  const mergedNotifications = React.useMemo(() => {
+    const map = new Map<string, NotificationItem>();
+    liveNotifications.forEach((n) => map.set(n.id, n));
+    notifications.forEach((n) => {
+      if (!map.has(n.id)) map.set(n.id, n);
+    });
+    return Array.from(map.values()).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }, [liveNotifications, notifications]);
+
   const pendingCount = pendingTopUps.filter((l) => l.status === "pending").length;
-  const rawNotificationCount = notifications.length + (activeUser?.isClassLeader ? pendingCount : 0);
-  const notificationCount = hasReadNotif ? 0 : rawNotificationCount;
+  const rawNotificationCount =
+    mergedNotifications.length + (activeUser?.isClassLeader ? pendingCount : 0);
+  const notificationCount = hasReadNotif
+    ? Math.max(0, rawNotificationCount - seenNotifCount)
+    : Math.max(0, rawNotificationCount - seenNotifCount);
+
+  const openStudentNotifications = () => {
+    setNotificationOpen(true);
+    setHasReadNotif(true);
+    setSeenNotifCount(rawNotificationCount);
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("student_notif_seen", String(rawNotificationCount));
+    }
+  };
 
   const handleLogout = async () => {
     cachedStudentUser = null;
@@ -353,10 +406,7 @@ export function StudentLayout({
               </p>
 
               <button
-                onClick={() => {
-                  setNotificationOpen(true);
-                  setHasReadNotif(true);
-                }}
+                onClick={openStudentNotifications}
                 className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-heading font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition text-left cursor-pointer"
               >
                 <div className="flex items-center gap-3">
@@ -415,10 +465,7 @@ export function StudentLayout({
       <BottomTabBar
         role="student"
         notificationCount={notificationCount}
-        onOpenNotification={() => {
-          setNotificationOpen(true);
-          setHasReadNotif(true);
-        }}
+        onOpenNotification={openStudentNotifications}
         onOpenAccount={() => setAccountOpen(true)}
       />
 
@@ -483,8 +530,8 @@ export function StudentLayout({
             <h4 className="font-heading font-bold text-xs uppercase tracking-wider text-slate-500">
               Pemberitahuan Akun
             </h4>
-            {notifications.length > 0 ? (
-              notifications.map((notif) => (
+            {mergedNotifications.length > 0 ? (
+              mergedNotifications.map((notif) => (
                 <div
                   key={notif.id}
                   className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1"

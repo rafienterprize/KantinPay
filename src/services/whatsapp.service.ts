@@ -168,4 +168,83 @@ export const whatsappService = {
       lines.join("\n")
     );
   },
+
+  async sendPaymentReceiptToStudent(params: {
+    fullName: string;
+    whatsappNumber: string;
+    canteenName: string;
+    amount: number;
+    remainingBalance: number;
+    ref: string;
+    channel: "Website" | "WhatsApp" | "PayLater Website";
+  }): Promise<WhatsAppDispatchResult> {
+    const fmt = (n: number) => `Rp ${Math.round(n).toLocaleString("id-ID")}`;
+    const lines = [
+      `*Pembayaran Berhasil* ✅`,
+      "",
+      `Halo *${params.fullName}*, transaksi kamu lewat *${params.channel}* berhasil diproses:`,
+      `• Kantin: ${params.canteenName}`,
+      `• Nominal: *${fmt(params.amount)}*`,
+      `• Sisa Saldo: *${fmt(params.remainingBalance)}*`,
+      `• Ref: ${params.ref}`,
+      "",
+      `Terima kasih telah bertransaksi dengan KantinPay.`,
+    ];
+    return dispatchWhatsAppMessage(
+      params.whatsappNumber,
+      params.fullName,
+      lines.join("\n")
+    );
+  },
+
+  async sendPaymentAlertToMerchant(params: {
+    ownerName: string;
+    canteenName: string;
+    whatsappNumber: string;
+    studentName: string;
+    studentClass?: string;
+    amount: number;
+    ref: string;
+    channel: "Website" | "WhatsApp" | "PayLater Website";
+  }): Promise<WhatsAppDispatchResult> {
+    const fmt = (n: number) => `Rp ${Math.round(n).toLocaleString("id-ID")}`;
+    const kelasStr = params.studentClass ? ` (${params.studentClass})` : "";
+    const lines = [
+      `*Pembayaran Masuk — ${params.canteenName}* 🔔`,
+      "",
+      `Halo Bapak/Ibu *${params.ownerName}*, pembayaran baru telah diterima:`,
+      `• Siswa: *${params.studentName}*${kelasStr}`,
+      `• Nominal: *${fmt(params.amount)}*`,
+      `• Jalur: ${params.channel}`,
+      `• Ref: ${params.ref}`,
+    ];
+    return dispatchWhatsAppMessage(
+      params.whatsappNumber,
+      params.ownerName,
+      lines.join("\n")
+    );
+  },
+
+  async sendTopUpNotification(params: {
+    fullName: string;
+    whatsappNumber: string;
+    amount: number;
+    newBalance: number;
+    sourceLabel: string;
+  }): Promise<WhatsAppDispatchResult> {
+    const fmt = (n: number) => `Rp ${Math.round(n).toLocaleString("id-ID")}`;
+    const lines = [
+      `*Top-Up Saldo Berhasil* ✅`,
+      "",
+      `Halo *${params.fullName}*, saldo KantinPay kamu berhasil ditambah:`,
+      `• Nominal Top-Up: *+${fmt(params.amount)}*`,
+      `• Sumber: ${params.sourceLabel}`,
+      `• Saldo Sekarang: *${fmt(params.newBalance)}*`,
+    ];
+    return dispatchWhatsAppMessage(
+      params.whatsappNumber,
+      params.fullName,
+      lines.join("\n")
+    );
+  },
 };

@@ -2,6 +2,8 @@ import { withNeonWrite } from "@/lib/db/with-neon";
 import { NextResponse } from "next/server";
 import { topupService } from "@/services/topup.service";
 import { getSession } from "@/lib/auth/session";
+import { store } from "@/lib/db/store";
+import { whatsappService } from "@/services/whatsapp.service";
 
 export async function POST(request: Request) {
   return withNeonWrite(async () => {
@@ -29,6 +31,31 @@ export async function POST(request: Request) {
     const result = topupService.performTopUp(studentId, parsedAmount, session.id);
     if (!result.success) {
       return NextResponse.json({ error: result.message }, { status: 400 });
+    }
+
+    // 2-way notification to student (In-App + WhatsApp)
+    const student = store.getUserById(studentId);
+    if (student) {
+      const fmtAmount = `Rp ${parsedAmount.toLocaleString("id-ID")}`;
+      const fmtBalance = `Rp ${student.balance.toLocaleString("id-ID")}`;
+      store.addNotification({
+        userId: student.id,
+        title: "Top-Up Saldo Berhasil",
+        message: `Saldo KantinPay kamu ditambah ${fmtAmount} oleh Admin Koperasi. Saldo sekarang: ${fmtBalance}.`,
+        type: "success",
+      });
+
+      if (student.whatsappNumber) {
+        await whatsappService
+          .sendTopUpNotification({
+            fullName: student.fullName,
+            whatsappNumber: student.whatsappNumber,
+            amount: parsedAmount,
+            newBalance: student.balance,
+            sourceLabel: "Kasir Koperasi Sekolah",
+          })
+          .catch(() => {});
+      }
     }
 
     return NextResponse.json(result);

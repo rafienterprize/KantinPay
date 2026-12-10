@@ -414,6 +414,31 @@ class DataStore {
     return [...this.notifications];
   }
 
+  getNotificationsByUser(userId: string): NotificationItem[] {
+    return this.notifications.filter((n) => n.userId === userId).slice(0, 30);
+  }
+
+  addNotification(params: {
+    userId: string;
+    title: string;
+    message: string;
+    type?: "info" | "success" | "warning";
+  }): NotificationItem {
+    const item: NotificationItem = {
+      id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      userId: params.userId,
+      title: params.title,
+      message: params.message,
+      type: params.type || "info",
+      createdAt: new Date().toISOString(),
+    };
+    this.notifications.unshift(item);
+    if (this.notifications.length > 200) {
+      this.notifications = this.notifications.slice(0, 200);
+    }
+    return item;
+  }
+
   // Class Leader Top-Up Logs
   getClassLeaderTopUpLogs(): ClassLeaderTopUpLog[] {
     return [...this.classLeaderTopUpLogs];

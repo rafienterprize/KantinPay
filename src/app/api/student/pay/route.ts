@@ -2,6 +2,7 @@ import { withNeonRead, withNeonWrite } from "@/lib/db/with-neon";
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { store } from "@/lib/db/store";
+import { whatsappService } from "@/services/whatsapp.service";
 
 export const dynamic = "force-dynamic";
 
@@ -114,11 +115,68 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: result.message }, { status: 400 });
     }
 
+    const finalBalance = result.remainingBalance ?? currentUser.balance;
+    const refId = result.transaction?.id || "KP-WEB";
+    const channelLabel = paymentMethod === "paylater" ? "PayLater Website" : "Website";
+    const fmtNominal = `Rp ${numericAmount.toLocaleString("id-ID")}`;
+    const fmtSaldo = `Rp ${finalBalance.toLocaleString("id-ID")}`;
+
+    // 2-way in-app notifications (Website Student, Merchant & Admin)
+    store.addNotification({
+      userId: currentUser.id,
+      title: `Pembayaran Berhasil (${channelLabel})`,
+      message: `Pembayaran ${fmtNominal} di ${canteen.name} berhasil. Sisa saldo: ${fmtSaldo}.`,
+      type: "success",
+    });
+
+    if (canteen.merchantUserId) {
+      store.addNotification({
+        userId: canteen.merchantUserId,
+        title: `Pembayaran Masuk (${channelLabel})`,
+        message: `${currentUser.fullName} (${currentUser.className || "-"}) membayar ${fmtNominal} di ${canteen.name}.`,
+        type: "success",
+      });
+    }
+
+    store.addNotification({
+      userId: "usr-admin-1",
+      title: `Transaksi Kantin (${channelLabel})`,
+      message: `${currentUser.fullName} (${currentUser.className || "-"}) membayar ${fmtNominal} di ${canteen.name}.`,
+      type: "info",
+    });
+
+    // 2-way WhatsApp receipts to both Student & Merchant via Websheet Gateway
+    await Promise.allSettled([
+      currentUser.whatsappNumber
+        ? whatsappService.sendPaymentReceiptToStudent({
+            fullName: currentUser.fullName,
+            whatsappNumber: currentUser.whatsappNumber,
+            canteenName: canteen.name,
+            amount: numericAmount,
+            remainingBalance: finalBalance,
+            ref: refId,
+            channel: channelLabel,
+          })
+        : Promise.resolve(),
+      canteen.whatsappNumber
+        ? whatsappService.sendPaymentAlertToMerchant({
+            ownerName: canteen.ownerName,
+            canteenName: canteen.name,
+            whatsappNumber: canteen.whatsappNumber,
+            studentName: currentUser.fullName,
+            studentClass: currentUser.className,
+            amount: numericAmount,
+            ref: refId,
+            channel: channelLabel,
+          })
+        : Promise.resolve(),
+    ]);
+
     return NextResponse.json({
       success: true,
       message: result.message,
       transaction: result.transaction,
-      remainingBalance: result.remainingBalance,
+      remainingBalance: finalBalance,
       payLater: store.getStudentPayLater(currentUser.id),
       paymentMethod: paymentMethod || "balance",
     });

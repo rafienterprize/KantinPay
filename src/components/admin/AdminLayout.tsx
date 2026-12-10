@@ -9,7 +9,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Bell, User, CheckCircle2, ShieldCheck, Mail, Phone, Calendar } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { ClassLeaderTopUpNotifications } from "./ClassLeaderTopUpNotifications";
-import { useCanteenCount } from "@/hooks/useCanteenCount";
+import { NotificationItem } from "@/types";
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -35,11 +35,12 @@ export function AdminLayout({
   onFilterClick,
   actionButton,
 }: AdminLayoutProps) {
-  const canteenCount = useCanteenCount();
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [pendingTopUpCount, setPendingTopUpCount] = useState(0);
+  const [liveNotifications, setLiveNotifications] = useState<NotificationItem[]>([]);
+  const [seenNotifCount, setSeenNotifCount] = useState(0);
   const [notifReady, setNotifReady] = useState(cachedNotifRead !== null);
   const [hasReadNotifications, setHasReadNotifications] = useState(
     cachedNotifRead ?? true
@@ -53,31 +54,60 @@ export function AdminLayout({
         sessionStorage.getItem("admin_notif_seen_pending") || "0",
         10
       );
+      const savedNotif = parseInt(
+        sessionStorage.getItem("admin_notif_seen_general") || "0",
+        10
+      );
       const parsedPending = isNaN(savedPending) ? 0 : savedPending;
       cachedNotifRead = savedRead;
       cachedSeenPending = parsedPending;
       setHasReadNotifications(savedRead);
       setSeenPendingCount(parsedPending);
+      setSeenNotifCount(isNaN(savedNotif) ? 0 : savedNotif);
       setNotifReady(true);
     }
     fetchCurrentUser();
     fetchNotificationCount();
+    const interval = setInterval(fetchNotificationCount, 10000);
+    window.addEventListener("focus", fetchNotificationCount);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("focus", fetchNotificationCount);
+    };
   }, []);
 
   const fetchNotificationCount = async () => {
     try {
-      const res = await fetch("/api/admin/class-leader-topups");
-      if (res.ok) {
-        const data = await res.json();
+      const [topUpRes, notifRes] = await Promise.all([
+        fetch("/api/admin/class-leader-topups", { cache: "no-store" }),
+        fetch("/api/notifications", { cache: "no-store" }),
+      ]);
+      if (topUpRes.ok) {
+        const data = await topUpRes.json();
         const count = (data.logs || []).length;
         setPendingTopUpCount(count);
-        // If new pending top-up requests arrived after last read, show badge again
         if (typeof window !== "undefined") {
           const savedPending = parseInt(
             sessionStorage.getItem("admin_notif_seen_pending") || "0",
             10
           );
           if (count > (isNaN(savedPending) ? 0 : savedPending)) {
+            cachedNotifRead = false;
+            setHasReadNotifications(false);
+            sessionStorage.setItem("admin_notif_read", "false");
+          }
+        }
+      }
+      if (notifRes.ok) {
+        const notifData = await notifRes.json();
+        const list: NotificationItem[] = notifData.notifications || [];
+        setLiveNotifications(list);
+        if (typeof window !== "undefined") {
+          const savedGeneral = parseInt(
+            sessionStorage.getItem("admin_notif_seen_general") || "0",
+            10
+          );
+          if (list.length > (isNaN(savedGeneral) ? 0 : savedGeneral)) {
             cachedNotifRead = false;
             setHasReadNotifications(false);
             sessionStorage.setItem("admin_notif_read", "false");
@@ -92,8 +122,9 @@ export function AdminLayout({
   const unreadNotificationCount = !notifReady
     ? 0
     : hasReadNotifications
-    ? Math.max(0, pendingTopUpCount - seenPendingCount)
-    : pendingTopUpCount;
+    ? Math.max(0, pendingTopUpCount - seenPendingCount) +
+      Math.max(0, liveNotifications.length - seenNotifCount)
+    : pendingTopUpCount + Math.max(0, liveNotifications.length - seenNotifCount);
 
   const fetchCurrentUser = async () => {
     try {
@@ -130,9 +161,11 @@ export function AdminLayout({
               cachedSeenPending = pendingTopUpCount;
               setHasReadNotifications(true);
               setSeenPendingCount(pendingTopUpCount);
+              setSeenNotifCount(liveNotifications.length);
               if (typeof window !== "undefined") {
                 sessionStorage.setItem("admin_notif_read", "true");
                 sessionStorage.setItem("admin_notif_seen_pending", String(pendingTopUpCount));
+                sessionStorage.setItem("admin_notif_seen_general", String(liveNotifications.length));
               }
               fetchNotificationCount();
             }}
@@ -181,14 +214,56 @@ export function AdminLayout({
             <h3 className="font-heading font-bold text-sm text-slate-900 mb-3">
               Notifikasi Umum
             </h3>
-            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200/80 text-center">
-              <p className="text-xs font-heading font-semibold text-slate-600">
-                Belum ada notifikasi baru
-              </p>
-              <p className="text-[11px] text-slate-400 mt-1">
-                Aktivitas transaksi, top-up, dan rekap harian akan muncul otomatis di sini.
-              </p>
-            </div>
+            {liveNotifications.length === 0 ? (
+              <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200/80 text-center">
+                <p className="text-xs font-heading font-semibold text-slate-600">
+                  Belum ada notifikasi baru
+                </p>
+                <p className="text-[11px] text-slate-400 mt-1">
+                  Aktivitas transaksi, top-up, dan rekap harian akan muncul otomatis di sini.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                {liveNotifications.map((notif) => (
+                  <div
+                    key={notif.id}
+                    className={`p-3.5 rounded-2xl border space-y-1 ${
+                      notif.type === "success"
+                        ? "bg-emerald-50/60 border-emerald-200/70"
+                        : notif.type === "warning"
+                        ? "bg-rose-50/60 border-rose-200/70"
+                        : "bg-slate-50 border-slate-200"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge
+                        variant={
+                          notif.type === "success"
+                            ? "success"
+                            : notif.type === "warning"
+                            ? "warning"
+                            : "primary"
+                        }
+                        size="sm"
+                      >
+                        {notif.title}
+                      </Badge>
+                      <span className="text-[10px] text-slate-400 shrink-0">
+                        {new Date(notif.createdAt).toLocaleTimeString("id-ID", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}{" "}
+                        WIB
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      {notif.message}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </Modal>
