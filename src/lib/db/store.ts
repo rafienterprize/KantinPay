@@ -19,6 +19,13 @@ import {
   saveNeonState,
 } from "@/lib/db/neon-persistence";
 
+export interface PasswordResetOtpRecord {
+  userId: string;
+  codeHash: string;
+  expiresAt: string;
+  attempts: number;
+}
+
 export interface PersistedStoreSnapshot {
   version: number;
   users: User[];
@@ -32,6 +39,7 @@ export interface PersistedStoreSnapshot {
   payLaterConfig: PayLaterConfig;
   payLaterRecords: Record<string, StudentPayLaterRecord>;
   payLaterLogs: PayLaterLog[];
+  passwordResetOtps?: Record<string, PasswordResetOtpRecord>;
 }
 
 // Clean production seed: ONLY the Admin Koperasi account (no dummy students, canteens, or transactions)
@@ -122,9 +130,84 @@ class DataStore {
     );
   }
 
+  private normalizePhoneKey(raw: string): string {
+    let digits = String(raw || "").replace(/\D/g, "");
+    if (!digits) return "";
+    if (digits.startsWith("0")) digits = "62" + digits.slice(1);
+    else if (digits.startsWith("8")) digits = "62" + digits;
+    return digits;
+  }
+
   getUserByWhatsapp(whatsapp: string): User | undefined {
-    const clean = whatsapp.replace(/\D/g, "");
-    return this.users.find((u) => u.whatsappNumber.replace(/\D/g, "") === clean);
+    const target = this.normalizePhoneKey(whatsapp);
+    if (!target) return undefined;
+    const direct = this.users.find(
+      (u) => this.normalizePhoneKey(u.whatsappNumber) === target
+    );
+    if (direct) return direct;
+    // Also check canteen phone linked to merchantUserId
+    const canteen = this.canteens.find(
+      (c) => this.normalizePhoneKey(c.whatsappNumber) === target
+    );
+    if (canteen?.merchantUserId) {
+      return this.users.find((u) => u.id === canteen.merchantUserId);
+    }
+    return undefined;
+  }
+
+  getUserByEmailOrPhone(identifier: string): User | undefined {
+    const trimmed = String(identifier || "").trim();
+    if (!trimmed) return undefined;
+    if (trimmed.includes("@")) {
+      return this.getUserByEmail(trimmed);
+    }
+    const byEmail = this.getUserByEmail(trimmed);
+    if (byEmail) return byEmail;
+    return this.getUserByWhatsapp(trimmed);
+  }
+
+  private passwordResetOtps: Map<string, PasswordResetOtpRecord> = new Map();
+
+  private ensureOtpMap(): Map<string, PasswordResetOtpRecord> {
+    if (!this.passwordResetOtps) {
+      this.passwordResetOtps = new Map();
+    }
+    return this.passwordResetOtps;
+  }
+
+  setPasswordResetOtp(userId: string, codeHash: string, ttlMs = 5 * 60 * 1000): void {
+    const map = this.ensureOtpMap();
+    map.set(userId, {
+      userId,
+      codeHash,
+      expiresAt: new Date(Date.now() + ttlMs).toISOString(),
+      attempts: 0,
+    });
+  }
+
+  getPasswordResetOtp(userId: string): PasswordResetOtpRecord | undefined {
+    return this.ensureOtpMap().get(userId);
+  }
+
+  incrementPasswordResetOtpAttempts(userId: string): number {
+    const map = this.ensureOtpMap();
+    const rec = map.get(userId);
+    if (!rec) return 0;
+    rec.attempts += 1;
+    map.set(userId, rec);
+    return rec.attempts;
+  }
+
+  clearPasswordResetOtp(userId: string): void {
+    this.ensureOtpMap().delete(userId);
+  }
+
+  updateUserPassword(userId: string, passwordHash: string): User | null {
+    const user = this.users.find((u) => u.id === userId);
+    if (!user) return null;
+    user.passwordHash = passwordHash;
+    user.updatedAt = new Date().toISOString();
+    return user;
   }
 
   addStudent(student: Omit<User, "id" | "role" | "createdAt" | "updatedAt">): User {
@@ -1421,6 +1504,13 @@ class DataStore {
     this.payLaterRecords.forEach((val, key) => {
       payLaterObj[key] = val;
     });
+    const otpsObj: Record<string, PasswordResetOtpRecord> = {};
+    const nowMs = Date.now();
+    this.ensureOtpMap().forEach((val, key) => {
+      if (new Date(val.expiresAt).getTime() > nowMs) {
+        otpsObj[key] = val;
+      }
+    });
 
     return {
       version: 1,
@@ -1435,6 +1525,7 @@ class DataStore {
       payLaterConfig: this.payLaterConfig,
       payLaterRecords: payLaterObj,
       payLaterLogs: this.payLaterLogs,
+      passwordResetOtps: otpsObj,
     };
   }
 
@@ -1468,6 +1559,12 @@ class DataStore {
     }
 
     this.payLaterLogs = Array.isArray(snap.payLaterLogs) ? snap.payLaterLogs : [];
+    this.passwordResetOtps = new Map();
+    if (snap.passwordResetOtps && typeof snap.passwordResetOtps === "object") {
+      Object.entries(snap.passwordResetOtps).forEach(([k, v]) => {
+        this.passwordResetOtps.set(k, v);
+      });
+    }
     // Always guarantee Admin Koperasi account exists
     this.syncSeedData();
   }
