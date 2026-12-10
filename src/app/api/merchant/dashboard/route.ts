@@ -237,6 +237,7 @@ export async function GET(req: Request) {
         phoneNumber: canteen?.whatsappNumber || user.whatsappNumber || "-",
         email: user.email,
         status: canteen?.status || "active",
+        whatsappNotifyEnabled: canteen?.whatsappNotifyEnabled !== false,
         registeredDate,
         dailyTotal,
         dailyCount,

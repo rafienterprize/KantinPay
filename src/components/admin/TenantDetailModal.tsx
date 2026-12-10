@@ -80,7 +80,8 @@ export function TenantDetailModal({
       editedTenant.ownerName !== originalTenant.ownerName ||
       editedTenant.whatsappNumber !== originalTenant.whatsappNumber ||
       editedTenant.category !== originalTenant.category ||
-      editedTenant.description !== originalTenant.description
+      editedTenant.description !== originalTenant.description ||
+      (editedTenant.whatsappNotifyEnabled !== false) !== (originalTenant.whatsappNotifyEnabled !== false)
     );
   };
 
@@ -136,6 +137,7 @@ export function TenantDetailModal({
         whatsappNumber: editedTenant.whatsappNumber,
         category: editedTenant.category,
         description: editedTenant.description || "",
+        whatsappNotifyEnabled: editedTenant.whatsappNotifyEnabled !== false,
       };
 
       // Tambahkan password jika diisi
@@ -341,6 +343,38 @@ export function TenantDetailModal({
                 {editedTenant.dailyCount || 0} Transaksi
               </span>
             </div>
+          </div>
+
+          {/* WhatsApp Notification Toggle */}
+          <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between gap-4">
+            <div>
+              <span className="text-sm text-slate-800 font-heading font-semibold block">
+                Notifikasi Pembayaran WhatsApp
+              </span>
+              <span className="text-xs text-slate-500">
+                {editedTenant.whatsappNotifyEnabled !== false
+                  ? "ON — Pedagang menerima pesan WA setiap ada pembayaran masuk"
+                  : "OFF — Pesan WA per transaksi dimatikan (bisa diatur via web atau ketik NOTIF ON/OFF di WA)"}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                setEditedTenant({
+                  ...editedTenant,
+                  whatsappNotifyEnabled: editedTenant.whatsappNotifyEnabled === false,
+                })
+              }
+              className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                editedTenant.whatsappNotifyEnabled !== false ? "bg-[#5CC0F7]" : "bg-slate-300"
+              }`}
+            >
+              <span
+                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform ${
+                  editedTenant.whatsappNotifyEnabled !== false ? "translate-x-6" : "translate-x-1"
+                }`}
+              />
+            </button>
           </div>
 
           {/* Connection Status (Read-only) */}

@@ -97,6 +97,7 @@ export async function GET(req: NextRequest) {
             saldo: dailyTotal,
             dailyTotal,
             dailyCount,
+            whatsappNotifyEnabled: canteen?.whatsappNotifyEnabled !== false,
             status: canteen?.status || merchantUser?.status || "active",
           },
         },

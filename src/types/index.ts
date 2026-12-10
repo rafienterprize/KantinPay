@@ -33,6 +33,7 @@ export interface Canteen {
   dailyTotal: number;
   dailyCount: number;
   connectionStatus: "online" | "offline";
+  whatsappNotifyEnabled?: boolean; // Opsi ON/OFF notifikasi pembayaran WA per kantin (default true)
   createdAt: string;
   updatedAt: string;
 }

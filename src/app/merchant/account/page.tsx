@@ -8,6 +8,8 @@ import {
   Store,
   LogOut,
   CheckCircle2,
+  Bell,
+  BellOff,
 } from "lucide-react";
 import { MerchantLayout } from "@/components/merchant/MerchantLayout";
 import { Modal } from "@/components/ui/Modal";
@@ -21,6 +23,7 @@ interface MerchantAccountInfo {
   tenantCode: string;
   description: string;
   registeredDate: string;
+  whatsappNotifyEnabled?: boolean;
 }
 
 export default function MerchantAccountPage() {
@@ -28,6 +31,28 @@ export default function MerchantAccountPage() {
   const [merchantData, setMerchantData] = useState<MerchantAccountInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
+  const [togglingNotif, setTogglingNotif] = useState(false);
+
+  const handleToggleWhatsappNotif = async () => {
+    if (!merchantData || togglingNotif) return;
+    const nextEnabled = merchantData.whatsappNotifyEnabled === false;
+    setTogglingNotif(true);
+    setMerchantData({ ...merchantData, whatsappNotifyEnabled: nextEnabled });
+    try {
+      const res = await fetch("/api/merchant/whatsapp-notif", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled: nextEnabled }),
+      });
+      if (!res.ok) {
+        setMerchantData({ ...merchantData, whatsappNotifyEnabled: !nextEnabled });
+      }
+    } catch {
+      setMerchantData({ ...merchantData, whatsappNotifyEnabled: !nextEnabled });
+    } finally {
+      setTogglingNotif(false);
+    }
+  };
 
   useEffect(() => {
     fetch("/api/merchant/dashboard", { cache: "no-store" })
@@ -133,6 +158,54 @@ export default function MerchantAccountPage() {
               />
             </div>
           </div>
+        </div>
+
+        {/* WhatsApp Notification Toggle */}
+        <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-3">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center shrink-0">
+                {merchantData?.whatsappNotifyEnabled !== false ? (
+                  <Bell className="w-5 h-5" />
+                ) : (
+                  <BellOff className="w-5 h-5 text-slate-400" />
+                )}
+              </div>
+              <div>
+                <h3 className="font-heading font-bold text-slate-900 text-sm">
+                  Notifikasi Pembayaran WhatsApp
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                  {merchantData?.whatsappNotifyEnabled !== false
+                    ? "ON — Setiap siswa membayar, bot otomatis mengirim notifikasi ke WhatsApp Anda."
+                    : "OFF — Notifikasi WA dimatikan agar tidak spam saat ramai. Siswa dapat menunjukkan bukti bayar WA, dan dashboard web tetap update realtime."}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleToggleWhatsappNotif}
+              disabled={loading || togglingNotif}
+              className={`relative inline-flex h-7 w-13 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                merchantData?.whatsappNotifyEnabled !== false
+                  ? "bg-[#5CC0F7]"
+                  : "bg-slate-300"
+              }`}
+            >
+              <span
+                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform ${
+                  merchantData?.whatsappNotifyEnabled !== false
+                    ? "translate-x-7"
+                    : "translate-x-1"
+                }`}
+              />
+            </button>
+          </div>
+          <p className="text-[11px] text-slate-500 bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-100">
+            Tip: Anda juga bisa mengubahnya langsung lewat WhatsApp Bot dengan mengetik{" "}
+            <strong className="text-slate-700">NOTIF ON</strong> atau{" "}
+            <strong className="text-slate-700">NOTIF OFF</strong>.
+          </p>
         </div>
 
         {/* Logout Button */}

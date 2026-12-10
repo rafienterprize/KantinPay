@@ -158,7 +158,7 @@ export async function POST(req: NextRequest) {
             channel: channelLabel,
           })
         : Promise.resolve(),
-      canteen.whatsappNumber
+      canteen.whatsappNumber && canteen.whatsappNotifyEnabled !== false
         ? whatsappService.sendPaymentAlertToMerchant({
             ownerName: canteen.ownerName,
             canteenName: canteen.name,
