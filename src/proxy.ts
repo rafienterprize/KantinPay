@@ -6,6 +6,10 @@ import {
   RateLimitConfig,
 } from "@/lib/security/rate-limiter";
 import { getCloudflareContext } from "@/lib/security/cloudflare";
+import { decryptSession } from "@/lib/auth/session";
+import { SessionUser } from "@/types";
+
+const SESSION_COOKIE_NAME = "kantinpay_session";
 
 function resolveRateLimitTier(pathname: string, method: string): RateLimitConfig {
   // 1. Strict anti-brute-force on Login
@@ -43,7 +47,35 @@ function applySecurityHeaders(response: NextResponse) {
   return response;
 }
 
-export function proxy(request: NextRequest) {
+function getDashboardForRole(role: SessionUser["role"]): string {
+  if (role === "admin") return "/admin";
+  if (role === "merchant") return "/merchant";
+  return "/student";
+}
+
+async function readVerifiedSession(request: NextRequest): Promise<SessionUser | null> {
+  let token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  if (!token) {
+    const authHeader = request.headers.get("authorization");
+    if (authHeader?.startsWith("Bearer ")) {
+      token = authHeader.slice(7);
+    }
+  }
+  if (!token) return null;
+  return decryptSession(token);
+}
+
+function redirectToLogin(request: NextRequest, clearCookie: boolean) {
+  const loginUrl = new URL("/login", request.url);
+  const response = NextResponse.redirect(loginUrl);
+  response.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
+  if (clearCookie) {
+    response.cookies.delete(SESSION_COOKIE_NAME);
+  }
+  return applySecurityHeaders(response);
+}
+
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const cf = getCloudflareContext(request.headers);
 
@@ -59,7 +91,7 @@ export function proxy(request: NextRequest) {
     );
   }
 
-  // Apply tiered rate limiting to all /api/* routes using real Cloudflare client IP
+  // 1. Handle /api/* routes (rate limit + strict session & RBAC enforcement)
   if (pathname.startsWith("/api/")) {
     const clientIp = getClientIp(request.headers);
     const tier = resolveRateLimitTier(pathname, request.method);
@@ -84,6 +116,63 @@ export function proxy(request: NextRequest) {
       return applySecurityHeaders(blockedRes);
     }
 
+    // Block /api/dev/* completely in production; require admin in dev
+    if (pathname.startsWith("/api/dev/")) {
+      if (process.env.NODE_ENV === "production") {
+        return applySecurityHeaders(
+          NextResponse.json({ error: "Akses ditolak." }, { status: 403 })
+        );
+      }
+    }
+
+    // Enforce authentication & role-based access control on private API namespaces
+    const isPublicApi =
+      pathname.startsWith("/api/auth/") ||
+      pathname.startsWith("/api/bot/") ||
+      pathname.startsWith("/api/public/");
+
+    if (!isPublicApi) {
+      const session = await readVerifiedSession(request);
+      if (!session) {
+        return applySecurityHeaders(
+          NextResponse.json(
+            { error: "Sesi tidak valid atau belum login. Silakan masuk terlebih dahulu." },
+            { status: 401 }
+          )
+        );
+      }
+
+      if (pathname.startsWith("/api/admin/") && session.role !== "admin") {
+        return applySecurityHeaders(
+          NextResponse.json(
+            { error: "Akses ditolak. Khusus pengurus koperasi." },
+            { status: 403 }
+          )
+        );
+      }
+
+      if (pathname.startsWith("/api/student/") && session.role !== "student") {
+        return applySecurityHeaders(
+          NextResponse.json(
+            { error: "Akses ditolak. Khusus akun siswa." },
+            { status: 403 }
+          )
+        );
+      }
+
+      if (
+        pathname.startsWith("/api/class-leader/") &&
+        (session.role !== "student" || !session.isClassLeader)
+      ) {
+        return applySecurityHeaders(
+          NextResponse.json(
+            { error: "Akses ditolak. Khusus Ketua Kelas." },
+            { status: 403 }
+          )
+        );
+      }
+    }
+
     const response = NextResponse.next();
     response.headers.set("X-RateLimit-Limit", String(result.limit));
     response.headers.set("X-RateLimit-Remaining", String(result.remaining));
@@ -91,6 +180,37 @@ export function proxy(request: NextRequest) {
     if (cf.cfRay) {
       response.headers.set("X-CF-Proxy-Verified", "true");
     }
+    return applySecurityHeaders(response);
+  }
+
+  // 2. Enforce authentication & role-based access control on protected dashboard pages
+  const isAdminPage = pathname === "/admin" || pathname.startsWith("/admin/");
+  const isStudentPage = pathname === "/student" || pathname.startsWith("/student/");
+  const isMerchantPage = pathname === "/merchant" || pathname.startsWith("/merchant/");
+
+  if (isAdminPage || isStudentPage || isMerchantPage) {
+    const hasCookie = Boolean(request.cookies.get(SESSION_COOKIE_NAME)?.value);
+    const session = await readVerifiedSession(request);
+
+    if (!session) {
+      return redirectToLogin(request, hasCookie);
+    }
+
+    const requiredRole: SessionUser["role"] = isAdminPage
+      ? "admin"
+      : isMerchantPage
+      ? "merchant"
+      : "student";
+
+    if (session.role !== requiredRole) {
+      const targetUrl = new URL(getDashboardForRole(session.role), request.url);
+      const response = NextResponse.redirect(targetUrl);
+      response.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
+      return applySecurityHeaders(response);
+    }
+
+    const response = NextResponse.next();
+    response.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
     return applySecurityHeaders(response);
   }
 
@@ -102,8 +222,11 @@ export const config = {
   matcher: [
     "/api/:path*",
     "/login",
+    "/admin",
     "/admin/:path*",
+    "/student",
     "/student/:path*",
+    "/merchant",
     "/merchant/:path*",
   ],
 };
