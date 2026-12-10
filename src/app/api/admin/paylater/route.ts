@@ -134,6 +134,23 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(result);
     }
 
+    if (action === "clear_cooldown") {
+      const { studentId } = body;
+      if (!studentId) {
+        return NextResponse.json(
+          { error: "ID siswa wajib diisi." },
+          { status: 400 }
+        );
+      }
+
+      const result = store.clearStudentPayLaterCooldown(String(studentId));
+      if (!result.success) {
+        return NextResponse.json({ error: result.message }, { status: 400 });
+      }
+
+      return NextResponse.json(result);
+    }
+
     return NextResponse.json({ error: "Aksi tidak dikenali." }, { status: 400 });
   } catch (error) {
     console.error("Admin PayLater POST error:", error);

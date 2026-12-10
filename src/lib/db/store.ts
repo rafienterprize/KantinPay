@@ -1654,6 +1654,37 @@ class DataStore {
     };
   }
 
+  clearStudentPayLaterCooldown(studentId: string): {
+    success: boolean;
+    message: string;
+    payLater?: StudentPayLaterStatus;
+  } {
+    this.ensurePayLaterState();
+    const student = this.getUserById(studentId);
+    if (!student || student.role !== "student") {
+      return { success: false, message: "Siswa tidak ditemukan." };
+    }
+    const current = this.getStudentPayLater(student.id);
+    this.payLaterRecords.set(student.id, {
+      studentId: student.id,
+      usedAmount: current.usedAmount,
+      borrowCount: current.borrowCount,
+      currentDueDays: current.currentDueDays,
+      customBaseDueDays: current.customBaseDueDays,
+      customReducedDueDays: current.customReducedDueDays,
+      customMinDueDays: current.customMinDueDays,
+      dueAt: current.dueAt,
+      isLimitLocked: false,
+      cooldownUntil: null,
+      updatedAt: new Date().toISOString(),
+    });
+    return {
+      success: true,
+      message: `Masa jeda PayLater untuk ${student.fullName} berhasil dihapus.`,
+      payLater: this.getStudentPayLater(student.id),
+    };
+  }
+
   // =========================================================================
   // NEON POSTGRES PERSISTENCE (Hydrate & Persist full state across serverless)
   // =========================================================================
