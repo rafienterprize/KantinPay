@@ -370,10 +370,10 @@ export default function StudentsPage() {
 
           {/* Table Footer / Pagination matching wireframe */}
           <div className="px-6 py-4 bg-slate-50/70 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-heading">
-            {/* Left: row per page count */}
+            {/* Left: actual rows shown on this page */}
             <div className="text-slate-500">
-              <span>Baris per halaman: </span>
-              <span className="font-bold text-slate-800">10 baris</span>
+              <span>Baris ditampilkan: </span>
+              <span className="font-bold text-slate-800">{students.length} baris</span>
             </div>
 
             {/* Right: table count & table nav buttons */}
@@ -385,27 +385,29 @@ export default function StudentsPage() {
                 </strong>
               </span>
 
-              <div className="flex items-center gap-1.5">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="h-8 px-2.5 rounded-xl border-slate-200"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </Button>
-                <span className="px-2 font-bold text-slate-700">Hal {page}</span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={students.length < limit}
-                  onClick={() => setPage((p) => p + 1)}
-                  className="h-8 px-2.5 rounded-xl border-slate-200"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </Button>
-              </div>
+              {totalStudents > limit && (
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={page <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className="h-8 px-2.5 rounded-xl border-slate-200"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </Button>
+                  <span className="px-2 font-bold text-slate-700">Hal {page}</span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={page * limit >= totalStudents}
+                    onClick={() => setPage((p) => p + 1)}
+                    className="h-8 px-2.5 rounded-xl border-slate-200"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
         </div>
