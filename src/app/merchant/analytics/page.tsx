@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { MerchantLayout } from "@/components/merchant/MerchantLayout";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
@@ -13,69 +13,40 @@ import {
   ChevronLeft,
   ChevronRight,
   Sparkles,
+  Clock,
 } from "lucide-react";
 
-// Mock data for weekly breakdown
-const weeklyData = [
-  { day: "Senin", sales: 420000, transactions: 35, growth: 12 },
-  { day: "Selasa", sales: 385000, transactions: 32, growth: -8 },
-  { day: "Rabu", sales: 450000, transactions: 38, growth: 15 },
-  { day: "Kamis", sales: 410000, transactions: 34, growth: 5 },
-  { day: "Jumat", sales: 395000, transactions: 33, growth: -3 },
-  { day: "Sabtu", sales: 320000, transactions: 27, growth: -18 },
-];
+interface WeeklyDay {
+  day: string;
+  sales: number;
+  transactions: number;
+  growth: number;
+}
 
-// Mock data for transaction history with dates
-const historyData = [
-  // Today - Istirahat I (09:40-10:00)
-  { id: "TRX001", date: "2024-01-15", time: "09:45", student: "Ahmad Rifai", class: "XII SIJA 1", amount: 15000, status: "Sukses", timeSlot: "istirahat1" },
-  { id: "TRX002", date: "2024-01-15", time: "09:50", student: "Nurul Hidayah", class: "XII SIJA 1", amount: 12000, status: "Sukses", timeSlot: "istirahat1" },
-  
-  // Today - Istirahat II (11:20-12:50)
-  { id: "TRX003", date: "2024-01-15", time: "11:30", student: "Dimas Pratama", class: "XII SIJA 2", amount: 20000, status: "Sukses", timeSlot: "istirahat2" },
-  { id: "TRX013", date: "2024-01-15", time: "12:00", student: "Andi Saputra", class: "XII SIJA 1", amount: 13000, status: "Sukses", timeSlot: "istirahat2" },
-  
-  // Today - Lainnya (di luar jam istirahat)
-  { id: "TRX014", date: "2024-01-15", time: "08:30", student: "Budi Santoso", class: "XII SIJA 2", amount: 11000, status: "Sukses", timeSlot: "lainnya" },
-  { id: "TRX015", date: "2024-01-15", time: "13:15", student: "Citra Dewi", class: "XII SIJA 1", amount: 14000, status: "Sukses", timeSlot: "lainnya" },
-  
-  // Yesterday - Istirahat I
-  { id: "TRX004", date: "2024-01-14", time: "09:50", student: "Siti Rahmawati", class: "XII SIJA 1", amount: 10000, status: "Sukses", timeSlot: "istirahat1" },
-  
-  // Yesterday - Istirahat II
-  { id: "TRX005", date: "2024-01-14", time: "11:45", student: "Bagus Setiawan", class: "XII SIJA 1", amount: 18000, status: "Sukses", timeSlot: "istirahat2" },
-  
-  // Yesterday - Lainnya
-  { id: "TRX016", date: "2024-01-14", time: "14:30", student: "Eko Prasetyo", class: "XII SIJA 2", amount: 16000, status: "Sukses", timeSlot: "lainnya" },
-  
-  // This week
-  { id: "TRX006", date: "2024-01-13", time: "09:55", student: "Dewi Anggraini", class: "XII SIJA 2", amount: 15000, status: "Sukses", timeSlot: "istirahat1" },
-  { id: "TRX007", date: "2024-01-12", time: "12:10", student: "Fajar Maulana", class: "XII SIJA 2", amount: 13000, status: "Sukses", timeSlot: "istirahat2" },
-  { id: "TRX008", date: "2024-01-11", time: "09:40", student: "Rina Kusuma", class: "XII SIJA 1", amount: 16000, status: "Sukses", timeSlot: "istirahat1" },
-  
-  // Last week
-  { id: "TRX009", date: "2024-01-08", time: "11:50", student: "Andi Wijaya", class: "XII SIJA 1", amount: 14000, status: "Sukses", timeSlot: "istirahat2" },
-  { id: "TRX010", date: "2024-01-07", time: "09:48", student: "Lisa Permata", class: "XII SIJA 2", amount: 17000, status: "Sukses", timeSlot: "istirahat1" },
-  
-  // This month (older)
-  { id: "TRX011", date: "2024-01-05", time: "11:35", student: "Rudi Hartono", class: "XII SIJA 1", amount: 12000, status: "Sukses", timeSlot: "istirahat2" },
-  { id: "TRX012", date: "2024-01-03", time: "09:52", student: "Maya Sari", class: "XII SIJA 2", amount: 19000, status: "Sukses", timeSlot: "istirahat1" },
-];
+interface ChartPoint {
+  time: string;
+  label: string;
+  slot: "istirahat1" | "istirahat2" | "lainnya";
+  amount: number;
+  count: number;
+}
 
-// Mock data for chart
-const chartData = [
-  { time: "09:40", label: "09:40 WIB", amount: 85000, count: 7, slot: "istirahat1" },
-  { time: "09:45", label: "09:45 WIB", amount: 120000, count: 10, slot: "istirahat1" },
-  { time: "09:50", label: "09:50 WIB", amount: 95000, count: 8, slot: "istirahat1" },
-  { time: "09:55", label: "09:55 WIB", amount: 78000, count: 6, slot: "istirahat1" },
-  { time: "11:20", label: "11:20 WIB", amount: 150000, count: 12, slot: "istirahat2" },
-  { time: "11:40", label: "11:40 WIB", amount: 180000, count: 15, slot: "istirahat2" },
-  { time: "12:00", label: "12:00 WIB", amount: 200000, count: 18, slot: "istirahat2" },
-  { time: "12:30", label: "12:30 WIB", amount: 165000, count: 14, slot: "istirahat2" },
-  { time: "08:30", label: "08:30 WIB", amount: 45000, count: 4, slot: "lainnya" },
-  { time: "13:00", label: "13:00 WIB", amount: 60000, count: 5, slot: "lainnya" },
-  { time: "14:30", label: "14:30 WIB", amount: 55000, count: 5, slot: "lainnya" },
-];
+interface HistoryRow {
+  id: string;
+  date: string;
+  time: string;
+  studentName: string;
+  studentClass: string;
+  amount: number;
+  status: string;
+  timeSlot: "istirahat1" | "istirahat2" | "lainnya";
+}
+
+interface MerchantSummary {
+  canteenName: string;
+  salesGrowthPct: number | null;
+  txGrowthPct: number | null;
+}
 
 export default function MerchantAnalyticsPage() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -84,110 +55,110 @@ export default function MerchantAnalyticsPage() {
   const [showFilterModal, setShowFilterModal] = useState(false);
   const [chartPeriod, setChartPeriod] = useState<"hari-ini" | "minggu-ini">("hari-ini");
   const [timeSlot, setTimeSlot] = useState<"istirahat1" | "istirahat2" | "lainnya">("istirahat1");
+  const [todayString, setTodayString] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  const [merchant, setMerchant] = useState<MerchantSummary | null>(null);
+  const [weeklyData, setWeeklyData] = useState<WeeklyDay[]>([]);
+  const [historyData, setHistoryData] = useState<HistoryRow[]>([]);
+  const [chartToday, setChartToday] = useState<ChartPoint[]>([]);
+  const [chartWeek, setChartWeek] = useState<ChartPoint[]>([]);
+
   const itemsPerPage = 10;
 
-  const filteredHistory = historyData.filter((item) => {
-    // Search filter
-    const matchesSearch =
-      item.student.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.class.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.id.toLowerCase().includes(searchQuery.toLowerCase());
-    
-    // Time slot filter
-    let matchesTimeSlot = true;
-    if (timeSlot === "istirahat1") {
-      matchesTimeSlot = item.timeSlot === "istirahat1";
-    } else if (timeSlot === "istirahat2") {
-      matchesTimeSlot = item.timeSlot === "istirahat2";
-    } else if (timeSlot === "lainnya") {
-      matchesTimeSlot = item.timeSlot === "lainnya";
+  const fetchAnalytics = useCallback(async () => {
+    try {
+      const res = await fetch("/api/merchant/dashboard", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.merchant) setMerchant(data.merchant);
+      if (Array.isArray(data.weeklyData)) setWeeklyData(data.weeklyData);
+      if (Array.isArray(data.transactions)) setHistoryData(data.transactions);
+      if (Array.isArray(data.chartToday)) setChartToday(data.chartToday);
+      if (Array.isArray(data.chartWeek)) setChartWeek(data.chartWeek);
+    } catch (error) {
+      console.error("Failed to load merchant analytics:", error);
+    } finally {
+      setLoading(false);
     }
-    
+  }, []);
+
+  useEffect(() => {
+    setTodayString(
+      new Date().toLocaleDateString("id-ID", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    );
+    fetchAnalytics();
+  }, [fetchAnalytics]);
+
+  const filteredHistory = historyData.filter((item) => {
+    const matchesSearch =
+      item.studentName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.studentClass.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.id.toLowerCase().includes(searchQuery.toLowerCase());
+
+    const matchesTimeSlot = item.timeSlot === timeSlot;
     return matchesSearch && matchesTimeSlot;
   });
 
-  // Filter chart data based on time slot
-  const filteredChartData = chartData.filter((point) => {
-    if (timeSlot === "istirahat1") return point.slot === "istirahat1";
-    if (timeSlot === "istirahat2") return point.slot === "istirahat2";
-    if (timeSlot === "lainnya") return point.slot === "lainnya";
-    return true;
-  });
+  const activeChartSeries = chartPeriod === "minggu-ini" ? chartWeek : chartToday;
+  const filteredChartData = activeChartSeries.filter((point) => point.slot === timeSlot);
+  const maxChartAmount = Math.max(...filteredChartData.map((p) => p.amount), 1);
 
-  const totalPages = Math.ceil(filteredHistory.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
+  const totalPages = Math.max(1, Math.ceil(filteredHistory.length / itemsPerPage));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * itemsPerPage;
   const paginatedHistory = filteredHistory.slice(startIndex, startIndex + itemsPerPage);
 
-  // Helper function to format date in Indonesian
+  const months = [
+    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+    "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+  ];
+
   const formatIndonesianDate = (dateStr: string) => {
-    const date = new Date(dateStr);
-    const months = [
-      "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-      "Juli", "Agustus", "September", "Oktober", "November", "Desember"
-    ];
+    const date = new Date(dateStr + "T00:00:00");
     return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
   };
 
-  // Helper function to get week range
   const getWeekRange = (dateStr: string) => {
-    const date = new Date(dateStr);
-    const dayOfWeek = date.getDay(); // 0 = Sunday, 1 = Monday, etc.
+    const date = new Date(dateStr + "T00:00:00");
+    const dayOfWeek = date.getDay();
     const startOfWeek = new Date(date);
-    startOfWeek.setDate(date.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1)); // Monday
+    startOfWeek.setDate(date.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1));
     const endOfWeek = new Date(startOfWeek);
-    endOfWeek.setDate(startOfWeek.getDate() + 6); // Sunday
-    
-    const months = [
-      "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-      "Juli", "Agustus", "September", "Oktober", "November", "Desember"
-    ];
-    
+    endOfWeek.setDate(startOfWeek.getDate() + 6);
     return `Minggu ${startOfWeek.getDate()}-${endOfWeek.getDate()} ${months[startOfWeek.getMonth()]} ${startOfWeek.getFullYear()}`;
   };
 
-  // Helper function to format month
   const formatMonth = (dateStr: string) => {
-    const date = new Date(dateStr);
-    const months = [
-      "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-      "Juli", "Agustus", "September", "Oktober", "November", "Desember"
-    ];
+    const date = new Date(dateStr + "T00:00:00");
     return `${months[date.getMonth()]} ${date.getFullYear()}`;
   };
 
-  // Group transactions by period
-  const groupedHistory: { [key: string]: typeof historyData } = {};
+  const groupedHistory: Record<string, HistoryRow[]> = {};
   paginatedHistory.forEach((item) => {
     let groupKey = "";
-    
-    if (periodFilter === "perhari") {
-      // Group by exact date: "15 Januari 2024"
-      groupKey = formatIndonesianDate(item.date);
-    } else if (periodFilter === "perminggu") {
-      // Group by week range: "Minggu 8-14 Januari 2024"
-      groupKey = getWeekRange(item.date);
-    } else if (periodFilter === "perbulan") {
-      // Group by month: "Januari 2024"
-      groupKey = formatMonth(item.date);
-    }
-    
-    if (!groupedHistory[groupKey]) {
-      groupedHistory[groupKey] = [];
-    }
+    if (periodFilter === "perhari") groupKey = formatIndonesianDate(item.date);
+    else if (periodFilter === "perminggu") groupKey = getWeekRange(item.date);
+    else groupKey = formatMonth(item.date);
+
+    if (!groupedHistory[groupKey]) groupedHistory[groupKey] = [];
     groupedHistory[groupKey].push(item);
   });
 
-  // Calculate weekly summary
   const weeklyTotal = weeklyData.reduce((sum, day) => sum + day.sales, 0);
   const weeklyTransactions = weeklyData.reduce((sum, day) => sum + day.transactions, 0);
-  const avgDaily = Math.round(weeklyTotal / weeklyData.length);
+  const avgDaily = weeklyData.length > 0 ? Math.round(weeklyTotal / weeklyData.length) : 0;
 
-  const todayString = new Date().toLocaleDateString("id-ID", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+  const peakPoint = filteredChartData.reduce<ChartPoint | null>((best, curr) => {
+    if (curr.count === 0) return best;
+    if (!best || curr.amount > best.amount) return curr;
+    return best;
+  }, null);
 
   return (
     <MerchantLayout
@@ -196,21 +167,21 @@ export default function MerchantAnalyticsPage() {
       onFilterClick={() => setShowFilterModal(true)}
     >
       <div className="space-y-6">
-        {/* Header Section matching admin dashboard */}
+        {/* Header Section */}
         <div className="rounded-3xl bg-white p-6 border border-[#D1D1D1]/60 shadow-xs relative overflow-hidden">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2 mb-1">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#5CC0F7] animate-pulse" />
                 <span className="text-xs font-heading font-semibold text-[#0284c7] uppercase tracking-wider">
-                  Analitik Penjualan • Kantin 1
+                  Analitik Penjualan{merchant?.canteenName ? ` • ${merchant.canteenName}` : ""}
                 </span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-heading font-bold text-slate-900">
                 Analitik Penjualan
               </h1>
               <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                Statistik penjualan dan transaksi lengkap
+                Statistik penjualan dan transaksi lengkap secara realtime
               </p>
             </div>
           </div>
@@ -224,19 +195,20 @@ export default function MerchantAnalyticsPage() {
               Info Hari Ini: Rekap harian seluruh transaksi diperbarui otomatis setiap sinkronisasi kasir.
             </span>
           </div>
-          <span className="hidden sm:inline-block text-[11px] text-[#0284c7] font-heading font-semibold">
-            {todayString}
-          </span>
+          {todayString && (
+            <span className="hidden sm:inline-block text-[11px] text-[#0284c7] font-heading font-semibold">
+              {todayString}
+            </span>
+          )}
         </div>
 
-        {/* Weekly Breakdown Section matching admin dashboard style */}
+        {/* Weekly Breakdown Section */}
         <div className="rounded-3xl bg-white p-6 border border-[#D1D1D1]/60 shadow-xs space-y-5">
           <div>
             <h2 className="text-lg font-heading font-bold text-slate-900">Ringkasan Mingguan</h2>
             <p className="text-xs text-slate-500 mt-0.5">Ringkasan penjualan minggu ini</p>
           </div>
 
-          {/* Summary Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="rounded-3xl p-5 border border-[#D1D1D1]/60 shadow-xs hover:border-[#5CC0F7] transition bg-white">
               <div className="flex items-center justify-between mb-2">
@@ -248,9 +220,22 @@ export default function MerchantAnalyticsPage() {
               <div className="text-2xl font-heading font-bold text-slate-900">
                 Rp {weeklyTotal.toLocaleString("id-ID")}
               </div>
-              <div className="text-xs text-emerald-600 mt-1 flex items-center gap-1 font-semibold">
-                <TrendingUp className="w-3 h-3" />
-                <span>+15% dari minggu lalu</span>
+              <div className="text-xs text-slate-500 mt-1 flex items-center gap-1 font-semibold">
+                {merchant?.salesGrowthPct !== null && merchant?.salesGrowthPct !== undefined ? (
+                  <>
+                    {merchant.salesGrowthPct >= 0 ? (
+                      <TrendingUp className="w-3 h-3 text-emerald-600" />
+                    ) : (
+                      <TrendingDown className="w-3 h-3 text-rose-600" />
+                    )}
+                    <span className={merchant.salesGrowthPct >= 0 ? "text-emerald-600" : "text-rose-600"}>
+                      {merchant.salesGrowthPct >= 0 ? "+" : ""}
+                      {merchant.salesGrowthPct}% dari minggu lalu
+                    </span>
+                  </>
+                ) : (
+                  <span>Data minggu berjalan</span>
+                )}
               </div>
             </div>
 
@@ -264,9 +249,22 @@ export default function MerchantAnalyticsPage() {
               <div className="text-2xl font-heading font-bold text-slate-900">
                 {weeklyTransactions} pembeli
               </div>
-              <div className="text-xs text-emerald-600 mt-1 flex items-center gap-1 font-semibold">
-                <TrendingUp className="w-3 h-3" />
-                <span>+8% dari minggu lalu</span>
+              <div className="text-xs text-slate-500 mt-1 flex items-center gap-1 font-semibold">
+                {merchant?.txGrowthPct !== null && merchant?.txGrowthPct !== undefined ? (
+                  <>
+                    {merchant.txGrowthPct >= 0 ? (
+                      <TrendingUp className="w-3 h-3 text-emerald-600" />
+                    ) : (
+                      <TrendingDown className="w-3 h-3 text-rose-600" />
+                    )}
+                    <span className={merchant.txGrowthPct >= 0 ? "text-emerald-600" : "text-rose-600"}>
+                      {merchant.txGrowthPct >= 0 ? "+" : ""}
+                      {merchant.txGrowthPct}% dari minggu lalu
+                    </span>
+                  </>
+                ) : (
+                  <span>Akumulasi minggu ini</span>
+                )}
               </div>
             </div>
 
@@ -280,14 +278,12 @@ export default function MerchantAnalyticsPage() {
               <div className="text-2xl font-heading font-bold text-slate-900">
                 Rp {avgDaily.toLocaleString("id-ID")}
               </div>
-              <div className="text-xs text-slate-500 mt-1 flex items-center gap-1 font-semibold">
-                <TrendingDown className="w-3 h-3" />
-                <span>-2% dari minggu lalu</span>
+              <div className="text-xs text-slate-500 mt-1 font-semibold">
+                Per hari sekolah (Senin–Sabtu)
               </div>
             </div>
           </div>
 
-          {/* Daily Breakdown Grid */}
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
             {weeklyData.map((day) => (
               <div
@@ -296,16 +292,17 @@ export default function MerchantAnalyticsPage() {
               >
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm font-heading font-bold text-slate-900">{day.day}</span>
-                  <span className={`text-xs font-semibold ${day.growth >= 0 ? "text-emerald-600" : "text-red-600"}`}>
-                    {day.growth >= 0 ? "+" : ""}{day.growth}%
-                  </span>
+                  {day.growth !== 0 && (
+                    <span className={`text-xs font-semibold ${day.growth > 0 ? "text-emerald-600" : "text-rose-600"}`}>
+                      {day.growth > 0 ? "+" : ""}
+                      {day.growth}%
+                    </span>
+                  )}
                 </div>
                 <div className="text-lg font-heading font-bold text-slate-900">
                   Rp {day.sales.toLocaleString("id-ID")}
                 </div>
-                <div className="text-xs text-slate-500 mt-1">
-                  {day.transactions} transaksi
-                </div>
+                <div className="text-xs text-slate-500 mt-1">{day.transactions} transaksi</div>
               </div>
             ))}
           </div>
@@ -323,7 +320,7 @@ export default function MerchantAnalyticsPage() {
             <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-2xl text-xs font-heading font-semibold">
               <button
                 onClick={() => setChartPeriod("hari-ini")}
-                className={`px-3 py-1 rounded-xl transition ${
+                className={`px-3 py-1 rounded-xl transition cursor-pointer ${
                   chartPeriod === "hari-ini"
                     ? "bg-white text-slate-900 shadow-2xs"
                     : "text-slate-500 hover:text-slate-900"
@@ -333,7 +330,7 @@ export default function MerchantAnalyticsPage() {
               </button>
               <button
                 onClick={() => setChartPeriod("minggu-ini")}
-                className={`px-3 py-1 rounded-xl transition ${
+                className={`px-3 py-1 rounded-xl transition cursor-pointer ${
                   chartPeriod === "minggu-ini"
                     ? "bg-white text-slate-900 shadow-2xs"
                     : "text-slate-500 hover:text-slate-900"
@@ -347,46 +344,35 @@ export default function MerchantAnalyticsPage() {
           {/* Time Slot Filter */}
           <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-slate-100">
             <span className="text-xs font-heading font-semibold text-slate-600 mr-1">Sesi:</span>
-            <button
-              onClick={() => setTimeSlot("istirahat1")}
-              className={`px-3 py-1.5 rounded-xl text-xs font-heading font-semibold transition ${
-                timeSlot === "istirahat1"
-                  ? "bg-[#D6EFFF] text-[#0284c7] border border-[#5CC0F7]/40"
-                  : "bg-slate-50 text-slate-600 hover:bg-slate-100"
-              }`}
-            >
-              Istirahat I (09:40-10:00)
-            </button>
-            <button
-              onClick={() => setTimeSlot("istirahat2")}
-              className={`px-3 py-1.5 rounded-xl text-xs font-heading font-semibold transition ${
-                timeSlot === "istirahat2"
-                  ? "bg-[#D6EFFF] text-[#0284c7] border border-[#5CC0F7]/40"
-                  : "bg-slate-50 text-slate-600 hover:bg-slate-100"
-              }`}
-            >
-              Istirahat II (11:20-12:50)
-            </button>
-            <button
-              onClick={() => setTimeSlot("lainnya")}
-              className={`px-3 py-1.5 rounded-xl text-xs font-heading font-semibold transition ${
-                timeSlot === "lainnya"
-                  ? "bg-[#D6EFFF] text-[#0284c7] border border-[#5CC0F7]/40"
-                  : "bg-slate-50 text-slate-600 hover:bg-slate-100"
-              }`}
-            >
-              Lainnya
-            </button>
+            {[
+              { value: "istirahat1" as const, label: "Istirahat I (09:40-10:00)" },
+              { value: "istirahat2" as const, label: "Istirahat II (11:20-12:50)" },
+              { value: "lainnya" as const, label: "Lainnya" },
+            ].map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => {
+                  setTimeSlot(opt.value);
+                  setCurrentPage(1);
+                }}
+                className={`px-3 py-1.5 rounded-xl text-xs font-heading font-semibold transition cursor-pointer ${
+                  timeSlot === opt.value
+                    ? "bg-[#D6EFFF] text-[#0284c7] border border-[#5CC0F7]/40"
+                    : "bg-slate-50 text-slate-600 hover:bg-slate-100"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
 
           {/* Bar Chart */}
           <div className="space-y-4">
             {filteredChartData.map((point) => {
-              const multiplier = chartPeriod === "minggu-ini" ? 5 : 1;
-              const displayAmount = point.amount * multiplier;
-              const displayCount = point.count * multiplier;
-              const maxAmount = 200000 * multiplier;
-              const percentage = Math.min(100, Math.round((displayAmount / maxAmount) * 100));
+              const percentage =
+                point.amount > 0
+                  ? Math.max(4, Math.min(100, Math.round((point.amount / maxChartAmount) * 100)))
+                  : 0;
 
               return (
                 <div key={point.time} className="space-y-1">
@@ -396,7 +382,7 @@ export default function MerchantAnalyticsPage() {
                       {point.label}
                     </span>
                     <span className="text-slate-500 font-medium">
-                      Rp {displayAmount.toLocaleString("id-ID")} • {displayCount} Transaksi
+                      Rp {point.amount.toLocaleString("id-ID")} • {point.count} Transaksi
                     </span>
                   </div>
                   <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
@@ -413,7 +399,9 @@ export default function MerchantAnalyticsPage() {
           <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
             <span className="flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5 text-slate-400" />
-              Puncak Transaksi: Istirahat I (09:40-10:00) & Istirahat II (11:20-12:50)
+              {peakPoint
+                ? `Puncak Transaksi: ${peakPoint.label} (${peakPoint.count} Transaksi)`
+                : "Belum ada transaksi pada sesi ini"}
             </span>
             <span className="font-heading font-semibold text-[#0284c7]">
               Sinkronisasi Otomatis
@@ -421,148 +409,137 @@ export default function MerchantAnalyticsPage() {
           </div>
         </div>
 
-        {/* History Table Section matching admin dashboard style */}
+        {/* History Table Section */}
         <div className="rounded-3xl bg-white p-6 border border-[#D1D1D1]/60 shadow-xs space-y-5">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
             <div>
               <h2 className="text-lg font-heading font-bold text-slate-900">Riwayat Transaksi</h2>
-              <p className="text-xs text-slate-500 mt-0.5">Riwayat transaksi lengkap</p>
+              <p className="text-xs text-slate-500 mt-0.5">Riwayat transaksi lengkap dari database</p>
             </div>
           </div>
 
-          {/* Filter Buttons - Per Hari, Per Minggu, Per Bulan */}
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => {
-                setPeriodFilter("perhari");
-                setCurrentPage(1);
-              }}
-              className={`px-4 py-2 rounded-2xl text-xs font-heading font-semibold transition ${
-                periodFilter === "perhari"
-                  ? "bg-[#D6EFFF] text-[#0284c7] border border-[#5CC0F7]/40"
-                  : "bg-slate-50 text-slate-600 hover:bg-slate-100"
-              }`}
-            >
-              Per Hari
-            </button>
-            <button
-              onClick={() => {
-                setPeriodFilter("perminggu");
-                setCurrentPage(1);
-              }}
-              className={`px-4 py-2 rounded-2xl text-xs font-heading font-semibold transition ${
-                periodFilter === "perminggu"
-                  ? "bg-[#D6EFFF] text-[#0284c7] border border-[#5CC0F7]/40"
-                  : "bg-slate-50 text-slate-600 hover:bg-slate-100"
-              }`}
-            >
-              Per Minggu
-            </button>
-            <button
-              onClick={() => {
-                setPeriodFilter("perbulan");
-                setCurrentPage(1);
-              }}
-              className={`px-4 py-2 rounded-2xl text-xs font-heading font-semibold transition ${
-                periodFilter === "perbulan"
-                  ? "bg-[#D6EFFF] text-[#0284c7] border border-[#5CC0F7]/40"
-                  : "bg-slate-50 text-slate-600 hover:bg-slate-100"
-              }`}
-            >
-              Per Bulan
-            </button>
+            {[
+              { value: "perhari" as const, label: "Per Hari" },
+              { value: "perminggu" as const, label: "Per Minggu" },
+              { value: "perbulan" as const, label: "Per Bulan" },
+            ].map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => {
+                  setPeriodFilter(opt.value);
+                  setCurrentPage(1);
+                }}
+                className={`px-4 py-2 rounded-2xl text-xs font-heading font-semibold transition cursor-pointer ${
+                  periodFilter === opt.value
+                    ? "bg-[#D6EFFF] text-[#0284c7] border border-[#5CC0F7]/40"
+                    : "bg-slate-50 text-slate-600 hover:bg-slate-100"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
 
-          {/* Table with Grouped Rows */}
           <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-slate-200">
-                  <th className="text-left py-3 px-4 text-xs font-heading font-bold text-slate-700">ID Transaksi</th>
-                  <th className="text-left py-3 px-4 text-xs font-heading font-bold text-slate-700">Tanggal</th>
-                  <th className="text-left py-3 px-4 text-xs font-heading font-bold text-slate-700">Waktu</th>
-                  <th className="text-left py-3 px-4 text-xs font-heading font-bold text-slate-700">Nama Siswa</th>
-                  <th className="text-left py-3 px-4 text-xs font-heading font-bold text-slate-700">Kelas</th>
-                  <th className="text-right py-3 px-4 text-xs font-heading font-bold text-slate-700">Nominal</th>
-                  <th className="text-center py-3 px-4 text-xs font-heading font-bold text-slate-700">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {Object.keys(groupedHistory).map((periodLabel) => (
-                  <React.Fragment key={periodLabel}>
-                    {/* Period Header Row */}
-                    <tr className="bg-slate-50">
-                      <td colSpan={7} className="py-2 px-4">
-                        <span className="text-xs font-heading font-bold text-slate-700 uppercase tracking-wider">
-                          {periodLabel}
-                        </span>
-                      </td>
-                    </tr>
-                    {/* Transaction Rows in this period */}
-                    {groupedHistory[periodLabel].map((row) => (
-                      <tr key={row.id} className="border-b border-slate-100 hover:bg-slate-50 transition">
-                        <td className="py-3 px-4 text-xs font-mono text-slate-600">{row.id}</td>
-                        <td className="py-3 px-4 text-xs text-slate-600">{row.date}</td>
-                        <td className="py-3 px-4 text-xs text-slate-600">{row.time}</td>
-                        <td className="py-3 px-4 text-xs font-heading font-semibold text-slate-900">{row.student}</td>
-                        <td className="py-3 px-4 text-xs text-slate-600">{row.class}</td>
-                        <td className="py-3 px-4 text-xs font-heading font-bold text-right text-emerald-600">
-                          Rp {row.amount.toLocaleString("id-ID")}
-                        </td>
-                        <td className="py-3 px-4 text-center">
-                          <span className="inline-block px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-heading font-semibold border border-emerald-200">
-                            {row.status}
+            {filteredHistory.length === 0 ? (
+              <div className="py-12 text-center">
+                <Clock className="w-10 h-10 text-slate-300 mx-auto mb-2" />
+                <p className="text-sm text-slate-500">
+                  {loading ? "Memuat riwayat transaksi..." : "Belum ada transaksi untuk sesi ini"}
+                </p>
+              </div>
+            ) : (
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-slate-200">
+                    <th className="text-left py-3 px-4 text-xs font-heading font-bold text-slate-700">ID Transaksi</th>
+                    <th className="text-left py-3 px-4 text-xs font-heading font-bold text-slate-700">Tanggal</th>
+                    <th className="text-left py-3 px-4 text-xs font-heading font-bold text-slate-700">Waktu</th>
+                    <th className="text-left py-3 px-4 text-xs font-heading font-bold text-slate-700">Nama Siswa</th>
+                    <th className="text-left py-3 px-4 text-xs font-heading font-bold text-slate-700">Kelas</th>
+                    <th className="text-right py-3 px-4 text-xs font-heading font-bold text-slate-700">Nominal</th>
+                    <th className="text-center py-3 px-4 text-xs font-heading font-bold text-slate-700">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Object.keys(groupedHistory).map((periodLabel) => (
+                    <React.Fragment key={periodLabel}>
+                      <tr className="bg-slate-50">
+                        <td colSpan={7} className="py-2 px-4">
+                          <span className="text-xs font-heading font-bold text-slate-700 uppercase tracking-wider">
+                            {periodLabel}
                           </span>
                         </td>
                       </tr>
-                    ))}
-                  </React.Fragment>
-                ))}
-              </tbody>
-            </table>
+                      {groupedHistory[periodLabel].map((row) => (
+                        <tr key={row.id} className="border-b border-slate-100 hover:bg-slate-50 transition">
+                          <td className="py-3 px-4 text-xs font-mono text-slate-600">{row.id}</td>
+                          <td className="py-3 px-4 text-xs text-slate-600">{row.date}</td>
+                          <td className="py-3 px-4 text-xs text-slate-600">{row.time} WIB</td>
+                          <td className="py-3 px-4 text-xs font-heading font-semibold text-slate-900">{row.studentName}</td>
+                          <td className="py-3 px-4 text-xs text-slate-600">{row.studentClass}</td>
+                          <td className="py-3 px-4 text-xs font-heading font-bold text-right text-emerald-600">
+                            Rp {row.amount.toLocaleString("id-ID")}
+                          </td>
+                          <td className="py-3 px-4 text-center">
+                            <span className="inline-block px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-heading font-semibold border border-emerald-200">
+                              {row.status === "success" ? "Sukses" : row.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </React.Fragment>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
 
-          {/* Pagination */}
-          <div className="flex items-center justify-between pt-4 border-t border-slate-100">
-            <div className="text-xs text-slate-500">
-              Menampilkan {startIndex + 1} - {Math.min(startIndex + itemsPerPage, filteredHistory.length)} dari {filteredHistory.length} transaksi
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-                disabled={currentPage === 1}
-                className="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
-              >
-                <ChevronLeft className="w-4 h-4 text-slate-600" />
-              </button>
-              <div className="flex items-center gap-1">
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                  <button
-                    key={page}
-                    onClick={() => setCurrentPage(page)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-heading font-semibold transition ${
-                      currentPage === page
-                        ? "bg-[#5CC0F7] text-white"
-                        : "text-slate-600 hover:bg-slate-100"
-                    }`}
-                  >
-                    {page}
-                  </button>
-                ))}
+          {filteredHistory.length > 0 && (
+            <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+              <div className="text-xs text-slate-500">
+                Menampilkan {startIndex + 1} - {Math.min(startIndex + itemsPerPage, filteredHistory.length)} dari {filteredHistory.length} transaksi
               </div>
-              <button
-                onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-                disabled={currentPage === totalPages}
-                className="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
-              >
-                <ChevronRight className="w-4 h-4 text-slate-600" />
-              </button>
+              {totalPages > 1 && (
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setCurrentPage(Math.max(1, safePage - 1))}
+                    disabled={safePage === 1}
+                    className="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
+                  >
+                    <ChevronLeft className="w-4 h-4 text-slate-600" />
+                  </button>
+                  <div className="flex items-center gap-1">
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                      <button
+                        key={page}
+                        onClick={() => setCurrentPage(page)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-heading font-semibold transition ${
+                          safePage === page
+                            ? "bg-[#5CC0F7] text-white"
+                            : "text-slate-600 hover:bg-slate-100"
+                        }`}
+                      >
+                        {page}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    onClick={() => setCurrentPage(Math.min(totalPages, safePage + 1))}
+                    disabled={safePage === totalPages}
+                    className="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
+                  >
+                    <ChevronRight className="w-4 h-4 text-slate-600" />
+                  </button>
+                </div>
+              )}
             </div>
-          </div>
+          )}
         </div>
       </div>
 
-      {/* Filter Modal matching admin dashboard */}
+      {/* Filter Modal */}
       <Modal
         isOpen={showFilterModal}
         onClose={() => setShowFilterModal(false)}
@@ -570,7 +547,6 @@ export default function MerchantAnalyticsPage() {
         description="Sesuaikan tampilan periode grafik dan sesi jam transaksi"
       >
         <div className="space-y-5 py-2">
-          {/* Periode Grafik */}
           <div className="space-y-2">
             <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
               Periode Grafik
@@ -596,7 +572,6 @@ export default function MerchantAnalyticsPage() {
             </div>
           </div>
 
-          {/* Sesi Jam Istirahat */}
           <div className="space-y-2">
             <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
               Sesi Jam Transaksi
@@ -626,7 +601,6 @@ export default function MerchantAnalyticsPage() {
             </p>
           </div>
 
-          {/* Filter Riwayat - Updated to Per Hari/Per Minggu/Per Bulan */}
           <div className="space-y-2">
             <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
               Filter Riwayat Transaksi

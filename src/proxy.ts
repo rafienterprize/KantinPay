@@ -160,6 +160,15 @@ export async function proxy(request: NextRequest) {
         );
       }
 
+      if (pathname.startsWith("/api/merchant/") && session.role !== "merchant") {
+        return applySecurityHeaders(
+          NextResponse.json(
+            { error: "Akses ditolak. Khusus akun kantin." },
+            { status: 403 }
+          )
+        );
+      }
+
       if (
         pathname.startsWith("/api/class-leader/") &&
         (session.role !== "student" || !session.isClassLeader)

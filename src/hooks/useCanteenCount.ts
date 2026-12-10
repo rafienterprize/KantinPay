@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 
-export function useCanteenCount(initialCount = 8): number {
+export function useCanteenCount(initialCount = 0): number {
   const [canteenCount, setCanteenCount] = useState<number>(initialCount);
 
   useEffect(() => {
@@ -13,12 +13,12 @@ export function useCanteenCount(initialCount = 8): number {
         const res = await fetch("/api/public/stats", { cache: "no-store" });
         if (res.ok) {
           const data = await res.json();
-          if (active && typeof data.canteenCount === "number" && data.canteenCount > 0) {
+          if (active && typeof data.canteenCount === "number" && data.canteenCount >= 0) {
             setCanteenCount(data.canteenCount);
           }
         }
       } catch {
-        // Keep fallback count
+        // Keep current count
       }
     };
 
