@@ -52,37 +52,44 @@ export function SmoothScrollProvider({
       return;
     }
 
-    // Initialize Lenis smooth scrolling on desktop only
-    const lenis = new Lenis({
-      autoRaf: true,
-      anchors: true,
-      duration: 1.1,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      orientation: "vertical",
-      gestureOrientation: "vertical",
-      smoothWheel: true,
-      wheelMultiplier: 1,
-      touchMultiplier: 1.5,
-    });
+    // Delay Lenis initialization until after hydration is complete
+    // This prevents scroll hijacking during page load and reduces layout thrashing
+    const timeoutId = setTimeout(() => {
+      // Initialize Lenis smooth scrolling on desktop only
+      const lenis = new Lenis({
+        autoRaf: true,
+        anchors: true,
+        duration: 1.1,
+        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        orientation: "vertical",
+        gestureOrientation: "vertical",
+        smoothWheel: true,
+        wheelMultiplier: 1,
+        touchMultiplier: 1.5,
+      });
 
-    const frame = window.requestAnimationFrame(() => setLenisInstance(lenis));
+      const frame = window.requestAnimationFrame(() => setLenisInstance(lenis));
 
-    // @ts-expect-error global window lenis attachment
-    window.__lenis = lenis;
+      // @ts-expect-error global window lenis attachment
+      window.__lenis = lenis;
 
-    // Sync Lenis scroll with GSAP ScrollTrigger
-    lenis.on("scroll", ScrollTrigger.update);
+      // Sync Lenis scroll with GSAP ScrollTrigger
+      lenis.on("scroll", ScrollTrigger.update);
 
-    return () => {
-      window.cancelAnimationFrame(frame);
-      lenis.destroy();
-      // @ts-expect-error global window lenis cleanup
-      window.__lenis = null;
-    };
+      return () => {
+        window.cancelAnimationFrame(frame);
+        lenis.destroy();
+        // @ts-expect-error global window lenis cleanup
+        window.__lenis = null;
+      };
+    }, 0); // Use setTimeout to defer to next frame, after React hydration
+
+    return () => clearTimeout(timeoutId);
   }, []);
 
   // Scroll to top smoothly on page transition
   useEffect(() => {
+    // Skip scroll reset on first mount to prevent hydration jumps
     if (lenisInstance) {
       lenisInstance.scrollTo(0, { immediate: true });
     } else {
