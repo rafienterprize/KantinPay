@@ -32,7 +32,7 @@ export function MerchantLayout({
   const [accountDeletedModalOpen, setAccountDeletedModalOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [liveNotifications, setLiveNotifications] = useState<NotificationItem[]>([]);
-  const [seenCount, setSeenCount] = useState(0);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   const fetchCurrentUserAndNotifs = React.useCallback(async () => {
     try {
@@ -52,7 +52,13 @@ export function MerchantLayout({
 
       if (notifRes.ok) {
         const notifData = await notifRes.json();
-        setLiveNotifications(notifData.notifications || []);
+        const list: NotificationItem[] = notifData.notifications || [];
+        setLiveNotifications(list);
+        setUnreadCount(
+          typeof notifData.unreadCount === "number"
+            ? notifData.unreadCount
+            : list.filter((n) => !n.readAt).length
+        );
       }
     } catch (error) {
       console.error("Failed to fetch current user:", error);
@@ -60,22 +66,19 @@ export function MerchantLayout({
   }, []);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const saved = parseInt(sessionStorage.getItem("merchant_notif_seen") || "0", 10);
-      setSeenCount(isNaN(saved) ? 0 : saved);
-    }
     fetchCurrentUserAndNotifs();
   }, [fetchCurrentUserAndNotifs]);
 
   useRealtimeSync(fetchCurrentUserAndNotifs);
 
-  const unreadCount = Math.max(0, liveNotifications.length - seenCount);
-
   const openNotifications = () => {
     setNotificationOpen(true);
-    setSeenCount(liveNotifications.length);
-    if (typeof window !== "undefined") {
-      sessionStorage.setItem("merchant_notif_seen", String(liveNotifications.length));
+    if (unreadCount > 0) {
+      setUnreadCount(0);
+      setLiveNotifications((prev) =>
+        prev.map((n) => (n.readAt ? n : { ...n, readAt: new Date().toISOString() }))
+      );
+      fetch("/api/notifications", { method: "POST" }).catch(() => {});
     }
   };
 

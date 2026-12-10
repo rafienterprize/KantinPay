@@ -669,6 +669,22 @@ class DataStore {
     return this.notifications.filter((n) => n.userId === userId).slice(0, 30);
   }
 
+  getUnreadNotificationCount(userId: string): number {
+    return this.notifications.filter((n) => n.userId === userId && !n.readAt).length;
+  }
+
+  markNotificationsRead(userId: string): number {
+    const now = new Date().toISOString();
+    let count = 0;
+    for (const n of this.notifications) {
+      if (n.userId === userId && !n.readAt) {
+        n.readAt = now;
+        count += 1;
+      }
+    }
+    return count;
+  }
+
   addNotification(params: {
     userId: string;
     title: string;

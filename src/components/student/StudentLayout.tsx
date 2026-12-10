@@ -158,9 +158,8 @@ export function StudentLayout({
   };
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const [hasReadNotif, setHasReadNotif] = useState(false);
   const [liveNotifications, setLiveNotifications] = useState<NotificationItem[]>([]);
-  const [seenNotifCount, setSeenNotifCount] = useState(0);
+  const [unreadLiveCount, setUnreadLiveCount] = useState(0);
   const [stableUser, setStableUser] = useState<StudentLayoutUser | null>(
     user ?? cachedStudentUser
   );
@@ -170,7 +169,13 @@ export function StudentLayout({
       const res = await fetch("/api/notifications", { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
-        setLiveNotifications(data.notifications || []);
+        const list: NotificationItem[] = data.notifications || [];
+        setLiveNotifications(list);
+        setUnreadLiveCount(
+          typeof data.unreadCount === "number"
+            ? data.unreadCount
+            : list.filter((n) => !n.readAt).length
+        );
       }
     } catch {
       // ignore
@@ -178,10 +183,6 @@ export function StudentLayout({
   }, []);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const saved = parseInt(sessionStorage.getItem("student_notif_seen") || "0", 10);
-      setSeenNotifCount(isNaN(saved) ? 0 : saved);
-    }
     fetchStudentNotifs();
   }, [fetchStudentNotifs]);
 
@@ -237,19 +238,16 @@ export function StudentLayout({
     );
   }, [liveNotifications, notifications]);
 
-  const pendingCount = pendingTopUps.filter((l) => l.status === "pending").length;
-  const rawNotificationCount =
-    mergedNotifications.length + (activeUser?.isClassLeader ? pendingCount : 0);
-  const notificationCount = hasReadNotif
-    ? Math.max(0, rawNotificationCount - seenNotifCount)
-    : Math.max(0, rawNotificationCount - seenNotifCount);
+  const notificationCount = unreadLiveCount;
 
   const openStudentNotifications = () => {
     setNotificationOpen(true);
-    setHasReadNotif(true);
-    setSeenNotifCount(rawNotificationCount);
-    if (typeof window !== "undefined") {
-      sessionStorage.setItem("student_notif_seen", String(rawNotificationCount));
+    if (unreadLiveCount > 0) {
+      setUnreadLiveCount(0);
+      setLiveNotifications((prev) =>
+        prev.map((n) => (n.readAt ? n : { ...n, readAt: new Date().toISOString() }))
+      );
+      fetch("/api/notifications", { method: "POST" }).catch(() => {});
     }
   };
 

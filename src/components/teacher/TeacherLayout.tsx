@@ -53,7 +53,7 @@ export function TeacherLayout({
   const pathname = usePathname();
   const [currentUser, setCurrentUser] = useState<TeacherLayoutUser | null>(propUser || null);
   const [liveNotifications, setLiveNotifications] = useState<NotificationItem[]>([]);
-  const [seenCount, setSeenCount] = useState(0);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
@@ -92,7 +92,13 @@ export function TeacherLayout({
 
       if (notifRes.ok) {
         const notifData = await notifRes.json();
-        setLiveNotifications(notifData.notifications || []);
+        const list: NotificationItem[] = notifData.notifications || [];
+        setLiveNotifications(list);
+        setUnreadCount(
+          typeof notifData.unreadCount === "number"
+            ? notifData.unreadCount
+            : list.filter((n) => !n.readAt).length
+        );
       }
     } catch {
       // ignore
@@ -100,22 +106,19 @@ export function TeacherLayout({
   }, []);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const saved = parseInt(sessionStorage.getItem("teacher_notif_seen") || "0", 10);
-      setSeenCount(isNaN(saved) ? 0 : saved);
-    }
     fetchSessionAndNotifs();
   }, [fetchSessionAndNotifs]);
 
   useRealtimeSync(fetchSessionAndNotifs);
 
-  const unreadCount = Math.max(0, liveNotifications.length - seenCount);
-
   const openNotifications = () => {
     setNotificationOpen(true);
-    setSeenCount(liveNotifications.length);
-    if (typeof window !== "undefined") {
-      sessionStorage.setItem("teacher_notif_seen", String(liveNotifications.length));
+    if (unreadCount > 0) {
+      setUnreadCount(0);
+      setLiveNotifications((prev) =>
+        prev.map((n) => (n.readAt ? n : { ...n, readAt: new Date().toISOString() }))
+      );
+      fetch("/api/notifications", { method: "POST" }).catch(() => {});
     }
   };
 
