@@ -32,34 +32,43 @@ export function FloatingNavbar() {
 
   // Scroll spy to highlight active menu
   useEffect(() => {
+    let frame = 0;
+
     const handleScroll = () => {
-      setScrolled(window.scrollY > 20);
+      if (frame) return;
 
-      const sections = [
-        { id: "fitur", el: document.getElementById("fitur") },
-        { id: "kantin", el: document.getElementById("kantin") },
-        { id: "catatan", el: document.getElementById("catatan") },
-        { id: "faq", el: document.getElementById("faq") },
-      ];
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        setScrolled(window.scrollY > 20);
 
-      const scrollPosition = window.scrollY + 140;
+        const sections = ["fitur", "kantin", "catatan", "faq"]
+          .map((id) => ({ id, el: document.getElementById(id) }))
+          .filter((section): section is { id: string; el: HTMLElement } => Boolean(section.el));
 
-      for (let i = sections.length - 1; i >= 0; i--) {
-        const { id, el } = sections[i];
-        if (el && scrollPosition >= el.offsetTop) {
-          setActiveSection(id);
-          return;
+        const activationLine = Math.min(140, window.innerHeight * 0.25);
+        let nextActiveSection = "";
+
+        for (const section of sections) {
+          if (section.el.getBoundingClientRect().top <= activationLine) {
+            nextActiveSection = section.id;
+          } else {
+            break;
+          }
         }
-      }
 
-      if (window.scrollY < 180) {
-        setActiveSection("");
-      }
+        setActiveSection(nextActiveSection);
+      });
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("resize", handleScroll);
     handleScroll();
-    return () => window.removeEventListener("scroll", handleScroll);
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", handleScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
   }, []);
 
   const handleSmoothScroll = (
@@ -69,26 +78,30 @@ export function FloatingNavbar() {
     e.preventDefault();
     e.stopPropagation();
 
+    setActiveSection(targetId === "top" ? "" : targetId);
+
     if (targetId === "top") {
       if (scrollTo) {
         scrollTo(0, { offset: 0, duration: 1.2 });
+      } else {
+        window.scrollTo({ top: 0, behavior: "smooth" });
       }
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      setActiveSection("");
+      window.history.replaceState(null, "", window.location.pathname);
       return;
     }
 
     const targetElement = document.getElementById(targetId);
     if (targetElement) {
       if (scrollTo) {
-        scrollTo(targetElement, { offset: -80, duration: 1.25 });
+        scrollTo(targetElement, {
+          offset: -80,
+          duration: 1.25,
+        });
+      } else {
+        targetElement.scrollIntoView({ behavior: "smooth", block: "start" });
       }
-      targetElement.scrollIntoView({ behavior: "smooth", block: "start" });
-      setActiveSection(targetId);
 
-      if (window.history.pushState) {
-        window.history.pushState(null, "", `#${targetId}`);
-      }
+      window.history.pushState(null, "", `#${targetId}`);
     } else {
       console.warn(`Target #${targetId} not found`);
     }
@@ -105,9 +118,9 @@ export function FloatingNavbar() {
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
           className={cn(
-            "pointer-events-auto flex items-center justify-between w-full max-w-5xl px-4 sm:px-6 py-2.5 rounded-full transition-all duration-300",
-            "bg-white/85 backdrop-blur-md border border-[#D1D1D1]/60 shadow-sm",
-            scrolled && "shadow-md bg-white/95 border-slate-300/80 py-2"
+            "pointer-events-auto flex items-center justify-between w-full max-w-5xl px-4 sm:px-6 py-2.5 rounded-full",
+            "bg-white/85 backdrop-blur-md border border-[#D1D1D1]/60 shadow-sm transition-[box-shadow,background-color,border-color] duration-300",
+            scrolled && "shadow-md bg-white/95 border-slate-300/80"
           )}
         >
           {/* Brand Logo with micro-interaction */}
@@ -143,8 +156,9 @@ export function FloatingNavbar() {
             {navLinks.map((link) => {
               const isActive = activeSection === link.id;
               return (
-                <motion.button
+                <motion.a
                   key={link.id}
+                  href={`#${link.id}`}
                   onClick={(e) => handleSmoothScroll(e, link.id)}
                   whileHover={{ scale: 1.04 }}
                   whileTap={{ scale: 0.96 }}
@@ -163,7 +177,7 @@ export function FloatingNavbar() {
                     />
                   )}
                   <span className="relative z-10">{link.label}</span>
-                </motion.button>
+                </motion.a>
               );
             })}
           </div>
@@ -215,7 +229,7 @@ export function FloatingNavbar() {
           3. MOBILE FLOATING CURVED-NOTCH BOTTOM NAVIGATION
          ========================================================================= */}
       <CurvedMobileNav
-        activeId={activeSection === "catatan" ? "kantin" : activeSection}
+        activeId={activeSection}
         items={[
           {
             id: "",
@@ -234,6 +248,12 @@ export function FloatingNavbar() {
             label: canteenLabel,
             icon: Store,
             onClick: (e) => handleSmoothScroll(e, "kantin"),
+          },
+          {
+            id: "catatan",
+            label: "Catatan",
+            icon: Utensils,
+            onClick: (e) => handleSmoothScroll(e, "catatan"),
           },
           {
             id: "faq",

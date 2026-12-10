@@ -99,7 +99,8 @@ export function CurvedMobileNav({
   });
 
   useEffect(() => {
-    setMounted(true);
+    const frame = window.requestAnimationFrame(() => setMounted(true));
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   useIsomorphicLayoutEffect(() => {
@@ -199,7 +200,7 @@ export function CurvedMobileNav({
             key={activeItem.id}
             initial={{ scale: 0.65, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: "spring", stiffness: 450, damping: 24 }}
+            transition={{ type: "spring", stiffness: 380, damping: 30, mass: 0.85 }}
           >
             <ActiveIcon className="w-[19px] h-[19px]" />
           </motion.div>
