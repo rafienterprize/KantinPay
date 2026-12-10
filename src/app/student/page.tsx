@@ -815,97 +815,9 @@ export default function StudentDashboardPage() {
                 </div>
               </div>
             )}
-
-            {/* Top Spenders / Siswa Paling Banyak Jajan Card */}
-            <div className="rounded-3xl bg-white p-6 border border-[#D1D1D1]/60 shadow-xs">
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <span className="text-[10px] font-heading font-bold text-[#0284c7] uppercase tracking-wider block">
-                    Peringkat {stats?.className || ""}
-                  </span>
-                  <h4 className="font-heading font-bold text-base text-slate-900">
-                    Siswa Paling Banyak Jajan
-                  </h4>
-                </div>
-                <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center">
-                  <Award className="w-4 h-4" />
-                </div>
-              </div>
-
-              {loading ? (
-                <div className="space-y-3">
-                  <Skeleton className="h-16 w-full rounded-2xl" />
-                  <Skeleton className="h-12 w-full rounded-2xl" />
-                  <Skeleton className="h-12 w-full rounded-2xl" />
-                </div>
-              ) : filteredTopSpenders.length > 0 ? (
-                <div className="space-y-2.5">
-                  {filteredTopSpenders.map((spender, idx) => (
-                    <div
-                      key={spender.id}
-                      className={`p-3.5 rounded-2xl border flex items-center justify-between gap-3 ${
-                        idx === 0
-                          ? "bg-amber-50/70 border-amber-200"
-                          : "bg-slate-50 border-slate-100"
-                      }`}
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div
-                          className={`w-9 h-9 rounded-xl flex items-center justify-center font-heading font-bold text-xs shrink-0 ${
-                            idx === 0
-                              ? "bg-amber-500 text-white"
-                              : "bg-[#D6EFFF] text-[#0284c7]"
-                          }`}
-                        >
-                          {idx === 0 ? <Crown className="w-4 h-4" /> : `#${idx + 1}`}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <p className="font-heading font-bold text-xs text-slate-900 truncate">
-                              {spender.name}
-                            </p>
-                            {spender.privacyMode && (
-                              <span
-                                title="Mode Privasi Aktif"
-                                className="inline-flex items-center gap-0.5 text-[9px] px-1.5 py-0.5 rounded-full bg-[#D6EFFF] text-[#0284c7] font-heading font-bold shrink-0"
-                              >
-                                <EyeOff className="w-2.5 h-2.5" />
-                                Privasi
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-[11px] text-slate-500">
-                            {spender.isPrivateMasked || spender.count === null
-                              ? "Disembunyikan (Mode Privasi)"
-                              : `${spender.count}x jajan di kantin`}
-                          </p>
-                        </div>
-                      </div>
-                      <span
-                        className={`font-heading font-bold text-xs shrink-0 ${
-                          spender.isPrivateMasked || spender.amount === null
-                            ? "text-slate-400 tracking-wider"
-                            : idx === 0
-                            ? "text-amber-700"
-                            : "text-slate-900"
-                        }`}
-                      >
-                        {spender.isPrivateMasked || spender.amount === null
-                          ? "Rp ••••••"
-                          : formatRupiah(spender.amount)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="py-8 text-center text-xs text-slate-400">
-                  Belum ada data jajan di kelas ini.
-                </div>
-              )}
-            </div>
           </div>
 
-          {/* Right Column: Grafik Aktivitas Kelas + Transaksi Terakhir (Identical to AdminDashboardPage) */}
+          {/* Right Column: Grafik Aktivitas Kelas + Transaksi Terakhir + Peringkat Kelas */}
           <div className="lg:col-span-7 space-y-6">
             {/* Grafik Aktivitas */}
             <div className="rounded-3xl bg-white p-6 border border-[#D1D1D1]/60 shadow-xs flex flex-col justify-between">
@@ -1066,6 +978,94 @@ export default function StudentDashboardPage() {
                 <p className="text-xs text-slate-400 text-center py-8">
                   Belum ada transaksi di kelas ini.
                 </p>
+              )}
+            </div>
+
+            {/* Top Spenders / Siswa Paling Banyak Jajan Card (Sky-Blue Theme) */}
+            <div className="rounded-3xl bg-white p-6 border border-[#D1D1D1]/60 shadow-xs">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <span className="text-[10px] font-heading font-bold text-[#0284c7] uppercase tracking-wider block">
+                    Peringkat {stats?.className || ""}
+                  </span>
+                  <h4 className="font-heading font-bold text-base text-slate-900">
+                    Siswa Paling Banyak Jajan
+                  </h4>
+                </div>
+                <div className="w-8 h-8 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center">
+                  <Award className="w-4 h-4" />
+                </div>
+              </div>
+
+              {loading ? (
+                <div className="space-y-3">
+                  <Skeleton className="h-16 w-full rounded-2xl" />
+                  <Skeleton className="h-12 w-full rounded-2xl" />
+                  <Skeleton className="h-12 w-full rounded-2xl" />
+                </div>
+              ) : filteredTopSpenders.length > 0 ? (
+                <div className="space-y-2.5">
+                  {filteredTopSpenders.map((spender, idx) => (
+                    <div
+                      key={spender.id}
+                      className={`p-3.5 rounded-2xl border flex items-center justify-between gap-3 ${
+                        idx === 0
+                          ? "bg-[#D6EFFF]/55 border-[#5CC0F7]/45"
+                          : "bg-slate-50 border-slate-100"
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className={`w-9 h-9 rounded-xl flex items-center justify-center font-heading font-bold text-xs shrink-0 ${
+                            idx === 0
+                              ? "bg-[#5CC0F7] text-white"
+                              : "bg-[#D6EFFF] text-[#0284c7]"
+                          }`}
+                        >
+                          {idx === 0 ? <Crown className="w-4 h-4" /> : `#${idx + 1}`}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <p className="font-heading font-bold text-xs text-slate-900 truncate">
+                              {spender.name}
+                            </p>
+                            {spender.privacyMode && (
+                              <span
+                                title="Mode Privasi Aktif"
+                                className="inline-flex items-center gap-0.5 text-[9px] px-1.5 py-0.5 rounded-full bg-[#D6EFFF] text-[#0284c7] font-heading font-bold shrink-0"
+                              >
+                                <EyeOff className="w-2.5 h-2.5" />
+                                Privasi
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-slate-500">
+                            {spender.isPrivateMasked || spender.count === null
+                              ? "Disembunyikan (Mode Privasi)"
+                              : `${spender.count}x jajan di kantin`}
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className={`font-heading font-bold text-xs shrink-0 ${
+                          spender.isPrivateMasked || spender.amount === null
+                            ? "text-slate-400 tracking-wider"
+                            : idx === 0
+                            ? "text-[#0284c7]"
+                            : "text-slate-900"
+                        }`}
+                      >
+                        {spender.isPrivateMasked || spender.amount === null
+                          ? "Rp ••••••"
+                          : formatRupiah(spender.amount)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="py-8 text-center text-xs text-slate-400">
+                  Belum ada data jajan di kelas ini.
+                </div>
               )}
             </div>
           </div>
