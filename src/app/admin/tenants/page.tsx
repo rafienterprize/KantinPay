@@ -545,60 +545,47 @@ export default function TenantsPage() {
         tenant={detailTenant}
       />
 
-      {/* WHATSAPP BOT ONBOARDING CONFIRMATION MODAL */}
+      {/* ACCOUNT CREATED & WHATSAPP BOT CONFIRMATION MODAL */}
       <Modal
         isOpen={Boolean(waBotResult)}
         onClose={() => setWaBotResult(null)}
-        title="Pesan Bot WhatsApp Diproses"
-        description="Bot KantinPay otomatis menghubungi pemilik kantin untuk menyimpan nomor bot"
+        title="Akun Kantin Berhasil Dibuat"
+        description="Pendaftaran mitra kantin telah tersimpan di KantinPay"
+        maxWidth="sm"
       >
         {waBotResult && (
-          <div className="space-y-4 py-2">
-            <div className="p-3.5 rounded-2xl bg-[#D6EFFF]/50 border border-[#5CC0F7]/40 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#5CC0F7] text-white flex items-center justify-center shrink-0">
-                <MessageCircle className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-heading font-bold text-slate-900">
-                  {waBotResult.mode === "live" && waBotResult.delivered
-                    ? "Pesan Otomatis Terkirim ke WhatsApp"
-                    : "Pesan Bot WA Siap (Mode Demo Lokal)"}
-                </p>
-                <p className="text-[11px] text-slate-600 truncate">
-                  Tujuan: +{waBotResult.targetPhone} ({waBotResult.recipientName})
-                </p>
-              </div>
+          <div className="space-y-4 py-2 text-center">
+            <div className="w-14 h-14 rounded-2xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center mx-auto">
+              <CheckCircle2 className="w-7 h-7" />
             </div>
 
-            <div className="space-y-1.5">
-              <span className="text-[11px] font-heading font-bold text-slate-500 uppercase tracking-wider block">
-                Isi Pesan Otomatis dari Bot
-              </span>
-              <pre className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 text-xs text-slate-700 whitespace-pre-wrap font-sans leading-relaxed max-h-56 overflow-y-auto">
-                {waBotResult.message}
-              </pre>
+            <div className="space-y-1">
+              <h4 className="font-heading font-bold text-base text-slate-900">
+                {waBotResult.recipientName}
+              </h4>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Akun kantin berhasil didaftarkan dan sudah aktif di sistem KantinPay.
+              </p>
             </div>
 
-            <div className="flex gap-2.5 pt-2 border-t border-slate-100">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => window.open(waBotResult.waLink, "_blank")}
-                className="flex-1 rounded-2xl h-10 text-xs"
-              >
-                Buka di WhatsApp
-              </Button>
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                onClick={() => setWaBotResult(null)}
-                className="flex-1 rounded-2xl h-10 text-xs"
-              >
-                Selesai
-              </Button>
+            <div className="p-3.5 rounded-2xl bg-[#D6EFFF]/45 border border-[#5CC0F7]/35 flex items-start gap-2.5 text-left">
+              <MessageCircle className="w-4 h-4 text-[#0284c7] shrink-0 mt-0.5" />
+              <p className="text-xs text-slate-700 leading-relaxed">
+                {waBotResult.mode === "live" && waBotResult.delivered
+                  ? `Bot WhatsApp KantinPay telah otomatis mengirimkan pesan sambutan ke nomor +${waBotResult.targetPhone}.`
+                  : `Pesan sambutan Bot WhatsApp untuk nomor +${waBotResult.targetPhone} telah diproses.`}
+              </p>
             </div>
+
+            <Button
+              type="button"
+              variant="primary"
+              size="md"
+              onClick={() => setWaBotResult(null)}
+              className="w-full rounded-2xl"
+            >
+              Selesai
+            </Button>
           </div>
         )}
       </Modal>
