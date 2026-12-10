@@ -177,52 +177,6 @@ export default function MerchantDashboard() {
                   "Pantau seluruh transaksi pembayaran digital siswa di kantin Anda."}
               </p>
             </div>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              {merchantData && (
-                <button
-                  type="button"
-                  onClick={handleToggleWhatsappNotif}
-                  disabled={togglingNotif}
-                  title="Nyalakan atau matikan notifikasi pembayaran masuk ke WhatsApp"
-                  className={`flex items-center gap-2.5 px-3.5 py-2 rounded-2xl border text-xs font-heading font-semibold transition cursor-pointer ${
-                    merchantData.whatsappNotifyEnabled !== false
-                      ? "bg-[#D6EFFF]/70 border-[#5CC0F7] text-[#0284c7]"
-                      : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
-                  }`}
-                >
-                  {merchantData.whatsappNotifyEnabled !== false ? (
-                    <Bell className="w-3.5 h-3.5 text-[#0284c7]" />
-                  ) : (
-                    <BellOff className="w-3.5 h-3.5 text-slate-400" />
-                  )}
-                  <span>Notif WA</span>
-                  <span
-                    className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                      merchantData.whatsappNotifyEnabled !== false
-                        ? "bg-[#5CC0F7]"
-                        : "bg-slate-300"
-                    }`}
-                  >
-                    <span
-                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform ${
-                        merchantData.whatsappNotifyEnabled !== false
-                          ? "translate-x-4.5"
-                          : "translate-x-1"
-                      }`}
-                    />
-                  </span>
-                </button>
-              )}
-              <span className="text-xs font-heading px-3 py-1.5 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5 font-medium">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                {merchantData?.status === "closed"
-                  ? "Kantin Tutup"
-                  : merchantData?.status === "maintenance"
-                  ? "Dalam Pemeliharaan"
-                  : "Kantin Buka & Aktif"}
-              </span>
-            </div>
           </div>
         </div>
 
@@ -322,6 +276,57 @@ export default function MerchantDashboard() {
             </>
           )}
         </div>
+
+        {/* WhatsApp Payment Notification ON/OFF Card */}
+        {merchantData && (
+          <div className="rounded-3xl bg-white p-5 border border-[#D1D1D1]/60 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3.5">
+              <div
+                className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
+                  merchantData.whatsappNotifyEnabled !== false
+                    ? "bg-[#D6EFFF] text-[#0284c7]"
+                    : "bg-slate-100 text-slate-400"
+                }`}
+              >
+                {merchantData.whatsappNotifyEnabled !== false ? (
+                  <Bell className="w-5 h-5" />
+                ) : (
+                  <BellOff className="w-5 h-5" />
+                )}
+              </div>
+              <div>
+                <h3 className="text-sm font-heading font-bold text-slate-900">
+                  Notifikasi Pembayaran WhatsApp
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                  {merchantData.whatsappNotifyEnabled !== false
+                    ? "Aktif (ON) — Setiap pembayaran siswa otomatis dikirim ke WhatsApp Anda. Bisa juga ketik NOTIF OFF di WA."
+                    : "Nonaktif (OFF) — Pesan WA per transaksi dimatikan agar tidak spam saat jam ramai. Ketik NOTIF ON di WA untuk mengaktifkan lagi."}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleToggleWhatsappNotif}
+              disabled={togglingNotif}
+              aria-label="Toggle Notifikasi Pembayaran WhatsApp"
+              className={`relative inline-flex h-7 w-13 shrink-0 items-center rounded-full transition-colors cursor-pointer self-end sm:self-center ${
+                merchantData.whatsappNotifyEnabled !== false
+                  ? "bg-[#5CC0F7]"
+                  : "bg-slate-300"
+              }`}
+            >
+              <span
+                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform ${
+                  merchantData.whatsappNotifyEnabled !== false
+                    ? "translate-x-7"
+                    : "translate-x-1"
+                }`}
+              />
+            </button>
+          </div>
+        )}
 
         {/* Live Transaction Section */}
         <div className="rounded-3xl bg-white p-6 border border-[#D1D1D1]/60 shadow-xs space-y-5">
