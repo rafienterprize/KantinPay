@@ -613,11 +613,7 @@ class DataStore {
     this.transactions.unshift(transaction);
 
     // Update settlement record for this canteen
-    const stl = this.settlements.find((s) => s.canteenId === canteen.id);
-    if (stl) {
-      stl.totalAmount += amount;
-      stl.transactionCount += 1;
-    }
+    this.syncSettlementsFromCanteens();
 
     return {
       success: true,
@@ -627,12 +623,89 @@ class DataStore {
     };
   }
 
+  private getWibDateKey(isoOrDate: string | Date = new Date()): string {
+    const d = typeof isoOrDate === "string" ? new Date(isoOrDate) : isoOrDate;
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Jakarta",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(d);
+    const y = parts.find((p) => p.type === "year")?.value ?? "2026";
+    const m = parts.find((p) => p.type === "month")?.value ?? "01";
+    const day = parts.find((p) => p.type === "day")?.value ?? "01";
+    return `${y}-${m}-${day}`;
+  }
+
+  private formatWibDateLabel(date: Date = new Date()): string {
+    return date.toLocaleDateString("id-ID", {
+      timeZone: "Asia/Jakarta",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  }
+
+  private syncSettlementsFromCanteens(): void {
+    const todayKey = this.getWibDateKey(new Date());
+    const todayLabel = this.formatWibDateLabel(new Date());
+    const activeCanteenIds = new Set(this.canteens.map((c) => c.id));
+
+    // Keep only settlements for existing canteens
+    this.settlements = this.settlements.filter((s) => activeCanteenIds.has(s.canteenId));
+
+    for (const canteen of this.canteens) {
+      const todayPayments = this.transactions.filter(
+        (t) =>
+          t.type === "payment" &&
+          t.status === "success" &&
+          t.canteenId === canteen.id &&
+          this.getWibDateKey(t.createdAt) === todayKey
+      );
+      const totalAmount = todayPayments.reduce((sum, t) => sum + t.amount, 0);
+      const transactionCount = todayPayments.length;
+
+      const stlId = `stl-${canteen.id}-${todayKey}`;
+      let existing = this.settlements.find((s) => s.id === stlId);
+
+      if (!existing) {
+        const refSuffix = canteen.id.replace(/[^a-zA-Z0-9]/g, "").slice(-4).toUpperCase() || "KNT";
+        existing = {
+          id: stlId,
+          canteenId: canteen.id,
+          canteenName: canteen.name,
+          totalAmount,
+          transactionCount,
+          status: "pending",
+          referenceNumber: `STL-${todayKey.replace(/-/g, "")}-${refSuffix}`,
+          settlementDate: todayLabel,
+          createdAt: new Date().toISOString(),
+        };
+        this.settlements.push(existing);
+      } else {
+        existing.canteenName = canteen.name;
+        existing.settlementDate = todayLabel;
+        // If new payments arrived after settlement was completed, reopen to pending
+        if (existing.status === "settled" && totalAmount > existing.totalAmount) {
+          existing.status = "pending";
+        }
+        existing.totalAmount = totalAmount;
+        existing.transactionCount = transactionCount;
+      }
+    }
+  }
+
   // Settlements
   getSettlements(): MerchantSettlement[] {
-    return [...this.settlements];
+    this.syncSettlementsFromCanteens();
+    const todayKey = this.getWibDateKey(new Date());
+    return this.settlements
+      .filter((s) => s.id.endsWith(`-${todayKey}`))
+      .sort((a, b) => b.totalAmount - a.totalAmount || a.canteenName.localeCompare(b.canteenName));
   }
 
   updateSettlementStatus(id: string, status: "pending" | "processing" | "settled", adminId: string): MerchantSettlement | null {
+    this.syncSettlementsFromCanteens();
     const stl = this.settlements.find((s) => s.id === id);
     if (!stl) return null;
     stl.status = status;

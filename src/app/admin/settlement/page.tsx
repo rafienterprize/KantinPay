@@ -15,7 +15,8 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Badge } from "@/components/ui/Badge";
-import { formatRupiah, formatDate } from "@/lib/utils";
+import { formatRupiah } from "@/lib/utils";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import { MerchantSettlement } from "@/types";
 
 export default function SettlementPage() {
@@ -86,6 +87,8 @@ export default function SettlementPage() {
   useEffect(() => {
     fetchSettlements();
   }, [fetchSettlements]);
+
+  useRealtimeSync(fetchSettlements);
 
   const handleOpenAction = (settlement: MerchantSettlement) => {
     setSelectedSettlement(settlement);
@@ -158,13 +161,13 @@ export default function SettlementPage() {
               Rekap Harian Tenant
             </h1>
             <p className="text-xs text-slate-500">
-              Pantau akumulasi penjualan harian {settlements.length || 8} kantin sekolah dan lakukan pencairan dana (settlement) sore hari.
+              Pantau akumulasi penjualan harian {settlements.length} kantin sekolah dan lakukan pencairan dana (settlement) sore hari.
             </p>
           </div>
 
           <div className="flex items-center gap-2 text-xs font-heading">
             <span className="px-3 py-1.5 rounded-2xl bg-[#D6EFFF] text-[#0284c7] border border-[#5CC0F7]/40 font-semibold">
-              {settlements.length || 8} Tenant Terdaftar
+              {settlements.length} Tenant Terdaftar
             </span>
           </div>
         </div>
@@ -182,6 +185,18 @@ export default function SettlementPage() {
                 <div className="h-4 w-1/2 bg-slate-100 rounded-md animate-pulse" />
               </div>
             ))
+          ) : settlements.length === 0 ? (
+            <div className="col-span-full rounded-3xl bg-white border border-[#D1D1D1]/60 p-10 text-center space-y-2">
+              <div className="w-12 h-12 rounded-2xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center mx-auto">
+                <Store className="w-6 h-6" />
+              </div>
+              <h3 className="font-heading font-bold text-sm text-slate-900">
+                Belum Ada Rekap Tenant
+              </h3>
+              <p className="text-xs text-slate-500 max-w-md mx-auto">
+                Tambahkan kantin di menu Data Kantin terlebih dahulu agar rekap penjualan harian otomatis muncul di halaman ini.
+              </p>
+            </div>
           ) : (
             settlements.map((s) => {
               const statusBadges = {
@@ -273,7 +288,7 @@ export default function SettlementPage() {
               </span>
             </div>
             <p className="text-xs text-slate-500">
-              Selesaikan pencairan dana penjualan ke seluruh rekening {settlements.length || 8} pedagang kantin sekaligus setelah jam sekolah berakhir.
+              Selesaikan pencairan dana penjualan ke seluruh rekening {settlements.length} pedagang kantin sekaligus setelah jam sekolah berakhir.
             </p>
           </div>
 
@@ -294,6 +309,7 @@ export default function SettlementPage() {
             <Button
               variant="primary"
               size="md"
+              disabled={settlements.filter((x) => x.status !== "settled").length === 0}
               onClick={() => setShowSettleAllModal(true)}
               className="rounded-2xl text-xs px-6 flex-1 sm:flex-none shadow-xs"
             >
