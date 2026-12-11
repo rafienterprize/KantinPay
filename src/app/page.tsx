@@ -20,7 +20,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { FloatingNavbar } from "@/components/navigation/FloatingNavbar";
 import { AnimatedHeading } from "@/components/ui/AnimatedHeading";
 import { AnimatedCard, AnimatedFadeIn } from "@/components/ui/AnimatedCard";
-import { LightweightPhone } from "@/components/ui/LightweightPhone";
+import { PhoneMockup } from "@/components/ui/PhoneMockup";
 import { useLenisScroll } from "@/components/providers/SmoothScrollProvider";
 import { useCanteenCount } from "@/hooks/useCanteenCount";
 
@@ -498,7 +498,7 @@ export default function LandingPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center relative z-10">
           {/* Left: Static CSS Phone showing WhatsApp Bot (no animations!) */}
           <div className="flex justify-center relative order-2 lg:order-1">
-            <LightweightPhone>
+            <PhoneMockup>
                 {/* WhatsApp Chat Header */}
                 <div className="bg-emerald-600 text-white p-3 flex items-center gap-2 shrink-0">
                   <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center font-bold text-xs font-heading">
@@ -556,7 +556,7 @@ export default function LandingPage() {
                     </div>
                   </div>
                 </div>
-            </LightweightPhone>
+            </PhoneMockup>
           </div>
 
           {/* Right: Service list (like reference — vertical stacked items with separator) */}
@@ -712,7 +712,7 @@ export default function LandingPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
           {/* Phone Left: 3D Easy Payment Screen */}
           <div className="flex justify-center relative order-2 lg:order-1">
-            <LightweightPhone>
+            <PhoneMockup>
                 <div className="p-4 flex-1 flex flex-col justify-between bg-white text-center">
                   <div className="space-y-3 pt-2">
                     <div className="w-11 h-11 rounded-2xl bg-[#D6EFFF] text-[#0284c7] mx-auto flex items-center justify-center font-bold text-base font-heading">
@@ -755,7 +755,7 @@ export default function LandingPage() {
                     </p>
                   </div>
                 </div>
-            </LightweightPhone>
+            </PhoneMockup>
           </div>
 
           {/* Right: Text + Bullet Points */}
@@ -831,7 +831,7 @@ export default function LandingPage() {
 
           {/* Right: 3D Phone History View */}
           <div className="flex justify-center relative">
-            <LightweightPhone>
+            <PhoneMockup>
                 <div className="p-3.5 bg-slate-50 flex-1 space-y-2.5 overflow-y-auto">
                   <div className="flex items-center justify-between pt-1">
                     <h4 className="font-heading font-bold text-xs text-slate-900">
@@ -889,7 +889,7 @@ export default function LandingPage() {
                     ))}
                   </div>
                 </div>
-            </LightweightPhone>
+            </PhoneMockup>
           </div>
         </div>
       </section>
