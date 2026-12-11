@@ -346,23 +346,21 @@ export default function StudentDashboardPage() {
             }`}
           >
             <div className="space-y-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span
-                  className={`text-[10px] font-heading font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
-                    stats.billing.isFrozen
-                      ? "bg-rose-600 text-white"
-                      : stats.billing.remainingAmount > 0
-                      ? "bg-amber-200 text-amber-900"
-                      : "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                  }`}
-                >
-                  {stats.billing.isFrozen
-                    ? "Saldo Kelas Dibekukan (Lewat 1x24 Jam)"
-                    : stats.billing.remainingAmount > 0
-                    ? "Tagihan Bayar ke Koperasi • Tenggat 1x24 Jam"
-                    : "Tagihan Bayar ke Koperasi • Lunas"}
-                </span>
-              </div>
+              {(stats.billing.isFrozen || stats.billing.remainingAmount > 0) && (
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span
+                    className={`text-[10px] font-heading font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
+                      stats.billing.isFrozen
+                        ? "bg-rose-600 text-white"
+                        : "bg-amber-200 text-amber-900"
+                    }`}
+                  >
+                    {stats.billing.isFrozen
+                      ? "Saldo Kelas Dibekukan (Lewat 1x24 Jam)"
+                      : "Tagihan Bayar ke Koperasi • Tenggat 1x24 Jam"}
+                  </span>
+                </div>
+              )}
               <h3 className="font-heading font-bold text-base text-slate-900">
                 Tagihan Bayar ke Koperasi: {formatRupiah(stats.billing.remainingAmount)}
               </h3>
