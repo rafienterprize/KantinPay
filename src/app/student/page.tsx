@@ -334,72 +334,87 @@ export default function StudentDashboardPage() {
           </span>
         </div>
 
-        {/* 2b. Tagihan Bayar ke Koperasi Card (Always visible for Ketua Kelas; visible for students when unpaid/frozen) */}
+        {/* 2b. Tagihan Bayar ke Koperasi & Sisa Tagihan Kelas (Separated Cards) */}
         {stats?.billing && (user?.isClassLeader || stats.billing.remainingAmount > 0) && (
-          <div
-            className={`rounded-3xl p-5 border shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${
-              stats.billing.isFrozen
-                ? "bg-rose-50 border-rose-200"
-                : stats.billing.remainingAmount > 0
-                ? "bg-amber-50 border-amber-200"
-                : "bg-white border-[#D1D1D1]/60"
-            }`}
-          >
-            <div className="space-y-1">
-              {(stats.billing.isFrozen || stats.billing.remainingAmount > 0) && (
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span
-                    className={`text-[10px] font-heading font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
-                      stats.billing.isFrozen
-                        ? "bg-rose-600 text-white"
-                        : "bg-amber-200 text-amber-900"
-                    }`}
-                  >
-                    {stats.billing.isFrozen
-                      ? "Saldo Kelas Dibekukan (Lewat 1x24 Jam)"
-                      : "Tagihan Bayar ke Koperasi • Tenggat 1x24 Jam"}
-                  </span>
-                </div>
-              )}
-              <h3 className="font-heading font-bold text-base text-slate-900">
-                Tagihan Bayar ke Koperasi: {formatRupiah(stats.billing.remainingAmount)}
-              </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                {stats.billing.isFrozen
-                  ? `Tenggat 1x24 jam telah lewat. Seluruh saldo top-up ketua kelas di ${stats.className} tidak dapat digunakan sampai Ketua Kelas menyetor ke Koperasi Sekolah.`
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div
+              className={`lg:col-span-8 rounded-3xl p-5 border shadow-xs flex flex-col justify-center ${
+                stats.billing.isFrozen
+                  ? "bg-rose-50 border-rose-200"
                   : stats.billing.remainingAmount > 0
-                  ? `Total tagihan dari top-up ketua kelas${
-                      stats.billing.paidAmount > 0
-                        ? ` (sudah dibayar ${formatRupiah(stats.billing.paidAmount)})`
-                        : ""
-                    }. Wajib disetor ke Koperasi maksimal sebelum ${
-                      stats.billing.dueAt
-                        ? new Date(stats.billing.dueAt).toLocaleString("id-ID", {
-                            day: "2-digit",
-                            month: "short",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })
-                        : "1x24 jam"
-                    } WIB agar saldo kelas tetap aktif.`
-                  : `Tidak ada tagihan top-up yang perlu disetor ke Koperasi Sekolah. Setiap top-up yang Anda lakukan untuk teman maupun diri sendiri akan otomatis masuk ke tagihan ini dengan tenggat 1x24 jam.`}
-              </p>
+                  ? "bg-[#D6EFFF]/35 border-[#5CC0F7]/50"
+                  : "bg-white border-[#D1D1D1]/60"
+              }`}
+            >
+              <div className="space-y-1">
+                {(stats.billing.isFrozen || stats.billing.remainingAmount > 0) && (
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span
+                      className={`text-[10px] font-heading font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
+                        stats.billing.isFrozen
+                          ? "bg-rose-600 text-white"
+                          : "bg-[#D6EFFF] text-[#0284c7]"
+                      }`}
+                    >
+                      {stats.billing.isFrozen
+                        ? "Saldo Kelas Dibekukan (Lewat 1x24 Jam)"
+                        : "Tagihan Bayar ke Koperasi • Tenggat 1x24 Jam"}
+                    </span>
+                  </div>
+                )}
+                <h3 className="font-heading font-bold text-base text-slate-900">
+                  Tagihan Bayar ke Koperasi: {formatRupiah(stats.billing.remainingAmount)}
+                </h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  {stats.billing.isFrozen
+                    ? `Tenggat 1x24 jam telah lewat. Seluruh saldo top-up ketua kelas di ${stats.className} tidak dapat digunakan sampai Ketua Kelas menyetor ke Koperasi Sekolah.`
+                    : stats.billing.remainingAmount > 0
+                    ? `Total tagihan dari top-up ketua kelas${
+                        stats.billing.paidAmount > 0
+                          ? ` (sudah dibayar ${formatRupiah(stats.billing.paidAmount)})`
+                          : ""
+                      }. Wajib disetor ke Koperasi maksimal sebelum ${
+                        stats.billing.dueAt
+                          ? new Date(stats.billing.dueAt).toLocaleString("id-ID", {
+                              day: "2-digit",
+                              month: "short",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })
+                          : "1x24 jam"
+                      } WIB agar saldo kelas tetap aktif.`
+                    : `Tidak ada tagihan top-up yang perlu disetor ke Koperasi Sekolah. Setiap top-up yang Anda lakukan untuk teman maupun diri sendiri akan otomatis masuk ke tagihan ini dengan tenggat 1x24 jam.`}
+                </p>
+              </div>
             </div>
-            <div className="text-left sm:text-right shrink-0">
-              <span className="text-[10px] font-heading uppercase text-slate-500 block">
-                Sisa Tagihan Kelas
-              </span>
-              <span
+
+            <div className="lg:col-span-4 rounded-3xl bg-white p-5 border border-[#D1D1D1]/60 shadow-xs hover:border-[#5CC0F7] transition flex flex-col justify-between">
+              <div className="flex items-center justify-between text-slate-400 mb-2">
+                <span className="text-xs font-heading font-medium text-slate-500">
+                  Sisa Tagihan Kelas
+                </span>
+                <div className="w-8 h-8 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center">
+                  <Receipt className="w-4 h-4" />
+                </div>
+              </div>
+              <h3
                 className={`text-2xl font-heading font-bold ${
                   stats.billing.isFrozen
                     ? "text-rose-600"
                     : stats.billing.remainingAmount > 0
-                    ? "text-amber-700"
-                    : "text-emerald-600"
+                    ? "text-[#0284c7]"
+                    : "text-slate-900"
                 }`}
               >
                 {formatRupiah(stats.billing.remainingAmount)}
-              </span>
+              </h3>
+              <p className="text-[11px] text-slate-900 font-heading font-semibold mt-1">
+                {stats.billing.isFrozen
+                  ? "Lewat Tenggat 1x24 Jam"
+                  : stats.billing.remainingAmount > 0
+                  ? "Menunggu Setoran ke Koperasi"
+                  : `Tagihan Kelas ${stats.className}`}
+              </p>
             </div>
           </div>
         )}
@@ -428,7 +443,7 @@ export default function StudentDashboardPage() {
                 <h3 className="text-2xl font-heading font-bold text-slate-900">
                   {formatRupiah(stats.myBalance)}
                 </h3>
-                <p className="text-[11px] text-emerald-600 font-heading font-semibold mt-1">
+                <p className="text-[11px] text-slate-900 font-heading font-semibold mt-1">
                   Akun Aktif • {stats.className}
                 </p>
               </div>
@@ -464,7 +479,7 @@ export default function StudentDashboardPage() {
                 <h3 className="text-2xl font-heading font-bold text-slate-900">
                   {stats.totalTransactions} Transaksi
                 </h3>
-                <p className="text-[11px] text-emerald-600 font-heading font-semibold mt-1">
+                <p className="text-[11px] text-slate-900 font-heading font-semibold mt-1">
                   Jajan Kelas {stats.className}
                 </p>
               </div>
