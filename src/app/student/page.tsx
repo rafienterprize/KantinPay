@@ -408,7 +408,7 @@ export default function StudentDashboardPage() {
               >
                 {formatRupiah(stats.billing.remainingAmount)}
               </h3>
-              <p className="text-[11px] text-slate-900 font-heading font-semibold mt-1">
+              <p className="text-[11px] text-slate-500 font-heading mt-1">
                 {stats.billing.isFrozen
                   ? "Lewat Tenggat 1x24 Jam"
                   : stats.billing.remainingAmount > 0
@@ -443,7 +443,7 @@ export default function StudentDashboardPage() {
                 <h3 className="text-2xl font-heading font-bold text-slate-900">
                   {formatRupiah(stats.myBalance)}
                 </h3>
-                <p className="text-[11px] text-slate-900 font-heading font-semibold mt-1">
+                <p className="text-[11px] text-slate-500 font-heading mt-1">
                   Akun Aktif • {stats.className}
                 </p>
               </div>
@@ -479,7 +479,7 @@ export default function StudentDashboardPage() {
                 <h3 className="text-2xl font-heading font-bold text-slate-900">
                   {stats.totalTransactions} Transaksi
                 </h3>
-                <p className="text-[11px] text-slate-900 font-heading font-semibold mt-1">
+                <p className="text-[11px] text-slate-500 font-heading mt-1">
                   Jajan Kelas {stats.className}
                 </p>
               </div>

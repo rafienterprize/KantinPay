@@ -162,7 +162,7 @@ export default function TeacherDashboardPage() {
                 <h3 className="text-2xl font-heading font-bold text-slate-900">
                   {formatRupiah(data.stats.myBalance)}
                 </h3>
-                <p className="text-[11px] text-[#0284c7] font-heading font-semibold mt-1">
+                <p className="text-[11px] text-slate-500 font-heading mt-1">
                   Siap Digunakan
                 </p>
               </div>
