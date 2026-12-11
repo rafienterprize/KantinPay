@@ -515,25 +515,25 @@ export default function AdminPayLaterPage() {
                       <p className="text-[10px] text-slate-500">
                         Maks. {formatRupiah(payLater.maxLimit)}
                       </p>
-                      <span
-                        className={`inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full font-heading font-bold ${
-                          payLater.isBalanceFrozen
-                            ? "bg-rose-100 text-rose-700"
+                      {(payLater.isBalanceFrozen ||
+                        payLater.isCooldownActive ||
+                        payLater.usedAmount > 0) && (
+                        <span
+                          className={`inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full font-heading font-bold ${
+                            payLater.isBalanceFrozen
+                              ? "bg-rose-100 text-rose-700"
+                              : payLater.isCooldownActive
+                              ? "bg-slate-100 text-slate-600"
+                              : "bg-[#D6EFFF] text-[#0284c7]"
+                          }`}
+                        >
+                          {payLater.isBalanceFrozen
+                            ? "Limit Mentok • Saldo Beku"
                             : payLater.isCooldownActive
-                            ? "bg-slate-100 text-slate-600"
-                            : payLater.usedAmount > 0
-                            ? "bg-[#D6EFFF] text-[#0284c7]"
-                            : "bg-emerald-50 text-emerald-700"
-                        }`}
-                      >
-                        {payLater.isBalanceFrozen
-                          ? "Limit Mentok • Saldo Beku"
-                          : payLater.isCooldownActive
-                          ? `Cooldown ${payLater.cooldownRemainingDays} Hari`
-                          : payLater.usedAmount > 0
-                          ? "Tagihan Aktif"
-                          : "Lunas / Aktif"}
-                      </span>
+                            ? `Cooldown ${payLater.cooldownRemainingDays} Hari`
+                            : "Tagihan Aktif"}
+                        </span>
+                      )}
                     </div>
 
                     {/* Due Days Info */}
