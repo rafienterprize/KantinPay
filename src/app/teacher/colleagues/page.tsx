@@ -123,13 +123,6 @@ export default function TeacherColleaguesPage() {
                 : "Daftar guru yang terdaftar pada kelompok/jurusan yang sama dengan Anda."}
             </p>
           </div>
-
-          {isCoordinator && (
-            <span className="text-xs font-heading px-3 py-1.5 rounded-2xl bg-[#D6EFFF] text-[#0284c7] border border-[#5CC0F7]/40 flex items-center gap-1.5 font-semibold shrink-0 self-start sm:self-center">
-              <Crown className="w-3.5 h-3.5" />
-              Akses Top-Up Aktif
-            </span>
-          )}
         </div>
 
         <div className="rounded-3xl bg-white border border-[#D1D1D1]/60 shadow-xs overflow-hidden">
