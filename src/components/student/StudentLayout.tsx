@@ -18,7 +18,6 @@ import {
   Plus,
   Mail,
   Phone,
-  ShieldCheck,
   CheckCircle2,
   Calendar,
   Wallet,
@@ -605,15 +604,6 @@ export function StudentLayout({
               <span className="font-semibold text-slate-800">
                 {user?.whatsappNumber || "-"}
               </span>
-            </div>
-            <div className="flex items-center justify-between py-2 border-b border-slate-100">
-              <span className="text-slate-500 flex items-center gap-2">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#5CC0F7]" />
-                Tingkat Akses
-              </span>
-              <Badge variant={user?.isClassLeader ? "warning" : "primary"} size="sm">
-                {user?.isClassLeader ? "Ketua Kelas (Akses Top-Up)" : "Siswa Reguler"}
-              </Badge>
             </div>
             <div className="flex items-center justify-between py-2">
               <span className="text-slate-500 flex items-center gap-2">
