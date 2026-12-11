@@ -76,8 +76,22 @@ function redirectToLogin(request: NextRequest, clearCookie: boolean) {
   return applySecurityHeaders(response);
 }
 
+function normalizePathname(raw: string): string {
+  let decoded = raw;
+  for (let i = 0; i < 3; i++) {
+    try {
+      const next = decodeURIComponent(decoded);
+      if (next === decoded) break;
+      decoded = next;
+    } catch {
+      break;
+    }
+  }
+  return decoded.replace(/\/+/g, "/").toLowerCase();
+}
+
 export async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const pathname = normalizePathname(request.nextUrl.pathname);
   const cf = getCloudflareContext(request.headers);
 
   // Optional strict Origin Lock: when REQUIRE_CLOUDFLARE_PROXY=true in production,
@@ -242,15 +256,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/api/:path*",
-    "/login",
-    "/admin",
-    "/admin/:path*",
-    "/student",
-    "/student/:path*",
-    "/teacher",
-    "/teacher/:path*",
-    "/merchant",
-    "/merchant/:path*",
+    // Match all app & API routes (including URL-encoded variants like /admin%2f) while skipping static assets
+    "/((?!_next/static|_next/image|favicon\\.ico|.*\\.(?:png|jpg|jpeg|svg|webp|ico|glb|woff2?|css|js|map)$).*)",
   ],
 };
