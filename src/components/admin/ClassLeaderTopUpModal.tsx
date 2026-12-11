@@ -108,13 +108,13 @@ export function ClassLeaderTopUpModal({
     >
       <div className="space-y-5 py-3">
         {/* Class Leader Info */}
-        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200">
+        <div className="p-4 rounded-2xl bg-[#D6EFFF]/50 border border-[#5CC0F7]/35">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded-2xl bg-[#5CC0F7] text-white flex items-center justify-center shrink-0">
               <Crown className="w-6 h-6" />
             </div>
             <div>
-              <span className="text-xs font-semibold text-amber-700 uppercase tracking-wide block">
+              <span className="text-xs font-semibold text-[#0284c7] uppercase tracking-wide block">
                 Ketua Kelas {classLeader.className}
               </span>
               <h4 className="font-heading font-bold text-base text-slate-900">
@@ -128,13 +128,13 @@ export function ClassLeaderTopUpModal({
         </div>
 
         {/* Target Student Info */}
-        <div className="p-4 rounded-2xl bg-[#D6EFFF] border border-[#5CC0F7]/30">
+        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-12 h-12 rounded-2xl bg-cyan-500 text-white flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded-2xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center shrink-0">
               <UserIcon className="w-6 h-6" />
             </div>
             <div>
-              <span className="text-xs font-semibold text-cyan-700 uppercase tracking-wide block">
+              <span className="text-xs font-semibold text-[#0284c7] uppercase tracking-wide block">
                 Target Top-Up
               </span>
               <h4 className="font-heading font-bold text-base text-slate-900">
@@ -147,12 +147,12 @@ export function ClassLeaderTopUpModal({
           </div>
 
           {/* Current Balance */}
-          <div className="p-3 rounded-xl bg-white/80 border border-cyan-200/60">
+          <div className="p-3 rounded-xl bg-white border border-slate-200/70">
             <div className="flex items-center justify-between">
               <span className="text-xs text-slate-600 font-semibold">Saldo Saat Ini</span>
               <div className="flex items-center gap-2">
-                <Wallet className="w-4 h-4 text-emerald-600" />
-                <span className="font-heading font-bold text-base text-emerald-700">
+                <Wallet className="w-4 h-4 text-[#0284c7]" />
+                <span className="font-heading font-bold text-base text-[#0284c7]">
                   {formatRupiah(targetStudent.balance)}
                 </span>
               </div>
@@ -195,7 +195,7 @@ export function ClassLeaderTopUpModal({
                 type="button"
                 onClick={() => handleQuickAmount(val)}
                 disabled={loading}
-                className="px-4 py-2.5 rounded-xl text-xs font-heading font-semibold text-slate-700 bg-slate-100 hover:bg-cyan-100 hover:text-cyan-700 hover:border-cyan-300 border border-slate-200 transition disabled:opacity-50"
+                className="px-4 py-2.5 rounded-xl text-xs font-heading font-semibold text-slate-700 bg-slate-100 hover:bg-[#D6EFFF] hover:text-[#0284c7] hover:border-[#5CC0F7]/50 border border-slate-200 transition disabled:opacity-50"
               >
                 {formatRupiah(val)}
               </button>
@@ -205,28 +205,28 @@ export function ClassLeaderTopUpModal({
 
         {/* Preview */}
         {amount && parseInt(amount) > 0 && (
-          <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+          <div className="p-4 rounded-2xl bg-[#D6EFFF]/45 border border-[#5CC0F7]/35">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs text-emerald-700 font-semibold">Saldo Setelah Top-Up</span>
-              <span className="font-heading font-bold text-lg text-emerald-700">
+              <span className="text-xs text-slate-700 font-semibold">Saldo Setelah Top-Up</span>
+              <span className="font-heading font-bold text-lg text-[#0284c7]">
                 {formatRupiah(targetStudent.balance + parseInt(amount))}
               </span>
             </div>
-            <p className="text-xs text-emerald-600">
+            <p className="text-xs text-slate-600">
               <strong>Catatan:</strong> Saldo langsung bertambah &amp; nominal masuk ke Tagihan Bayar ke Koperasi (tenggat 1x24 jam).
             </p>
           </div>
         )}
 
-        {/* Warning Notice */}
-        <div className="p-4 rounded-2xl bg-amber-50/50 border border-amber-200/60">
+        {/* Info Notice */}
+        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
           <div className="flex gap-3">
-            <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            <AlertCircle className="w-5 h-5 text-[#0284c7] shrink-0 mt-0.5" />
             <div>
-              <p className="text-xs text-amber-900 font-semibold mb-1">
+              <p className="text-xs text-slate-900 font-semibold mb-1">
                 Alur Top-Up Ketua Kelas (Tenggat 1x24 Jam)
               </p>
-              <ul className="text-xs text-amber-700 space-y-1 ml-4 list-disc">
+              <ul className="text-xs text-slate-600 space-y-1 ml-4 list-disc">
                 <li>Saldo teman (atau ketua kelas sendiri) langsung bertambah &amp; log masuk ke Admin Koperasi</li>
                 <li>Nominal otomatis masuk ke Tagihan Bayar ke Koperasi di dashboard kelas &amp; admin</li>
                 <li>Ketua kelas wajib menyetor uang ke Koperasi maksimal <strong>1x24 jam</strong></li>
@@ -241,7 +241,7 @@ export function ClassLeaderTopUpModal({
           <div
             className={`p-3 rounded-2xl text-sm flex items-center gap-2 ${
               message.type === "success"
-                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                ? "bg-[#D6EFFF]/60 text-[#0284c7] border border-[#5CC0F7]/40"
                 : "bg-rose-50 text-rose-700 border border-rose-200"
             }`}
           >

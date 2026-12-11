@@ -435,16 +435,14 @@ export function StudentLayout({
               {pendingTopUps.slice(0, 5).map((log) => (
                 <div
                   key={log.id}
-                  className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200/80 space-y-1"
+                  className="p-3.5 rounded-2xl bg-[#D6EFFF]/40 border border-[#5CC0F7]/35 space-y-1"
                 >
                   <div className="flex items-center justify-between">
                     <Badge
                       variant={
-                        log.status === "approved"
-                          ? "success"
-                          : log.status === "rejected"
+                        log.status === "rejected"
                           ? "danger"
-                          : "warning"
+                          : "primary"
                       }
                       size="sm"
                     >

@@ -180,11 +180,11 @@ export function ClassLeaderTopUpNotifications({
           {logs.map((log) => (
             <div
               key={log.id}
-              className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-3"
+              className="p-4 rounded-2xl bg-[#D6EFFF]/35 border border-[#5CC0F7]/35 space-y-3"
             >
               {/* Class Leader Info */}
-              <div className="flex items-center gap-3 pb-3 border-b border-amber-200/60">
-                <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+              <div className="flex items-center gap-3 pb-3 border-b border-[#5CC0F7]/25">
+                <div className="w-10 h-10 rounded-xl bg-[#5CC0F7] text-white flex items-center justify-center shrink-0">
                   <Crown className="w-5 h-5" />
                 </div>
                 <div className="flex-1">
@@ -196,7 +196,7 @@ export function ClassLeaderTopUpNotifications({
                   </p>
                 </div>
                 <div className="text-right">
-                  <div className="flex items-center gap-1 text-xs text-amber-700">
+                  <div className="flex items-center gap-1 text-xs text-[#0284c7]">
                     <Calendar className="w-3.5 h-3.5" />
                     {formatDate(log.createdAt)}
                   </div>

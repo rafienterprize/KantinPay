@@ -365,7 +365,7 @@ export default function ClassDetailPage({
                     <span className="text-xs font-heading font-medium text-slate-500">
                       Ketua Kelas
                     </span>
-                    <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center">
+                    <div className="w-8 h-8 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center">
                       <Crown className="w-4 h-4" />
                     </div>
                   </div>
@@ -570,7 +570,7 @@ export default function ClassDetailPage({
                       <div
                         className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
                           student.isClassLeader
-                            ? "bg-amber-100 text-amber-600"
+                            ? "bg-[#5CC0F7] text-white"
                             : "bg-[#D6EFFF] text-[#0284c7]"
                         }`}
                       >
@@ -586,7 +586,7 @@ export default function ClassDetailPage({
                             {student.fullName}
                           </h4>
                           {student.isClassLeader && (
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold">
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#D6EFFF] text-[#0284c7] font-semibold">
                               KETUA
                             </span>
                           )}
