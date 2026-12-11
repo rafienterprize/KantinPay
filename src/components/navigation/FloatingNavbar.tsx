@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -23,6 +23,7 @@ export function FloatingNavbar() {
   const [activeSection, setActiveSection] = useState<string>("");
   const [navbarHeights, setNavbarHeights] = useState({ desktop: 60, mobile: 74 });
   const [isScrollingProgrammatically, setIsScrollingProgrammatically] = useState(false);
+  const scrollLockTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const canteenLabel = canteenCount > 0 ? `${canteenCount} Kantin` : "Kantin";
   const navLinks = [
@@ -43,8 +44,6 @@ export function FloatingNavbar() {
   // Measure navbar heights on mount and resize
   useEffect(() => {
     const measureHeights = () => {
-      // Desktop navbar header is at top-5 with py-2.5, estimate ~60px
-      // Mobile top bar is py-2.5 (~10px) + bottom nav is 64px = ~74px total
       setNavbarHeights({
         desktop: 60,
         mobile: 74,
@@ -53,7 +52,14 @@ export function FloatingNavbar() {
 
     measureHeights();
     window.addEventListener("resize", measureHeights);
-    return () => window.removeEventListener("resize", measureHeights);
+    
+    return () => {
+      window.removeEventListener("resize", measureHeights);
+      // Cleanup timer on unmount
+      if (scrollLockTimerRef.current) {
+        clearTimeout(scrollLockTimerRef.current);
+      }
+    };
   }, []);
 
   // Scroll spy to highlight active menu
@@ -61,6 +67,7 @@ export function FloatingNavbar() {
     let frame = 0;
     let lastDetectedSection = "";
     let lastScrollY = 0;
+    let scrollEndTimer: NodeJS.Timeout | null = null;
 
     const handleScroll = () => {
       if (frame) return;
@@ -69,7 +76,7 @@ export function FloatingNavbar() {
         frame = 0;
         const currentScrollY = window.scrollY;
         
-        // Only update scrolled state if it actually changed (above/below 20px threshold)
+        // Only update scrolled state if it actually changed
         const wasScrolled = lastScrollY > 20;
         const isScrolled = currentScrollY > 20;
         if (wasScrolled !== isScrolled) {
@@ -77,36 +84,88 @@ export function FloatingNavbar() {
         }
         lastScrollY = currentScrollY;
 
-        // ✅ Skip scroll spy detection during programmatic scroll
-        // This allows the pill to animate directly to target without intermediate stops
+        // Skip scroll spy during programmatic scrolling
         if (isScrollingProgrammatically) {
           return;
         }
 
-        const sections = ["fitur", "kantin", "catatan", "faq"]
-          .map((id) => ({ id, el: document.getElementById(id) }))
-          .filter((section): section is { id: string; el: HTMLElement } => Boolean(section.el));
-
-        // Activation line aligned with actual scroll offset
-        const isDesktop = window.innerWidth >= 768;
-        const baseHeight = isDesktop ? navbarHeights.desktop : navbarHeights.mobile;
-        const activationLine = baseHeight + 100;
-        
-        let nextActiveSection = "";
-
-        // Find the LAST (most recent) section whose top is at or above the activation line
-        for (let i = sections.length - 1; i >= 0; i--) {
-          const section = sections[i];
-          if (section.el.getBoundingClientRect().top <= activationLine) {
-            nextActiveSection = section.id;
-            break;
+        // IMMEDIATE check: if we're at the very top, set to beranda (no debounce)
+        if (currentScrollY < 100) {
+          if (lastDetectedSection !== "") {
+            lastDetectedSection = "";
+            setActiveSection("");
           }
+          if (scrollEndTimer) {
+            clearTimeout(scrollEndTimer);
+            scrollEndTimer = null;
+          }
+          return;
         }
 
-        // Only update state if section actually changed
-        if (nextActiveSection !== lastDetectedSection) {
-          lastDetectedSection = nextActiveSection;
-          setActiveSection(nextActiveSection);
+        const isDesktopView = window.innerWidth >= 768;
+
+        // Desktop: NO debounce, real-time detection
+        // Mobile: Keep 100ms debounce to prevent bouncing
+        if (isDesktopView) {
+          // Clear any pending timer
+          if (scrollEndTimer) {
+            clearTimeout(scrollEndTimer);
+            scrollEndTimer = null;
+          }
+
+          // INSTANT detection for desktop
+          const sections = ["fitur", "kantin", "catatan", "faq"]
+            .map((id) => ({ id, el: document.getElementById(id) }))
+            .filter((section): section is { id: string; el: HTMLElement } => Boolean(section.el));
+
+          const baseHeight = navbarHeights.desktop;
+          const activationLine = baseHeight + 100;
+          
+          let nextActiveSection = "";
+
+          // Find the section that's currently in view
+          for (let i = sections.length - 1; i >= 0; i--) {
+            const section = sections[i];
+            if (section.el.getBoundingClientRect().top <= activationLine) {
+              nextActiveSection = section.id;
+              break;
+            }
+          }
+
+          // Only update if section changed
+          if (nextActiveSection !== lastDetectedSection) {
+            lastDetectedSection = nextActiveSection;
+            setActiveSection(nextActiveSection);
+          }
+        } else {
+          // Mobile: Keep debounce to prevent bouncing
+          if (scrollEndTimer) {
+            clearTimeout(scrollEndTimer);
+          }
+
+          scrollEndTimer = setTimeout(() => {
+            const sections = ["fitur", "kantin", "catatan", "faq"]
+              .map((id) => ({ id, el: document.getElementById(id) }))
+              .filter((section): section is { id: string; el: HTMLElement } => Boolean(section.el));
+
+            const baseHeight = navbarHeights.mobile;
+            const activationLine = baseHeight + 100;
+            
+            let nextActiveSection = "";
+
+            for (let i = sections.length - 1; i >= 0; i--) {
+              const section = sections[i];
+              if (section.el.getBoundingClientRect().top <= activationLine) {
+                nextActiveSection = section.id;
+                break;
+              }
+            }
+
+            if (nextActiveSection !== lastDetectedSection) {
+              lastDetectedSection = nextActiveSection;
+              setActiveSection(nextActiveSection);
+            }
+          }, 100); // Mobile keeps 100ms debounce
         }
       });
     };
@@ -119,6 +178,7 @@ export function FloatingNavbar() {
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", handleScroll);
       if (frame) window.cancelAnimationFrame(frame);
+      if (scrollEndTimer) clearTimeout(scrollEndTimer);
     };
   }, [navbarHeights, isScrollingProgrammatically]);
 
@@ -129,30 +189,35 @@ export function FloatingNavbar() {
     e.preventDefault();
     e.stopPropagation();
 
+    // Clear any existing lock timer from previous clicks
+    if (scrollLockTimerRef.current) {
+      clearTimeout(scrollLockTimerRef.current);
+      scrollLockTimerRef.current = null;
+    }
+
+    // IMMEDIATELY set target and disable scroll spy
+    setIsScrollingProgrammatically(true);
+    setActiveSection(targetId === "top" ? "" : targetId);
+
     if (targetId === "top") {
-      // Scroll to top
-      setActiveSection("");
-      setIsScrollingProgrammatically(true);
-      
       if (scrollTo) {
-        // ✅ Use onComplete callback - when scroll truly finishes
         scrollTo(0, { 
           offset: 0, 
-          duration: 1.2,
+          duration: 0.8,
           onComplete: () => {
-            // ✅ TRUST we arrived at top, confirm and re-enable scroll spy
-            // This ensures navbar is ALWAYS correct, no detection gap
-            setActiveSection("");
-            setIsScrollingProgrammatically(false);
+            // Lock for shorter time (100ms) for better responsiveness
+            scrollLockTimerRef.current = setTimeout(() => {
+              setIsScrollingProgrammatically(false);
+              scrollLockTimerRef.current = null;
+            }, 100);
           }
         });
       } else {
         window.scrollTo({ top: 0, behavior: "smooth" });
-        // Fallback: use 1.3s timeout for native scroll
-        setTimeout(() => {
-          setActiveSection("");
+        scrollLockTimerRef.current = setTimeout(() => {
           setIsScrollingProgrammatically(false);
-        }, 1300);
+          scrollLockTimerRef.current = null;
+        }, 900);
       }
       
       window.history.replaceState(null, "", window.location.pathname);
@@ -161,44 +226,29 @@ export function FloatingNavbar() {
 
     const targetElement = document.getElementById(targetId);
     if (targetElement) {
-      // ✅ Enable flag BEFORE setting active section and scrolling
-      setIsScrollingProgrammatically(true);
-      
-      // Set active section immediately for visual feedback
-      setActiveSection(targetId);
-      
-      // Use dynamic offset based on navbar heights
       const scrollOffset = getScrollOffset();
       
       if (scrollTo) {
-        // ✅ onComplete: Scroll animation truly finished
-        // No race conditions, no detection gaps, just confirm and proceed
         scrollTo(targetElement, {
           offset: scrollOffset,
-          duration: 1.25,
+          duration: 0.8,
           onComplete: () => {
-            // ✅ CRITICAL FIX: Set navbar to target again in onComplete
-            // This ensures we're ALWAYS correct, not waiting for detection
-            // Scroll spy acts as confirmation, not as the decider
-            setActiveSection(targetId);
-            
-            // ✅ Now safe to re-enable scroll spy
-            // Navbar already correct, scroll spy just monitors natural scrolling
-            setIsScrollingProgrammatically(false);
+            // Lock for 100ms after completion (reduced from 200ms)
+            scrollLockTimerRef.current = setTimeout(() => {
+              setIsScrollingProgrammatically(false);
+              scrollLockTimerRef.current = null;
+            }, 100);
           }
         });
       } else {
         targetElement.scrollIntoView({ behavior: "smooth", block: "start" });
-        // Fallback: use 1.4s timeout for native scroll
-        setTimeout(() => {
-          setActiveSection(targetId);
+        scrollLockTimerRef.current = setTimeout(() => {
           setIsScrollingProgrammatically(false);
-        }, 1400);
+          scrollLockTimerRef.current = null;
+        }, 900);
       }
 
       window.history.pushState(null, "", `#${targetId}`);
-    } else {
-      console.warn(`Target #${targetId} not found`);
     }
   };
 
