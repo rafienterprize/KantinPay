@@ -414,47 +414,47 @@ export default function SettlementPage() {
             </div>
 
             {feedback && (
-              <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs flex items-center gap-2">
+              <div className="p-3 rounded-2xl bg-[#D6EFFF]/60 border border-[#5CC0F7]/40 text-[#0284c7] text-xs flex items-center gap-2 font-medium">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>{feedback}</span>
               </div>
             )}
 
-            <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+            <div className="pt-3 border-t border-slate-100 flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setSelectedSettlement(null)}
-                className="rounded-2xl"
+                className={`rounded-2xl h-10 text-xs whitespace-nowrap ${
+                  selectedSettlement.status === "settled" ? "w-full" : "sm:px-5"
+                }`}
               >
                 Tutup
               </Button>
 
-              <div className="flex items-center gap-2">
-                {selectedSettlement.status === "pending" && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    loading={processLoading}
-                    onClick={() => handleUpdateStatus("process")}
-                    className="rounded-2xl"
-                  >
-                    Tandai Sedang Diproses
-                  </Button>
-                )}
+              {selectedSettlement.status === "pending" && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  loading={processLoading}
+                  onClick={() => handleUpdateStatus("process")}
+                  className="flex-1 rounded-2xl h-10 text-xs whitespace-nowrap"
+                >
+                  Tandai Diproses
+                </Button>
+              )}
 
-                {selectedSettlement.status !== "settled" && (
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    loading={processLoading}
-                    onClick={() => handleUpdateStatus("settle")}
-                    className="rounded-2xl px-5"
-                  >
-                    Konfirmasi Pencairan Selesai
-                  </Button>
-                )}
-              </div>
+              {selectedSettlement.status !== "settled" && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  loading={processLoading}
+                  onClick={() => handleUpdateStatus("settle")}
+                  className="flex-1 rounded-2xl h-10 text-xs whitespace-nowrap"
+                >
+                  Cairkan Selesai
+                </Button>
+              )}
             </div>
           </div>
         )}
