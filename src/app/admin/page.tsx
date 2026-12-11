@@ -162,7 +162,7 @@ export default function AdminDashboardPage() {
                 <h3 className="text-2xl font-heading font-bold text-slate-900">
                   {data.kpis.totalStudents} Siswa
                 </h3>
-                <p className="text-[11px] text-emerald-600 font-heading font-semibold mt-1">
+                <p className="text-[11px] text-slate-500 font-heading mt-1">
                   {data.kpis.totalStudents > 0 ? "Terdaftar di Sistem" : "Belum Ada Siswa"}
                 </p>
               </div>
@@ -198,7 +198,7 @@ export default function AdminDashboardPage() {
                 <h3 className="text-2xl font-heading font-bold text-slate-900">
                   {data.kpis.totalTransactions} Transaksi
                 </h3>
-                <p className="text-[11px] text-emerald-600 font-heading font-semibold mt-1">
+                <p className="text-[11px] text-slate-500 font-heading mt-1">
                   Hari Ini Selesai
                 </p>
               </div>

@@ -169,7 +169,7 @@ export default function ClassesPage() {
                 <h3 className="text-2xl font-heading font-bold text-slate-900">
                   {classes.length} Kelas
                 </h3>
-                <p className="text-[11px] text-emerald-600 font-heading font-semibold mt-1">
+                <p className="text-[11px] text-slate-500 font-heading mt-1">
                   100% Terdaftar Aktif
                 </p>
               </div>
@@ -237,10 +237,12 @@ export default function ClassesPage() {
                   {formatRupiah(billingSummary.totalUnpaidAmount)}
                 </h3>
                 <p
-                  className={`text-[11px] font-heading font-semibold mt-1 ${
-                    billingSummary.unpaidClassesCount > 0
-                      ? "text-amber-700"
-                      : "text-emerald-600"
+                  className={`text-[11px] font-heading mt-1 ${
+                    billingSummary.frozenClassesCount > 0
+                      ? "text-rose-600 font-semibold"
+                      : billingSummary.unpaidClassesCount > 0
+                      ? "text-[#0284c7] font-semibold"
+                      : "text-slate-500"
                   }`}
                 >
                   {billingSummary.unpaidClassesCount > 0

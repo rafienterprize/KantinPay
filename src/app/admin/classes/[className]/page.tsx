@@ -278,7 +278,7 @@ export default function ClassDetailPage({
                   <h3 className="text-2xl font-heading font-bold text-slate-900">
                     {students.length} Siswa
                   </h3>
-                  <p className="text-[11px] text-emerald-600 font-heading font-semibold mt-1">
+                  <p className="text-[11px] text-slate-500 font-heading mt-1">
                     100% Akun Aktif
                   </p>
                 </div>
@@ -332,12 +332,12 @@ export default function ClassDetailPage({
                   </h3>
                   <div className="mt-1 flex items-center justify-between gap-2">
                     <p
-                      className={`text-[11px] font-heading font-semibold ${
+                      className={`text-[11px] font-heading ${
                         isFrozen
-                          ? "text-rose-600"
+                          ? "text-rose-600 font-semibold"
                           : unpaidAmount > 0
-                          ? "text-amber-700"
-                          : "text-emerald-600"
+                          ? "text-[#0284c7] font-semibold"
+                          : "text-slate-500"
                       }`}
                     >
                       {isFrozen
