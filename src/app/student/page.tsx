@@ -309,7 +309,7 @@ export default function StudentDashboardPage() {
 
               {user.isClassLeader && (
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-heading px-3 py-1.5 rounded-2xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1.5 font-medium">
+                  <span className="text-xs font-heading px-3 py-1.5 rounded-2xl bg-[#D6EFFF] text-[#0284c7] border border-[#5CC0F7]/40 flex items-center gap-1.5 font-medium">
                     <Crown className="w-3.5 h-3.5" />
                     Ketua Kelas {user.className}
                   </span>

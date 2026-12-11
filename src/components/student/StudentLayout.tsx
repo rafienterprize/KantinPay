@@ -372,7 +372,7 @@ export function StudentLayout({
                     {activeUser.className}
                   </p>
                   {activeUser.isClassLeader && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-heading font-semibold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-heading font-semibold text-[#0284c7] bg-[#D6EFFF] border border-[#5CC0F7]/40 px-2 py-0.5 rounded-full">
                       <Crown className="w-3 h-3" />
                       Ketua Kelas
                     </span>
@@ -558,7 +558,7 @@ export function StudentLayout({
               <h4 className="font-heading font-bold text-slate-900 text-sm flex items-center gap-1.5">
                 {user?.fullName || "Siswa"}
                 {user?.isClassLeader && (
-                  <Crown className="w-4 h-4 text-amber-500" />
+                  <Crown className="w-4 h-4 text-[#0284c7]" />
                 )}
               </h4>
               <p className="text-xs text-slate-500">

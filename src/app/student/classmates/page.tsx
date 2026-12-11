@@ -176,7 +176,7 @@ export default function ClassmatesPage() {
 
               {user?.isClassLeader && (
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-heading px-3 py-1.5 rounded-2xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1.5 font-medium">
+                  <span className="text-xs font-heading px-3 py-1.5 rounded-2xl bg-[#D6EFFF] text-[#0284c7] border border-[#5CC0F7]/40 flex items-center gap-1.5 font-medium">
                     <Crown className="w-3.5 h-3.5" />
                     Akses Top-Up Aktif
                   </span>
@@ -290,7 +290,7 @@ export default function ClassmatesPage() {
                       <div
                         className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
                           student.isClassLeader
-                            ? "bg-amber-100 text-amber-600"
+                            ? "bg-[#D6EFFF] text-[#0284c7]"
                             : "bg-[#D6EFFF] text-[#0284c7]"
                         }`}
                       >
@@ -306,7 +306,7 @@ export default function ClassmatesPage() {
                             {student.fullName}
                           </h4>
                           {student.isClassLeader && (
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold">
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#D6EFFF] text-[#0284c7] font-semibold">
                               KETUA
                             </span>
                           )}
