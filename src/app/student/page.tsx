@@ -606,25 +606,25 @@ export default function StudentDashboardPage() {
                       Status PayLater Saya
                     </h4>
                   </div>
-                  <span
-                    className={`text-[10px] px-2.5 py-1 rounded-full font-heading font-bold shrink-0 ${
-                      stats.payLater.isBalanceFrozen
-                        ? "bg-rose-100 text-rose-700"
+                  {(stats.payLater.isBalanceFrozen ||
+                    stats.payLater.isCooldownActive ||
+                    stats.payLater.usedAmount > 0) && (
+                    <span
+                      className={`text-[10px] px-2.5 py-1 rounded-full font-heading font-bold shrink-0 ${
+                        stats.payLater.isBalanceFrozen
+                          ? "bg-rose-100 text-rose-700"
+                          : stats.payLater.isCooldownActive
+                          ? "bg-slate-100 text-slate-600"
+                          : "bg-[#D6EFFF] text-[#0284c7]"
+                      }`}
+                    >
+                      {stats.payLater.isBalanceFrozen
+                        ? "Saldo Dibekukan"
                         : stats.payLater.isCooldownActive
-                        ? "bg-slate-100 text-slate-600"
-                        : stats.payLater.usedAmount > 0
-                        ? "bg-[#D6EFFF] text-[#0284c7]"
-                        : "bg-emerald-50 text-emerald-700"
-                    }`}
-                  >
-                    {stats.payLater.isBalanceFrozen
-                      ? "Saldo Dibekukan"
-                      : stats.payLater.isCooldownActive
-                      ? `Cooldown ${stats.payLater.cooldownRemainingDays} Hari`
-                      : stats.payLater.usedAmount > 0
-                      ? `Tagihan Aktif (${stats.payLater.currentDueDays} Hari)`
-                      : "Tersedia"}
-                  </span>
+                        ? `Cooldown ${stats.payLater.cooldownRemainingDays} Hari`
+                        : `Tagihan Aktif (${stats.payLater.currentDueDays} Hari)`}
+                    </span>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 text-xs">
