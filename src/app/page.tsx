@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, lazy, Suspense } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import {
   Utensils,
   Smartphone,
@@ -16,14 +17,22 @@ import {
   Coins,
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
-import { VantaCloudsBackground } from "@/components/ui/VantaCloudsBackground";
-import { HeroPhone3D } from "@/components/ui/HeroPhone3D";
 import { FloatingNavbar } from "@/components/navigation/FloatingNavbar";
 import { AnimatedHeading } from "@/components/ui/AnimatedHeading";
 import { AnimatedCard, AnimatedFadeIn } from "@/components/ui/AnimatedCard";
-import { Footer } from "@/components/ui/Footer";
+import { LightweightPhone } from "@/components/ui/LightweightPhone";
 import { useLenisScroll } from "@/components/providers/SmoothScrollProvider";
 import { useCanteenCount } from "@/hooks/useCanteenCount";
+
+// Hero components: DON'T lazy load - they're immediately visible (above the fold)
+import { VantaCloudsBackground } from "@/components/ui/VantaCloudsBackground";
+import { HeroPhone3D } from "@/components/ui/HeroPhone3D";
+
+// Footer: Lazy load - it's below the fold
+const Footer = dynamic(
+  () => import("@/components/ui/Footer").then(mod => ({ default: mod.Footer })),
+  { ssr: false }
+);
 
 export default function LandingPage() {
   const { scrollTo } = useLenisScroll();
@@ -31,6 +40,7 @@ export default function LandingPage() {
   const canteenCount = useCanteenCount();
   const canteenLabel = canteenCount > 0 ? `${canteenCount} Kantin` : "Kantin";
   const canteenLower = canteenCount > 0 ? `${canteenCount} kantin` : "kantin";
+  
   // FAQ accordion active item state
   const [activeFaq, setActiveFaq] = useState<string | null>("faq-1");
   const [activeFaqCategory, setActiveFaqCategory] = useState<string>("all");
@@ -51,7 +61,7 @@ export default function LandingPage() {
       const root = decorativeBackgroundRef.current;
       const observer = new IntersectionObserver(
         ([entry]) => setAnimationState(root, entry.isIntersecting),
-        { rootMargin: "300px 0px" }
+        { rootMargin: "100px 0px" } // Reduced from 300px - more aggressive
       );
       observer.observe(root);
       cleanup.push(() => observer.disconnect());
@@ -60,7 +70,7 @@ export default function LandingPage() {
     document.querySelectorAll("[data-lp-marquee]").forEach((marquee) => {
       const observer = new IntersectionObserver(
         ([entry]) => setAnimationState(marquee, entry.isIntersecting),
-        { rootMargin: "200px 0px" }
+        { rootMargin: "50px 0px" } // Reduced from 200px
       );
       observer.observe(marquee);
       cleanup.push(() => observer.disconnect());
@@ -177,89 +187,29 @@ export default function LandingPage() {
 
       <div className="min-h-screen bg-[#FFFFFF] text-slate-800 selection:bg-[#D6EFFF] pb-24 md:pb-0 relative overflow-x-clip" suppressHydrationWarning>
       {/* Full Page Animated Background - Middle & Bottom Sections (desktop only to keep mobile silky smooth) */}
+      {/* Simplified: Reduce number of animated elements for better performance */}
       <div ref={decorativeBackgroundRef} className="hidden md:block absolute inset-0 w-full h-full pointer-events-none z-0 overflow-hidden">
         {/* ===== MIDDLE SECTION (1000-2000px) ===== */}
         
-        {/* Large Gradient Blobs - Middle */}
-        <div className="absolute top-[1100px] right-20 w-[380px] h-[380px] rounded-full bg-gradient-to-tl from-[#D6EFFF]/35 to-transparent blur-3xl animate-float-slow animation-delay-3000" />
-        <div className="absolute top-[1500px] left-10 w-[420px] h-[420px] rounded-full bg-gradient-to-br from-[#5CC0F7]/25 to-transparent blur-3xl animate-float-slow animation-delay-1000" />
+        {/* Large Gradient Blobs - Middle (reduced from 2 to 2 but with simpler animations) */}
+        <div className="absolute top-[1100px] right-20 w-[380px] h-[380px] rounded-full bg-gradient-to-tl from-[#D6EFFF]/30 to-transparent blur-3xl opacity-80" />
+        <div className="absolute top-[1500px] left-10 w-[420px] h-[420px] rounded-full bg-gradient-to-br from-[#5CC0F7]/20 to-transparent blur-3xl opacity-80" />
 
-        {/* Dot Grid - Middle Right */}
-        <div className="absolute top-[1250px] right-24 w-48 h-48 animate-wave-vertical">
-          <div className="grid grid-cols-5 gap-4">
-            {Array.from({ length: 25 }).map((_, i) => (
-              <div key={`dot-mr-${i}`} className="w-1.5 h-1.5 rounded-full bg-[#38bdf8]/20 animate-pulse-move" style={{ animationDelay: `${i * 0.12}s` }} />
-            ))}
-          </div>
-        </div>
-
-        {/* Dashed Circle - Middle Left */}
-        <svg className="absolute top-[1400px] left-32 w-52 h-52 animate-rotate-slow-reverse" viewBox="0 0 200 200">
-          <circle cx="100" cy="100" r="85" fill="none" stroke="#38bdf8" strokeWidth="2" strokeDasharray="8 8" opacity="0.22" />
+        {/* Dashed Circle - Middle Left (removed animate-rotate for performance) */}
+        <svg className="absolute top-[1400px] left-32 w-52 h-52 opacity-20" viewBox="0 0 200 200">
+          <circle cx="100" cy="100" r="85" fill="none" stroke="#38bdf8" strokeWidth="2" strokeDasharray="8 8" />
         </svg>
-
-        {/* Wavy Lines - Middle Right */}
-        <svg className="absolute top-[1650px] right-28 w-36 h-20 opacity-22 animate-float-horizontal animation-delay-2000" viewBox="0 0 200 100">
-          <path d="M0,50 Q25,30 50,50 T100,50 T150,50 T200,50" fill="none" stroke="#38bdf8" strokeWidth="2.5">
-            <animate attributeName="d" dur="5s" repeatCount="indefinite"
-              values="M0,50 Q25,30 50,50 T100,50 T150,50 T200,50;
-                      M0,50 Q25,65 50,50 T100,50 T150,50 T200,50;
-                      M0,50 Q25,30 50,50 T100,50 T150,50 T200,50" />
-          </path>
-          <path d="M0,65 Q25,45 50,65 T100,65 T150,65 T200,65" fill="none" stroke="#38bdf8" strokeWidth="2.5">
-            <animate attributeName="d" dur="5s" begin="0.7s" repeatCount="indefinite"
-              values="M0,65 Q25,45 50,65 T100,65 T150,65 T200,65;
-                      M0,65 Q25,80 50,65 T100,65 T150,65 T200,65;
-                      M0,65 Q25,45 50,65 T100,65 T150,65 T200,65" />
-          </path>
-        </svg>
-
-        {/* Small Elements - Middle */}
-        <div className="absolute top-[1300px] left-1/3 w-14 h-1 bg-[#5CC0F7]/25 rounded-full animate-float-horizontal animation-delay-1000" />
-        <div className="absolute top-[1550px] right-1/4 w-7 h-7 rounded-full border-2 border-[#5CC0F7]/18 animate-bounce-subtle animation-delay-2000" />
 
         {/* ===== BOTTOM SECTION (2000-3200px) ===== */}
         
-        {/* Large Gradient Blobs - Bottom */}
-        <div className="absolute top-[2200px] left-1/4 w-[400px] h-[400px] rounded-full bg-gradient-to-tr from-[#38bdf8]/22 to-transparent blur-3xl animate-float-slow animation-delay-4000" />
-        <div className="absolute top-[2800px] right-16 w-[360px] h-[360px] rounded-full bg-gradient-to-bl from-[#D6EFFF]/30 to-transparent blur-3xl animate-float-slow animation-delay-2000" />
+        {/* Large Gradient Blobs - Bottom (static for performance) */}
+        <div className="absolute top-[2200px] left-1/4 w-[400px] h-[400px] rounded-full bg-gradient-to-tr from-[#38bdf8]/18 to-transparent blur-3xl opacity-80" />
+        <div className="absolute top-[2800px] right-16 w-[360px] h-[360px] rounded-full bg-gradient-to-bl from-[#D6EFFF]/25 to-transparent blur-3xl opacity-80" />
 
-        {/* Dot Grid - Bottom Left */}
-        <div className="absolute top-[2400px] left-20 w-52 h-52 animate-float-diagonal animation-delay-3000">
-          <div className="grid grid-cols-6 gap-3.5">
-            {Array.from({ length: 30 }).map((_, i) => (
-              <div key={`dot-bl-${i}`} className="w-1.5 h-1.5 rounded-full bg-[#D6EFFF]/35 animate-pulse-move" style={{ animationDelay: `${i * 0.11}s` }} />
-            ))}
-          </div>
-        </div>
-
-        {/* Dashed Circle - Bottom Right */}
-        <svg className="absolute top-[2650px] right-36 w-48 h-48 animate-rotate-slow" viewBox="0 0 200 200">
-          <circle cx="100" cy="100" r="78" fill="none" stroke="#5CC0F7" strokeWidth="2" strokeDasharray="10 10" opacity="0.24" />
+        {/* Dashed Circle - Bottom Right (static) */}
+        <svg className="absolute top-[2650px] right-36 w-48 h-48 opacity-22" viewBox="0 0 200 200">
+          <circle cx="100" cy="100" r="78" fill="none" stroke="#5CC0F7" strokeWidth="2" strokeDasharray="10 10" />
         </svg>
-
-        {/* Wavy Lines - Bottom Center */}
-        <svg className="absolute top-[2950px] left-1/3 w-36 h-20 opacity-25 animate-float-horizontal animation-delay-3000" viewBox="0 0 200 100">
-          <path d="M0,50 Q25,30 50,50 T100,50 T150,50 T200,50" fill="none" stroke="#5CC0F7" strokeWidth="2.5">
-            <animate attributeName="d" dur="4.5s" repeatCount="indefinite"
-              values="M0,50 Q25,30 50,50 T100,50 T150,50 T200,50;
-                      M0,50 Q25,68 50,50 T100,50 T150,50 T200,50;
-                      M0,50 Q25,30 50,50 T100,50 T150,50 T200,50" />
-          </path>
-          <path d="M0,65 Q25,45 50,65 T100,65 T150,65 T200,65" fill="none" stroke="#5CC0F7" strokeWidth="2.5">
-            <animate attributeName="d" dur="4.5s" begin="0.6s" repeatCount="indefinite"
-              values="M0,65 Q25,45 50,65 T100,65 T150,65 T200,65;
-                      M0,65 Q25,83 50,65 T100,65 T150,65 T200,65;
-                      M0,65 Q25,45 50,65 T100,65 T150,65 T200,65" />
-          </path>
-        </svg>
-
-        {/* Small Elements - Bottom */}
-        <svg className="absolute top-[2500px] right-20 w-18 h-18 opacity-16 animate-wave-vertical animation-delay-1000" viewBox="0 0 100 100">
-          <path d="M10,10 L10,50 L50,50" fill="none" stroke="#38bdf8" strokeWidth="3" strokeLinecap="round" />
-        </svg>
-        <div className="absolute top-[2750px] left-1/4 w-5 h-5 rounded-full bg-[#5CC0F7]/15 animate-bounce-subtle animation-delay-3000" />
-        <div className="absolute top-[3050px] right-1/3 w-12 h-1 bg-[#38bdf8]/22 rounded-full animate-float-horizontal animation-delay-4000" />
 
       </div>
 
@@ -546,9 +496,9 @@ export default function LandingPage() {
          ========================================================================= */}
       <section id="kantin" className="relative py-20 sm:py-28 px-4 sm:px-6 max-w-6xl mx-auto border-t border-slate-100 z-10">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center relative z-10">
-          {/* Left: 3D Phone showing WhatsApp Bot */}
+          {/* Left: Static CSS Phone showing WhatsApp Bot (no animations!) */}
           <div className="flex justify-center relative order-2 lg:order-1">
-            <HeroPhone3D restAngle={0.14}>
+            <LightweightPhone>
                 {/* WhatsApp Chat Header */}
                 <div className="bg-emerald-600 text-white p-3 flex items-center gap-2 shrink-0">
                   <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center font-bold text-xs font-heading">
@@ -606,7 +556,7 @@ export default function LandingPage() {
                     </div>
                   </div>
                 </div>
-            </HeroPhone3D>
+            </LightweightPhone>
           </div>
 
           {/* Right: Service list (like reference — vertical stacked items with separator) */}
@@ -762,7 +712,7 @@ export default function LandingPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
           {/* Phone Left: 3D Easy Payment Screen */}
           <div className="flex justify-center relative order-2 lg:order-1">
-            <HeroPhone3D restAngle={0.14}>
+            <LightweightPhone>
                 <div className="p-4 flex-1 flex flex-col justify-between bg-white text-center">
                   <div className="space-y-3 pt-2">
                     <div className="w-11 h-11 rounded-2xl bg-[#D6EFFF] text-[#0284c7] mx-auto flex items-center justify-center font-bold text-base font-heading">
@@ -805,7 +755,7 @@ export default function LandingPage() {
                     </p>
                   </div>
                 </div>
-            </HeroPhone3D>
+            </LightweightPhone>
           </div>
 
           {/* Right: Text + Bullet Points */}
@@ -881,7 +831,7 @@ export default function LandingPage() {
 
           {/* Right: 3D Phone History View */}
           <div className="flex justify-center relative">
-            <HeroPhone3D restAngle={-0.14}>
+            <LightweightPhone>
                 <div className="p-3.5 bg-slate-50 flex-1 space-y-2.5 overflow-y-auto">
                   <div className="flex items-center justify-between pt-1">
                     <h4 className="font-heading font-bold text-xs text-slate-900">
@@ -939,7 +889,7 @@ export default function LandingPage() {
                     ))}
                   </div>
                 </div>
-            </HeroPhone3D>
+            </LightweightPhone>
           </div>
         </div>
       </section>
