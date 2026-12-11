@@ -23,8 +23,6 @@ import {
   Wallet,
   GraduationCap,
   CreditCard,
-  EyeOff,
-  Eye,
 } from "lucide-react";
 import { cn, formatRupiah } from "@/lib/utils";
 import { Input } from "@/components/ui/Input";
@@ -81,8 +79,6 @@ export function StudentLayout({
   const router = useRouter();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [accountDeletedModalOpen, setAccountDeletedModalOpen] = useState(false);
-  const [privacyEnabled, setPrivacyEnabled] = useState(Boolean(user?.privacyMode));
-  const [privacyLoading, setPrivacyLoading] = useState(false);
 
   // Detect account deletion in real time (on focus, periodic poll, or page event)
   useEffect(() => {
@@ -126,35 +122,6 @@ export function StudentLayout({
     window.location.href = "/login";
   };
 
-  useEffect(() => {
-    if (user && typeof user.privacyMode === "boolean") {
-      setPrivacyEnabled(user.privacyMode);
-    }
-  }, [user?.privacyMode]);
-
-  const handleTogglePrivacyInModal = async () => {
-    if (privacyLoading) return;
-    const nextVal = !privacyEnabled;
-    setPrivacyLoading(true);
-    try {
-      const res = await fetch("/api/student/privacy", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ privacyMode: nextVal }),
-      });
-      if (res.ok) {
-        setPrivacyEnabled(nextVal);
-        setStableUser((prev) => {
-          const updated = prev ? { ...prev, privacyMode: nextVal } : prev;
-          if (updated) cachedStudentUser = updated;
-          return updated;
-        });
-        window.dispatchEvent(new Event("kantinpay:privacy-changed"));
-      }
-    } finally {
-      setPrivacyLoading(false);
-    }
-  };
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [liveNotifications, setLiveNotifications] = useState<NotificationItem[]>([]);
@@ -574,7 +541,7 @@ export function StudentLayout({
                 <Wallet className="w-3.5 h-3.5 text-slate-400" />
                 Saldo Pribadi
               </span>
-              <span className="font-heading font-bold text-emerald-600">
+              <span className="font-heading font-bold text-[#0284c7]">
                 {formatRupiah(user?.balance || 0)}
               </span>
             </div>
@@ -610,49 +577,11 @@ export function StudentLayout({
                 <Calendar className="w-3.5 h-3.5 text-slate-400" />
                 Status Akun
               </span>
-              <span className="font-semibold text-emerald-600 flex items-center gap-1">
+              <span className="font-semibold text-[#0284c7] flex items-center gap-1">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 Aktif & Terverifikasi
               </span>
             </div>
-          </div>
-
-          {/* Mode Privasi Saldo & Transaksi */}
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center shrink-0">
-                  {privacyEnabled ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-heading font-bold text-slate-900">
-                    Privasi Saldo &amp; Transaksi
-                  </p>
-                  <p className="text-[11px] text-[#0284c7] font-semibold">
-                    {privacyEnabled ? "ON • Disembunyikan dari teman" : "OFF • Terlihat di daftar kelas"}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={privacyEnabled}
-                disabled={privacyLoading}
-                onClick={handleTogglePrivacyInModal}
-                className={`relative inline-flex h-7 w-13 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-                  privacyEnabled ? "bg-[#5CC0F7]" : "bg-slate-300"
-                } ${privacyLoading ? "opacity-60" : ""}`}
-              >
-                <span
-                  className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform ${
-                    privacyEnabled ? "translate-x-7" : "translate-x-1"
-                  }`}
-                />
-              </button>
-            </div>
-            <p className="text-[11px] text-slate-600 leading-relaxed">
-              Berlaku <strong className="text-slate-800">timbal balik</strong>: jika ON, teman tidak dapat melihat saldo/transaksi Anda dan Anda juga tidak dapat melihat milik teman. <strong className="text-slate-800">Ketua Kelas &amp; Admin Koperasi tetap dapat melihat</strong>.
-            </p>
           </div>
 
           {/* Mobile Logout Button inside Account Modal */}

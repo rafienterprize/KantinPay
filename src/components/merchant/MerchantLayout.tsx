@@ -244,7 +244,7 @@ export function MerchantLayout({
                 <Calendar className="w-3.5 h-3.5 text-slate-400" />
                 Status Sistem
               </span>
-              <span className="font-semibold text-emerald-600 flex items-center gap-1">
+              <span className="font-semibold text-[#0284c7] flex items-center gap-1">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 Aktif & Terverifikasi
               </span>
