@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { StudentLayout, StudentLayoutUser } from "@/components/student/StudentLayout";
 import {
   Users,
@@ -22,6 +22,7 @@ import {
   ClassLeaderPayLaterTarget,
 } from "@/components/student/ClassLeaderPayLaterRepayModal";
 import { useCanteenCount } from "@/hooks/useCanteenCount";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 
 interface ClassmateRow extends Omit<User, "balance"> {
   balance: number | null;
@@ -47,15 +48,8 @@ export default function ClassmatesPage() {
   const [payLaterRepayTarget, setPayLaterRepayTarget] =
     useState<ClassLeaderPayLaterTarget | null>(null);
 
-  useEffect(() => {
-    fetchData();
-    const onPrivacyChanged = () => fetchData();
-    window.addEventListener("kantinpay:privacy-changed", onPrivacyChanged);
-    return () => window.removeEventListener("kantinpay:privacy-changed", onPrivacyChanged);
-  }, []);
-
-  const fetchData = async () => {
-    setLoading(true);
+  const fetchData = useCallback(async (showSkeleton = true) => {
+    if (showSkeleton) setLoading(true);
     try {
       const userRes = await fetch("/api/auth/me", { cache: "no-store" });
       if (userRes.status === 401) {
@@ -71,22 +65,37 @@ export default function ClassmatesPage() {
 
       if (userRes.ok) {
         const userData = await userRes.json();
-        setUser(userData.user);
+        let nextUser = userData.user;
 
         if (userData.user?.role === "student") {
-          const classmatesRes = await fetch("/api/student/classmates");
+          const classmatesRes = await fetch("/api/student/classmates", { cache: "no-store" });
           if (classmatesRes.ok) {
             const classmatesData = await classmatesRes.json();
             setClassmates(classmatesData.students || []);
+            if (typeof classmatesData.viewerIsLeader === "boolean") {
+              nextUser = { ...nextUser, isClassLeader: classmatesData.viewerIsLeader };
+            }
           }
         }
+        setUser(nextUser);
       }
     } catch (error) {
       console.error("Failed to fetch classmates data:", error);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchData(true);
+    const onPrivacyChanged = () => fetchData(false);
+    window.addEventListener("kantinpay:privacy-changed", onPrivacyChanged);
+    return () => window.removeEventListener("kantinpay:privacy-changed", onPrivacyChanged);
+  }, [fetchData]);
+
+  useRealtimeSync(() => {
+    fetchData(false);
+  });
 
   const filteredClassmates = [...classmates]
     .filter((s) => {
@@ -111,7 +120,23 @@ export default function ClassmatesPage() {
 
   const totalBalance = classmates.reduce((sum, s) => sum + (s.balance ?? 0), 0);
   const totalClassSpent = classmates.reduce((sum, s) => sum + (s.totalSpent ?? 0), 0);
-  const classLeader = classmates.find((s) => s.isClassLeader) || null;
+  const classLeader =
+    classmates.find((s) => s.isClassLeader) ||
+    (user?.isClassLeader
+      ? ({
+          id: user.id,
+          fullName: user.fullName,
+          email: user.email || "",
+          role: "student",
+          studentId: user.studentId,
+          className: user.className,
+          isClassLeader: true,
+          whatsappNumber: user.whatsappNumber || "",
+          balance: user.balance ?? 0,
+          status: "active",
+          createdAt: "",
+        } as ClassmateRow)
+      : null);
 
   if (!loading && user && user.role !== "student") {
     return (
@@ -361,9 +386,6 @@ export default function ClassmatesPage() {
                           <span className="font-heading font-bold text-sm text-slate-900 block">
                             {formatRupiah(student.balance)}
                           </span>
-                          <span className="text-[10px] text-emerald-600 font-medium">
-                            Aktif
-                          </span>
                         </>
                       )}
                     </div>
@@ -419,11 +441,7 @@ export default function ClassmatesPage() {
                             Top Up
                           </Button>
                         </>
-                      ) : (
-                        <span className="text-xs text-emerald-600 font-heading font-semibold bg-emerald-50 px-2.5 py-1 rounded-full">
-                          Aktif
-                        </span>
-                      )}
+                      ) : null}
                     </div>
                   </div>
                 ))}

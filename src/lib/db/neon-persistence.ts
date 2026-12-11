@@ -5,7 +5,7 @@ let tableEnsured = false;
 function getSql() {
   const url = process.env.DATABASE_URL?.trim();
   if (!url) return null;
-  return neon(url);
+  return neon(url, { fetchOptions: { cache: "no-store" } });
 }
 
 async function ensureStateTable() {
