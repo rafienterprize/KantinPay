@@ -629,7 +629,7 @@ export default function AdminPayLaterPage() {
                           log.action === "repay" ? "text-emerald-600" : "text-rose-600"
                         }`}
                       >
-                        {log.action === "repay" ? "-" : "+"}
+                        {log.action === "repay" ? "+" : "-"}
                         {formatRupiah(log.amount)}
                       </span>
                     )}
