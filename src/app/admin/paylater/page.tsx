@@ -290,23 +290,16 @@ export default function AdminPayLaterPage() {
     >
       <div className="space-y-6">
         {/* Header Card */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-white border border-[#D1D1D1]/60 shadow-xs">
-          <div>
-            <span className="text-xs font-heading font-semibold text-[#0284c7] uppercase tracking-wider">
-              Manajemen Kredit &amp; Tagihan Siswa
-            </span>
-            <h1 className="text-2xl font-heading font-bold text-slate-900 mt-0.5">
-              Kelola PayLater Siswa
-            </h1>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Atur batas hari, penurunan tenggat otomatis, masa jeda 1 minggu setelah lunas, serta catat pembayaran cicilan atau pelunasan siswa.
-            </p>
-          </div>
-          <div className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-[#D6EFFF]/50 border border-[#5CC0F7]/30 text-xs font-heading self-start sm:self-auto">
-            <CreditCard className="w-4 h-4 text-[#0284c7]" />
-            <span className="text-slate-700 font-semibold">Limit Maks:</span>
-            <span className="text-[#0284c7] font-bold">{formatRupiah(config.maxLimit)}</span>
-          </div>
+        <div className="p-6 rounded-3xl bg-white border border-[#D1D1D1]/60 shadow-xs">
+          <span className="text-xs font-heading font-semibold text-[#0284c7] uppercase tracking-wider">
+            Manajemen Kredit &amp; Tagihan Siswa
+          </span>
+          <h1 className="text-2xl font-heading font-bold text-slate-900 mt-0.5">
+            Kelola PayLater Siswa
+          </h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Atur batas hari, penurunan tenggat otomatis, masa jeda 1 minggu setelah lunas, serta catat pembayaran cicilan atau pelunasan siswa.
+          </p>
         </div>
 
         {/* Feedback Banner */}
@@ -416,15 +409,22 @@ export default function AdminPayLaterPage() {
                 </p>
               </div>
             </div>
-            <Button
-              type="submit"
-              variant="primary"
-              size="sm"
-              loading={savingConfig}
-              className="rounded-2xl px-5 self-start sm:self-auto"
-            >
-              Simpan Pengaturan
-            </Button>
+            <div className="flex items-center gap-2.5 flex-wrap self-start sm:self-auto">
+              <div className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#D6EFFF]/50 border border-[#5CC0F7]/30 text-xs font-heading">
+                <CreditCard className="w-4 h-4 text-[#0284c7]" />
+                <span className="text-slate-700 font-semibold">Limit Maks:</span>
+                <span className="text-[#0284c7] font-bold">{formatRupiah(config.maxLimit)}</span>
+              </div>
+              <Button
+                type="submit"
+                variant="primary"
+                size="sm"
+                loading={savingConfig}
+                className="rounded-2xl px-5"
+              >
+                Simpan Pengaturan
+              </Button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
