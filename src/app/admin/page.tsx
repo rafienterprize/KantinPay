@@ -12,7 +12,6 @@ import {
   Sparkles,
   Store,
   Calendar,
-  CheckCircle2,
 } from "lucide-react";
 import { formatRupiah } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
@@ -112,13 +111,6 @@ export default function AdminDashboardPage() {
               <p className="text-xs sm:text-sm text-slate-500 mt-1">
                 Pantau seluruh sirkulasi pembayaran digital kantin sekolah dan saldo kasir hari ini.
               </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-heading px-3 py-1.5 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5 font-medium">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Koperasi Buka & Aktif
-              </span>
             </div>
           </div>
         </div>
@@ -302,11 +294,7 @@ export default function AdminDashboardPage() {
                     ))}
                   </div>
                 </div>
-              ) : (
-                <div className="mt-3 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-heading font-semibold text-emerald-700">
-                  Semua tagihan kelas saat ini sudah lunas
-                </div>
-              )}
+              ) : null}
 
               <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
                 <Link
