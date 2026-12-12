@@ -233,16 +233,11 @@ export default function ClassDetailPage({
                     Saldo Dibekukan
                   </span>
                 ) : unpaidAmount > 0 ? (
-                  <span className="text-xs font-heading px-3 py-1.5 rounded-2xl bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1.5 font-semibold">
+                  <span className="text-xs font-heading px-3 py-1.5 rounded-2xl bg-[#D6EFFF] text-[#0284c7] border border-[#5CC0F7]/40 flex items-center gap-1.5 font-semibold">
                     <Clock className="w-3.5 h-3.5" />
                     Tagihan Aktif
                   </span>
-                ) : (
-                  <span className="text-xs font-heading px-3 py-1.5 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5 font-semibold">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    Aktif
-                  </span>
-                )}
+                ) : null}
 
                 <Link
                   href="/admin/classes"
@@ -311,8 +306,6 @@ export default function ClassDetailPage({
                       className={`w-8 h-8 rounded-xl flex items-center justify-center ${
                         isFrozen
                           ? "bg-rose-100 text-rose-600"
-                          : unpaidAmount > 0
-                          ? "bg-amber-100 text-amber-600"
                           : "bg-[#D6EFFF] text-[#0284c7]"
                       }`}
                     >
@@ -324,7 +317,7 @@ export default function ClassDetailPage({
                       isFrozen
                         ? "text-rose-600"
                         : unpaidAmount > 0
-                        ? "text-amber-700"
+                        ? "text-[#0284c7]"
                         : "text-slate-900"
                     }`}
                   >
@@ -399,7 +392,7 @@ export default function ClassDetailPage({
                 className={`rounded-3xl p-6 border shadow-xs space-y-4 ${
                   isFrozen
                     ? "bg-rose-50/70 border-rose-200"
-                    : "bg-amber-50/70 border-amber-200"
+                    : "bg-white border-[#D1D1D1]/60"
                 }`}
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -412,7 +405,7 @@ export default function ClassDetailPage({
                         className={`text-[10px] px-2.5 py-0.5 rounded-full font-heading font-bold ${
                           isFrozen
                             ? "bg-rose-600 text-white"
-                            : "bg-amber-200 text-amber-900"
+                            : "bg-[#D6EFFF] text-[#0284c7]"
                         }`}
                       >
                         {isFrozen ? "DIBEKUKAN (LEWAT 1x24 JAM)" : "BELUM DIBAYAR"}
@@ -450,7 +443,7 @@ export default function ClassDetailPage({
                           setPartialAmount("");
                           setPartialModalOpen(true);
                         }}
-                        className="rounded-2xl text-xs h-9 px-4 bg-white border-amber-300 text-amber-800 hover:bg-amber-100"
+                        className="rounded-2xl text-xs h-9 px-4 bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
                       >
                         <MinusCircle className="w-3.5 h-3.5 mr-1.5" />
                         Kurangi Nominal
@@ -460,7 +453,7 @@ export default function ClassDetailPage({
                         size="sm"
                         loading={payLoading}
                         onClick={() => handlePayBilling("full")}
-                        className="rounded-2xl text-xs h-9 px-4 bg-emerald-600 hover:bg-emerald-700 text-white"
+                        className="rounded-2xl text-xs h-9 px-4"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
                         Sudah Dibayar (Lunas)
@@ -470,7 +463,7 @@ export default function ClassDetailPage({
                 </div>
 
                 {topUpLogs.length > 0 && (
-                  <div className="pt-3 border-t border-slate-200/70 space-y-2">
+                  <div className="pt-3 border-t border-slate-100 space-y-2">
                     <p className="text-[11px] font-heading font-bold text-slate-500 uppercase tracking-wider">
                       Log Top-Up Ketua Kelas ({topUpLogs.length})
                     </p>
@@ -478,7 +471,7 @@ export default function ClassDetailPage({
                       {topUpLogs.slice(0, 6).map((log) => (
                         <div
                           key={log.id}
-                          className="px-3.5 py-2.5 rounded-2xl bg-white/90 border border-slate-200/80 flex items-center justify-between gap-2 text-xs"
+                          className="px-3.5 py-2.5 rounded-2xl bg-slate-50/70 border border-slate-200/70 flex items-center justify-between gap-2 text-xs"
                         >
                           <div className="min-w-0">
                             <p className="font-heading font-bold text-slate-800 truncate">
@@ -500,8 +493,8 @@ export default function ClassDetailPage({
                             <span
                               className={`text-[10px] font-semibold ${
                                 log.status === "approved"
-                                  ? "text-emerald-600"
-                                  : "text-amber-600"
+                                  ? "text-slate-500"
+                                  : "text-[#0284c7]"
                               }`}
                             >
                               {log.status === "approved" ? "Lunas" : "Tagihan Aktif"}
@@ -669,11 +662,11 @@ export default function ClassDetailPage({
         description="Masukkan nominal setoran yang sudah diterima jika pembayaran dari ketua kelas masih kurang."
       >
         <div className="space-y-4 py-2">
-          <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between text-xs">
-            <span className="font-heading font-semibold text-amber-800">
+          <div className="p-3.5 rounded-2xl bg-[#D6EFFF]/50 border border-[#5CC0F7]/35 flex items-center justify-between text-xs">
+            <span className="font-heading font-semibold text-slate-700">
               Sisa Tagihan Saat Ini
             </span>
-            <span className="font-heading font-bold text-base text-amber-900">
+            <span className="font-heading font-bold text-base text-[#0284c7]">
               {formatRupiah(billing?.remainingAmount || 0)}
             </span>
           </div>
