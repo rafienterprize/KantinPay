@@ -223,7 +223,7 @@ export default function ClassmatesPage() {
                   <h3 className="text-2xl font-heading font-bold text-slate-900">
                     {classmates.length} Siswa
                   </h3>
-                  <p className="text-[11px] text-emerald-600 font-heading font-semibold mt-1">
+                  <p className="text-[11px] text-slate-500 font-heading mt-1">
                     Kelas {user?.className}
                   </p>
                 </div>
