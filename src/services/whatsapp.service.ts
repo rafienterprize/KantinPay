@@ -178,6 +178,7 @@ export const whatsappService = {
     ref: string;
     channel: "Website" | "WhatsApp" | "PayLater Website";
     payLaterUsedAmount?: number;
+    payLaterRemainingLimit?: number;
     payLaterDueAt?: string | null;
     payLaterDueDays?: number;
   }): Promise<WhatsAppDispatchResult> {
@@ -201,6 +202,9 @@ export const whatsappService = {
       ...(isPayLater
         ? [
             `• Total Tagihan PayLater: *${fmt(params.payLaterUsedAmount ?? params.amount)}*`,
+            ...(typeof params.payLaterRemainingLimit === "number"
+              ? [`• Sisa Limit PayLater: *${fmt(params.payLaterRemainingLimit)}*`]
+              : []),
             ...(params.payLaterDueAt
               ? [
                   `• Bayar Sebelum: *${formatWibDate(params.payLaterDueAt)}*${
@@ -231,6 +235,7 @@ export const whatsappService = {
     whatsappNumber: string;
     amountPaid: number;
     remainingBill: number;
+    remainingLimit?: number;
     dueAt?: string | null;
     cooldownActive?: boolean;
     cooldownDays?: number;
@@ -255,6 +260,9 @@ export const whatsappService = {
       `Halo *${params.fullName}*, pembayaran tagihan PayLater kamu telah dicatat:`,
       `• Nominal Dibayar: *${fmt(params.amountPaid)}*`,
       `• Sisa Tagihan: *${isFullyPaid ? "Rp 0 (LUNAS)" : fmt(params.remainingBill)}*`,
+      ...(!params.cooldownActive && typeof params.remainingLimit === "number"
+        ? [`• Sisa Limit PayLater Kamu: *${fmt(params.remainingLimit)}*`]
+        : []),
       `• Diterima Oleh: ${params.receivedBy}`,
       ...(isFullyPaid
         ? [

@@ -83,6 +83,7 @@ export async function POST(req: NextRequest) {
             whatsappNumber: student.whatsappNumber,
             amountPaid: Number(amount),
             remainingBill: pl.usedAmount,
+            remainingLimit: pl.remainingLimit,
             dueAt: pl.dueAt,
             cooldownActive: pl.isCooldownActive,
             cooldownDays: cfg.cooldownDays,
