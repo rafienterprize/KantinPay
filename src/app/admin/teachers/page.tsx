@@ -23,6 +23,8 @@ import {
   MessageCircle,
   Phone,
   Users,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
 type SafeTeacher = Omit<User, "passwordHash">;
@@ -38,6 +40,8 @@ export default function AdminTeachersPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedDept, setSelectedDept] = useState("all");
+  const [page, setPage] = useState(1);
+  const limit = 10;
 
   // Add modal
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -104,8 +108,11 @@ export default function AdminTeachersPage() {
   }, [searchTerm, selectedDept]);
 
   useEffect(() => {
+    setPage(1);
     fetchTeachers(false);
   }, [fetchTeachers]);
+
+  const paginatedTeachers = teachers.slice((page - 1) * limit, page * limit);
 
   useRealtimeSync(() => {
     fetchTeachers(true);
@@ -395,7 +402,7 @@ export default function AdminTeachersPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {teachers.map((t) => (
+                  {paginatedTeachers.map((t) => (
                     <tr key={t.id} className="hover:bg-slate-50/60 transition">
                       <td className="py-3.5 px-5">
                         <div className="flex items-center gap-2">
@@ -453,6 +460,46 @@ export default function AdminTeachersPage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+
+          {teachers.length > limit && (
+            <div className="px-6 py-4 bg-slate-50/70 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-heading">
+              <div className="text-slate-500">
+                <span>Baris ditampilkan: </span>
+                <span className="font-bold text-slate-800">{paginatedTeachers.length} baris</span>
+              </div>
+
+              <div className="flex items-center gap-4">
+                <span className="text-slate-500">
+                  Menampilkan:{" "}
+                  <strong className="text-slate-800">
+                    {paginatedTeachers.length} dari {teachers.length} Guru
+                  </strong>
+                </span>
+
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={page <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className="h-8 px-2.5 rounded-xl border-slate-200"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </Button>
+                  <span className="px-2 font-bold text-slate-700">Hal {page}</span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={page * limit >= teachers.length}
+                    onClick={() => setPage((p) => p + 1)}
+                    className="h-8 px-2.5 rounded-xl border-slate-200"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
             </div>
           )}
         </div>
