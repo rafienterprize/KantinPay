@@ -195,11 +195,11 @@ export async function proxy(request: NextRequest) {
 
       if (
         pathname.startsWith("/api/class-leader/") &&
-        (session.role !== "student" || !session.isClassLeader)
+        session.role !== "student"
       ) {
         return applySecurityHeaders(
           NextResponse.json(
-            { error: "Akses ditolak. Khusus Ketua Kelas." },
+            { error: "Akses ditolak. Khusus akun siswa." },
             { status: 403 }
           )
         );
