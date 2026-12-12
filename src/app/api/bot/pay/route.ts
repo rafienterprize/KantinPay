@@ -171,6 +171,7 @@ export async function POST(req: NextRequest) {
             maxLimit: latestPayLater.maxLimit,
             dueDateLabel,
             dueDays: latestPayLater.currentDueDays,
+            isBalanceFrozen: latestPayLater.isBalanceFrozen,
           }
         : null,
     });

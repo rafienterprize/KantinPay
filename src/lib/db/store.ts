@@ -503,6 +503,7 @@ class DataStore {
       createdAt: new Date().toISOString(),
     };
     this.transactions.unshift(transaction);
+    this.syncSettlementsFromCanteens();
 
     const topUpRecord: TopUpRecord = {
       id: `rec-${Date.now()}`,
@@ -611,8 +612,6 @@ class DataStore {
       createdAt: new Date().toISOString(),
     };
     this.transactions.unshift(transaction);
-
-    // Update settlement record for this canteen
     this.syncSettlementsFromCanteens();
 
     return {
@@ -1376,6 +1375,7 @@ class DataStore {
       createdAt: new Date().toISOString(),
     };
     this.transactions.unshift(transaction);
+    this.syncSettlementsFromCanteens();
 
     this.payLaterLogs.unshift({
       id: `pllog-${Date.now()}`,
