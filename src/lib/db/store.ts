@@ -588,6 +588,13 @@ class DataStore {
       return { success: false, message: "Kantin tujuan tidak ditemukan" };
     }
 
+    if (this.hasRecentDuplicatePayment(student.id, canteen.id, amount)) {
+      return {
+        success: false,
+        message: "Transaksi yang sama baru saja diproses beberapa detik lalu. Cek riwayat agar saldo tidak terpotong dua kali.",
+      };
+    }
+
     // Atomic execution
     student.balance -= amount;
     student.updatedAt = new Date().toISOString();
@@ -620,6 +627,19 @@ class DataStore {
       transaction: transaction,
       remainingBalance: student.balance,
     };
+  }
+
+  private hasRecentDuplicatePayment(userId: string, canteenId: string, amount: number): boolean {
+    const now = Date.now();
+    return this.transactions.some(
+      (t) =>
+        t.type === "payment" &&
+        t.status === "success" &&
+        t.studentId === userId &&
+        t.canteenId === canteenId &&
+        t.amount === amount &&
+        now - new Date(t.createdAt).getTime() < 5000
+    );
   }
 
   private getWibDateKey(isoOrDate: string | Date = new Date()): string {
@@ -1311,6 +1331,13 @@ class DataStore {
       return { success: false, message: "Kantin tujuan tidak ditemukan." };
     }
 
+    if (this.hasRecentDuplicatePayment(student.id, canteen.id, amount)) {
+      return {
+        success: false,
+        message: "Transaksi PayLater yang sama baru saja diproses beberapa detik lalu. Cek riwayat agar tidak tercatat dua kali.",
+      };
+    }
+
     const cfg = this.payLaterConfig;
     const baseDays = status.customBaseDueDays ?? cfg.baseDueDays;
     const reducedDays = status.customReducedDueDays ?? cfg.reducedDueDays;
@@ -1875,6 +1902,7 @@ class DataStore {
       await saveNeonState(this.exportSnapshot());
     } catch (err) {
       console.error("[NeonStore] persist error:", err);
+      throw err;
     }
   }
 }

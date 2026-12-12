@@ -141,6 +141,10 @@ export async function POST(req: NextRequest) {
       type: "info",
     });
 
+    // Commit to Neon Postgres FIRST before notifying merchant on WhatsApp
+    // so if DB fails, withNeonWrite rolls back and NO false alert is sent
+    await store.persist();
+
     // Notify merchant on WhatsApp only if enabled for this canteen (non-blocking if gateway fails)
     if (canteen.whatsappNumber && canteen.whatsappNotifyEnabled !== false) {
       await whatsappService

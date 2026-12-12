@@ -95,6 +95,9 @@ export async function POST(req: NextRequest) {
       type: "info",
     });
 
+    // Commit to Neon Postgres FIRST before dispatching external WhatsApp receipts
+    await store.persist();
+
     await Promise.allSettled([
       teacher.whatsappNumber
         ? whatsappService.sendPaymentReceiptToStudent({

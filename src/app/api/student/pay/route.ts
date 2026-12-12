@@ -148,6 +148,10 @@ export async function POST(req: NextRequest) {
     const latestPayLater =
       paymentMethod === "paylater" ? store.getStudentPayLater(currentUser.id) : null;
 
+    // Commit to Neon Postgres FIRST before dispatching external WhatsApp receipts
+    // so if the database save fails, rollback triggers and NO false WA receipt is sent
+    await store.persist();
+
     // 2-way WhatsApp receipts to both Student & Merchant via Websheet Gateway
     await Promise.allSettled([
       currentUser.whatsappNumber
