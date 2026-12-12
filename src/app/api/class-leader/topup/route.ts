@@ -2,6 +2,7 @@ import { withNeonWrite } from "@/lib/db/with-neon";
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { store } from "@/lib/db/store";
+import { whatsappService } from "@/services/whatsapp.service";
 
 export async function POST(request: NextRequest) {
   return withNeonWrite(async () => {
@@ -69,6 +70,26 @@ export async function POST(request: NextRequest) {
     });
 
     const billing = store.getClassBilling(user.className || "");
+
+    // Commit to Neon Postgres FIRST before sending WhatsApp notification
+    await store.persist();
+
+    if (targetStudent.whatsappNumber) {
+      const isSelf = targetStudent.id === user.id;
+      const sourceLabel = isSelf
+        ? `Diri Sendiri (Ketua Kelas ${user.className || ""})`.trim()
+        : `Ketua Kelas ${user.className || ""} (${user.fullName})`.trim();
+
+      await whatsappService
+        .sendTopUpNotification({
+          fullName: targetStudent.fullName,
+          whatsappNumber: targetStudent.whatsappNumber,
+          amount: numericAmount,
+          newBalance: log.newBalance,
+          sourceLabel,
+        })
+        .catch(() => {});
+    }
 
     return NextResponse.json({
       success: true,
