@@ -114,6 +114,8 @@ export interface PayLaterConfig {
 export interface StudentPayLaterRecord {
   studentId: string;
   usedAmount: number;
+  /** Cumulative PayLater amount used in the current cycle (only resets to 0 after full maxLimit is reached, repaid, and cooldown finishes) */
+  cycleUsedAmount?: number;
   borrowCount: number;
   currentDueDays: number;
   customBaseDueDays?: number;

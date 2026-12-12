@@ -1195,6 +1195,7 @@ class DataStore {
     const record: StudentPayLaterRecord = this.payLaterRecords.get(studentId) || {
       studentId,
       usedAmount: 0,
+      cycleUsedAmount: 0,
       borrowCount: 0,
       currentDueDays: cfg.baseDueDays,
       customBaseDueDays: cfg.baseDueDays,
@@ -1210,26 +1211,33 @@ class DataStore {
       record.usedAmount > 0 && record.dueAt && now > new Date(record.dueAt).getTime()
     );
 
-    // Real balance is frozen whenever PayLater hits max limit (or limit-locked until paid off) OR is overdue
-    const isBalanceFrozen = Boolean(
-      record.usedAmount > 0 &&
-        (record.usedAmount >= cfg.maxLimit || record.isLimitLocked || isOverdue)
-    );
-
     const cooldownEndMs = record.cooldownUntil ? new Date(record.cooldownUntil).getTime() : 0;
     const isCooldownActive = record.usedAmount === 0 && cooldownEndMs > now;
+    const isCooldownExpired = Boolean(record.usedAmount === 0 && record.cooldownUntil && now >= cooldownEndMs);
     const cooldownRemainingDays = isCooldownActive
       ? Math.max(1, Math.ceil((cooldownEndMs - now) / (24 * 60 * 60 * 1000)))
       : 0;
 
-    const remainingLimit = Math.max(0, cfg.maxLimit - record.usedAmount);
+    // Cycle quota: cumulative usage stays deducted even after partial/full repayment until
+    // the full maxLimit is reached, repaid, and the cooldown period finishes.
+    const cycleUsedAmount = isCooldownExpired
+      ? 0
+      : Math.max(record.usedAmount, record.cycleUsedAmount ?? record.usedAmount);
+
+    // Real balance is frozen whenever PayLater hits max limit (or limit-locked until paid off) OR is overdue
+    const isBalanceFrozen = Boolean(
+      record.usedAmount > 0 &&
+        (cycleUsedAmount >= cfg.maxLimit || record.isLimitLocked || isOverdue)
+    );
+
+    const remainingLimit = Math.max(0, cfg.maxLimit - cycleUsedAmount);
 
     let blockReason: string | null = null;
     if (isCooldownActive) {
       blockReason = `PayLater sedang masa jeda (cooldown) selama ${cooldownRemainingDays} hari lagi setelah pelunasan. Saldo asli tetap dapat digunakan.`;
     } else if (isOverdue) {
       blockReason = `Tagihan PayLater melewati batas jatuh tempo. Lunasi tagihan di Koperasi terlebih dahulu.`;
-    } else if (record.isLimitLocked || record.usedAmount >= cfg.maxLimit) {
+    } else if (record.isLimitLocked || cycleUsedAmount >= cfg.maxLimit) {
       blockReason = `Limit PayLater Rp${cfg.maxLimit.toLocaleString("id-ID")} telah tercapai. Lunasi seluruh tagihan hingga Rp 0 terlebih dahulu.`;
     }
 
@@ -1237,6 +1245,7 @@ class DataStore {
 
     return {
       ...record,
+      cycleUsedAmount,
       maxLimit: cfg.maxLimit,
       remainingLimit,
       isOverdue,
@@ -1345,6 +1354,7 @@ class DataStore {
 
     const nextBorrowCount = status.borrowCount + 1;
     const nextUsedAmount = status.usedAmount + amount;
+    const nextCycleUsedAmount = (status.cycleUsedAmount ?? status.usedAmount) + amount;
 
     // Dynamic deadline using per-student configured days:
     // 1st borrow = baseDays (default 3 hari)
@@ -1361,11 +1371,12 @@ class DataStore {
       Date.now() + nextDueDays * 24 * 60 * 60 * 1000
     ).toISOString();
 
-    const hitLimit = nextUsedAmount >= cfg.maxLimit;
+    const hitLimit = nextCycleUsedAmount >= cfg.maxLimit;
 
     const updatedRecord: StudentPayLaterRecord = {
       studentId: student.id,
       usedAmount: nextUsedAmount,
+      cycleUsedAmount: nextCycleUsedAmount,
       borrowCount: nextBorrowCount,
       currentDueDays: nextDueDays,
       customBaseDueDays: baseDays,
@@ -1469,19 +1480,25 @@ class DataStore {
     const remaining = Math.max(0, current.usedAmount - applied);
     const cfg = this.payLaterConfig;
 
+    const effectiveCycleUsed = Math.max(
+      current.usedAmount,
+      current.cycleUsedAmount ?? current.usedAmount
+    );
     const shouldTriggerCooldown =
-      remaining === 0 && (current.isLimitLocked || current.usedAmount >= cfg.maxLimit);
+      remaining === 0 && (current.isLimitLocked || effectiveCycleUsed >= cfg.maxLimit);
 
     let updatedRecord: StudentPayLaterRecord;
     if (remaining === 0) {
-      // Only trigger 1-week cooldown if the student reached the full PayLater max limit (e.g. 200k)
+      // Only trigger 1-week cooldown if cumulative cycle usage reached full PayLater max limit (e.g. 200k).
+      // If paid off before reaching maxLimit (e.g. 15k of 200k), keep cycleUsedAmount so remainingLimit stays 185k!
       const cooldownUntil = shouldTriggerCooldown
         ? new Date(Date.now() + cfg.cooldownDays * 24 * 60 * 60 * 1000).toISOString()
         : null;
       updatedRecord = {
         studentId: student.id,
         usedAmount: 0,
-        borrowCount: 0,
+        cycleUsedAmount: shouldTriggerCooldown ? 0 : effectiveCycleUsed,
+        borrowCount: shouldTriggerCooldown ? 0 : current.borrowCount,
         currentDueDays: current.customBaseDueDays ?? cfg.baseDueDays,
         customBaseDueDays: current.customBaseDueDays ?? cfg.baseDueDays,
         customReducedDueDays: current.customReducedDueDays ?? cfg.reducedDueDays,
@@ -1495,6 +1512,7 @@ class DataStore {
       updatedRecord = {
         studentId: student.id,
         usedAmount: remaining,
+        cycleUsedAmount: effectiveCycleUsed,
         borrowCount: current.borrowCount,
         currentDueDays: current.currentDueDays,
         customBaseDueDays: current.customBaseDueDays ?? cfg.baseDueDays,
@@ -1669,8 +1687,12 @@ class DataStore {
     const updatedRecord: StudentPayLaterRecord = {
       studentId: student.id,
       usedAmount: current.usedAmount,
+      cycleUsedAmount: current.cycleUsedAmount ?? current.usedAmount,
       borrowCount: current.borrowCount,
       currentDueDays: nextDays,
+      customBaseDueDays: current.customBaseDueDays,
+      customReducedDueDays: current.customReducedDueDays,
+      customMinDueDays: current.customMinDueDays,
       dueAt: new Date(nextDueMs).toISOString(),
       isLimitLocked: current.isLimitLocked,
       cooldownUntil: null,
@@ -1737,6 +1759,7 @@ class DataStore {
     const updatedRecord: StudentPayLaterRecord = {
       studentId: student.id,
       usedAmount: current.usedAmount,
+      cycleUsedAmount: current.cycleUsedAmount ?? current.usedAmount,
       borrowCount: current.borrowCount,
       currentDueDays: nextCurrentDueDays,
       customBaseDueDays: baseDueDays,
@@ -1784,7 +1807,8 @@ class DataStore {
     this.payLaterRecords.set(student.id, {
       studentId: student.id,
       usedAmount: current.usedAmount,
-      borrowCount: current.borrowCount,
+      cycleUsedAmount: current.usedAmount === 0 ? 0 : current.cycleUsedAmount ?? current.usedAmount,
+      borrowCount: current.usedAmount === 0 ? 0 : current.borrowCount,
       currentDueDays: current.currentDueDays,
       customBaseDueDays: current.customBaseDueDays,
       customReducedDueDays: current.customReducedDueDays,
