@@ -60,6 +60,7 @@ export async function GET(req: NextRequest) {
             payLater: pl
               ? {
                   usedAmount: pl.usedAmount,
+                  remainingLimit: pl.remainingLimit,
                   maxLimit: pl.maxLimit,
                   dueDateLabel,
                   dueDays: pl.currentDueDays,

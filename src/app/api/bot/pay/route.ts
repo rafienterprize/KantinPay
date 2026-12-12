@@ -9,6 +9,19 @@ import { whatsappService } from "@/services/whatsapp.service";
 
 export const dynamic = "force-dynamic";
 
+const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+function formatWibDueDate(iso?: string | null): string | null {
+  if (!iso) return null;
+  return new Date(new Date(iso).getTime() + WIB_OFFSET_MS).toLocaleDateString("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 export async function POST(req: NextRequest) {
   return withNeonWrite(async () => {
   const auth = verifyBotBridgeRequest(req);
@@ -26,7 +39,10 @@ export async function POST(req: NextRequest) {
       canteenNo?: number;
       nominal?: number;
       note?: string;
+      paymentMethod?: "balance" | "paylater";
     };
+
+    const isPayLater = body.paymentMethod === "paylater";
 
     const student = findStudentByWhatsAppPhone(String(body.phone || ""));
     if (!student) {
@@ -69,16 +85,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const description = body.note?.trim()
-      ? `Pembayaran ${body.note.trim()} di ${canteen.name} (WhatsApp Bot)`
-      : `Pembayaran jajan di ${canteen.name} (WhatsApp Bot)`;
+    if (isPayLater && student.role !== "student") {
+      return NextResponse.json(
+        { ok: false, error: "Fitur PayLater hanya tersedia untuk akun siswa." },
+        { status: 403 }
+      );
+    }
 
-    const result = store.processPayment(
-      student.id,
-      canteen.id,
-      numericAmount,
-      description
-    );
+    const description = body.note?.trim()
+      ? `Pembayaran ${isPayLater ? "PayLater " : ""}${body.note.trim()} di ${canteen.name} (WhatsApp Bot)`
+      : `Pembayaran ${isPayLater ? "PayLater " : ""}jajan di ${canteen.name} (WhatsApp Bot)`;
+
+    const result = isPayLater
+      ? store.borrowPayLater(student.id, canteen.id, numericAmount, description)
+      : store.processPayment(student.id, canteen.id, numericAmount, description);
 
     if (!result.success) {
       return NextResponse.json(
@@ -89,30 +109,35 @@ export async function POST(req: NextRequest) {
 
     const finalBalance = result.remainingBalance ?? student.balance;
     const refId = result.transaction?.id || "KP-WA";
+    const channelLabel = isPayLater ? "PayLater WhatsApp" : "WhatsApp";
     const fmtNominal = `Rp ${numericAmount.toLocaleString("id-ID")}`;
     const fmtSaldo = `Rp ${finalBalance.toLocaleString("id-ID")}`;
+    const latestPayLater = isPayLater ? store.getStudentPayLater(student.id) : null;
+    const dueDateLabel = formatWibDueDate(latestPayLater?.dueAt);
 
     // 2-way in-app notifications (stored in Neon Postgres for Website Student, Merchant & Admin)
     store.addNotification({
       userId: student.id,
-      title: "Pembayaran Berhasil (WhatsApp)",
-      message: `Pembayaran ${fmtNominal} di ${canteen.name} berhasil. Sisa saldo: ${fmtSaldo}.`,
+      title: `Pembayaran Berhasil (${channelLabel})`,
+      message: isPayLater
+        ? `Pembayaran PayLater ${fmtNominal} di ${canteen.name} berhasil. Total tagihan PayLater: Rp ${(latestPayLater?.usedAmount ?? numericAmount).toLocaleString("id-ID")}.`
+        : `Pembayaran ${fmtNominal} di ${canteen.name} berhasil. Sisa saldo: ${fmtSaldo}.`,
       type: "success",
     });
 
     if (canteen.merchantUserId) {
       store.addNotification({
         userId: canteen.merchantUserId,
-        title: "Pembayaran Masuk (WhatsApp)",
-        message: `${student.fullName} (${student.className || "-"}) membayar ${fmtNominal} di ${canteen.name}.`,
+        title: `Pembayaran Masuk (${channelLabel})`,
+        message: `${student.fullName} (${student.className || student.department || "-"}) membayar ${fmtNominal} di ${canteen.name}.`,
         type: "success",
       });
     }
 
     store.addNotification({
       userId: "usr-admin-1",
-      title: "Transaksi Kantin (WhatsApp)",
-      message: `${student.fullName} (${student.className || "-"}) membayar ${fmtNominal} di ${canteen.name}.`,
+      title: `Transaksi Kantin (${channelLabel})`,
+      message: `${student.fullName} (${student.className || student.department || "-"}) membayar ${fmtNominal} di ${canteen.name}${isPayLater ? " via PayLater" : ""}.`,
       type: "info",
     });
 
@@ -124,7 +149,7 @@ export async function POST(req: NextRequest) {
           canteenName: canteen.name,
           whatsappNumber: canteen.whatsappNumber,
           studentName: student.fullName,
-          studentClass: student.className,
+          studentClass: student.className || student.department,
           amount: numericAmount,
           ref: refId,
           channel: "WhatsApp",
@@ -134,10 +159,20 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       ok: true,
+      paymentMethod: isPayLater ? "paylater" : "balance",
       saldoAkhir: finalBalance,
       ref: refId,
       canteenName: canteen.name,
       nominal: numericAmount,
+      payLater: latestPayLater
+        ? {
+            usedAmount: latestPayLater.usedAmount,
+            remainingLimit: latestPayLater.remainingLimit,
+            maxLimit: latestPayLater.maxLimit,
+            dueDateLabel,
+            dueDays: latestPayLater.currentDueDays,
+          }
+        : null,
     });
   } catch (err) {
     console.error("[BotPay] error:", err);
