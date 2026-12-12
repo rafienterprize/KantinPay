@@ -39,7 +39,6 @@ export default function StudentsPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [classFilter, setClassFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all");
   const [balanceFilter, setBalanceFilter] = useState("all");
   const [showFilterModal, setShowFilterModal] = useState(false);
 
@@ -92,7 +91,6 @@ export default function StudentsPage() {
       const params = new URLSearchParams();
       if (searchTerm) params.set("search", searchTerm);
       if (classFilter !== "all") params.set("class", classFilter);
-      if (statusFilter !== "all") params.set("status", statusFilter);
       params.set("page", page.toString());
       params.set("limit", limit.toString());
 
@@ -115,7 +113,7 @@ export default function StudentsPage() {
     } finally {
       setLoading(false);
     }
-  }, [searchTerm, classFilter, statusFilter, balanceFilter, page, limit]);
+  }, [searchTerm, classFilter, balanceFilter, page, limit]);
 
   useEffect(() => {
     fetchStudents(false);
@@ -254,8 +252,8 @@ export default function StudentsPage() {
           </div>
         </div>
 
-        {/* Three Filter Controls matching wireframe */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {/* Filter Controls */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {/* Filter 1: Kelas */}
           <Select
             value={classFilter}
@@ -270,20 +268,7 @@ export default function StudentsPage() {
             className="w-full"
           />
 
-          {/* Filter 2: Status */}
-          <Select
-            value={statusFilter}
-            onChange={(value) => setStatusFilter(value)}
-            options={[
-              { value: "all", label: "Semua Status" },
-              { value: "active", label: "Aktif" },
-              { value: "inactive", label: "Nonaktif" },
-            ]}
-            placeholder="Filter Status"
-            className="w-full"
-          />
-
-          {/* Filter 3: Rentang Saldo */}
+          {/* Filter 2: Rentang Saldo */}
           <Select
             value={balanceFilter}
             onChange={(value) => setBalanceFilter(value)}
@@ -809,7 +794,7 @@ export default function StudentsPage() {
         isOpen={showFilterModal}
         onClose={() => setShowFilterModal(false)}
         title="Filter Data Siswa"
-        description="Saring daftar siswa berdasarkan tingkat kelas, status akun, dan rentang saldo"
+        description="Saring daftar siswa berdasarkan tingkat kelas dan rentang saldo"
       >
         <div className="space-y-5 py-2">
           <div className="space-y-2">
@@ -832,35 +817,6 @@ export default function StudentsPage() {
                   }}
                   className={`px-3 py-2.5 rounded-2xl text-xs font-heading font-semibold border transition cursor-pointer ${
                     classFilter === opt.value
-                      ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
-                      : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
-              Status Akun
-            </label>
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { value: "all", label: "Semua Status" },
-                { value: "active", label: "Aktif" },
-                { value: "inactive", label: "Nonaktif" },
-              ].map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => {
-                    setStatusFilter(opt.value);
-                    setPage(1);
-                  }}
-                  className={`px-3 py-2.5 rounded-2xl text-xs font-heading font-semibold border transition cursor-pointer ${
-                    statusFilter === opt.value
                       ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
                       : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
                   }`}
@@ -906,7 +862,6 @@ export default function StudentsPage() {
               size="sm"
               onClick={() => {
                 setClassFilter("all");
-                setStatusFilter("all");
                 setBalanceFilter("all");
                 setPage(1);
               }}
