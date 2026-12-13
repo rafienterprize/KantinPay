@@ -476,10 +476,10 @@ export default function MerchantDashboard() {
               </div>
             </div>
 
-            {/* Right Card: WhatsApp Notification Toggle + Settlement PDF Invoices */}
-            <div className="rounded-3xl bg-white p-5 border border-[#D1D1D1]/60 shadow-xs flex flex-col justify-between gap-4">
-              {/* Top: WA Notification Toggle */}
-              <div className="flex items-center justify-between gap-4">
+            {/* Right Column: 2 Separate Cards (Notif WA + Invoice Pencairan) */}
+            <div className="flex flex-col gap-4">
+              {/* Card 1: WhatsApp Notification Toggle */}
+              <div className="rounded-3xl bg-white p-5 border border-[#D1D1D1]/60 shadow-xs flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <div
                     className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
@@ -527,45 +527,37 @@ export default function MerchantDashboard() {
                 </button>
               </div>
 
-              {/* Bottom: Settlement PDF Invoices */}
-              <div className="pt-3 border-t border-slate-100 space-y-2.5 flex-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-heading font-semibold text-slate-500 uppercase tracking-wider">
-                    Invoice Pencairan Dana (PDF)
-                  </span>
+              {/* Card 2: Settlement PDF Invoices (Separate standalone card) */}
+              <div className="rounded-3xl bg-white p-5 border border-[#D1D1D1]/60 shadow-xs space-y-3 flex-1">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center shrink-0">
+                    <Receipt className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-heading font-bold text-slate-900">
+                      Invoice Pencairan Dana
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Bukti pencairan PDF tersedia otomatis setelah dana dicairkan koperasi.
+                    </p>
+                  </div>
                 </div>
 
                 {settlements.length === 0 ? (
-                  <p className="text-xs text-slate-400 py-2">
+                  <p className="text-xs text-slate-400 pt-1">
                     Belum ada rekap pencairan untuk kantin Anda.
                   </p>
                 ) : (
-                  <div className="divide-y divide-slate-100 max-h-40 overflow-y-auto no-scrollbar">
+                  <div className="divide-y divide-slate-100 max-h-40 overflow-y-auto no-scrollbar pt-1">
                     {settlements.slice(0, 4).map((stl) => (
                       <div
                         key={stl.id}
                         className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
                       >
                         <div className="min-w-0">
-                          <div className="flex items-center gap-2 text-xs">
-                            <span className="font-heading font-bold text-slate-900 truncate">
-                              {stl.settlementDate}
-                            </span>
-                            <span
-                              className={`text-[11px] font-heading font-semibold ${
-                                stl.status === "settled"
-                                  ? "text-[#0284c7]"
-                                  : "text-slate-400"
-                              }`}
-                            >
-                              •{" "}
-                              {stl.status === "settled"
-                                ? "Selesai Cair"
-                                : stl.status === "processing"
-                                ? "Diproses"
-                                : "Menunggu Cair"}
-                            </span>
-                          </div>
+                          <p className="text-xs font-heading font-bold text-slate-900 truncate">
+                            {stl.settlementDate}
+                          </p>
                           <p className="text-[11px] text-slate-500 mt-0.5 truncate">
                             {stl.transactionCount} transaksi •{" "}
                             <strong className="text-slate-800">
@@ -574,22 +566,30 @@ export default function MerchantDashboard() {
                           </p>
                         </div>
 
-                        <Button
-                          type="button"
-                          variant={stl.status === "settled" ? "primary" : "outline"}
-                          size="sm"
-                          onClick={() =>
-                            window.open(
-                              `/api/settlement/invoice/${encodeURIComponent(stl.id)}?download=1`,
-                              "_blank",
-                              "noopener,noreferrer"
-                            )
-                          }
-                          className="rounded-xl h-8 px-3 text-xs font-heading whitespace-nowrap shrink-0"
-                        >
-                          <FileDown className="w-3.5 h-3.5 mr-1" />
-                          PDF
-                        </Button>
+                        {stl.status === "settled" ? (
+                          <Button
+                            type="button"
+                            variant="primary"
+                            size="sm"
+                            onClick={() =>
+                              window.open(
+                                `/api/settlement/invoice/${encodeURIComponent(stl.id)}?download=1`,
+                                "_blank",
+                                "noopener,noreferrer"
+                              )
+                            }
+                            className="rounded-xl h-8 px-3 text-xs font-heading whitespace-nowrap shrink-0"
+                          >
+                            <FileDown className="w-3.5 h-3.5 mr-1" />
+                            Unduh PDF
+                          </Button>
+                        ) : (
+                          <span className="text-xs font-heading font-semibold text-slate-400 shrink-0">
+                            {stl.status === "processing"
+                              ? "Sedang Diproses"
+                              : "Menunggu Cair"}
+                          </span>
+                        )}
                       </div>
                     ))}
                   </div>

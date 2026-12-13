@@ -531,24 +531,6 @@ export default function SettlementPage() {
                   </Button>
                 )}
               </div>
-
-              {selectedSettlement.status !== "settled" && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    window.open(
-                      `/api/settlement/invoice/${encodeURIComponent(selectedSettlement.id)}`,
-                      "_blank",
-                      "noopener,noreferrer"
-                    )
-                  }
-                  className="w-full rounded-2xl h-9 text-xs text-[#0284c7] border-[#5CC0F7]/50 bg-[#D6EFFF]/35 hover:bg-[#D6EFFF]/70"
-                >
-                  <FileDown className="w-3.5 h-3.5 mr-1.5" />
-                  Pratinjau / Unduh Draft Invoice PDF
-                </Button>
-              )}
             </div>
           </div>
         )}
