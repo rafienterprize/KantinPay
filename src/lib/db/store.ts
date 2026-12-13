@@ -715,61 +715,152 @@ class DataStore {
   }
 
   private syncSettlementsFromCanteens(): void {
-    const todayKey = this.getWibDateKey(new Date());
-    const todayLabel = this.formatWibDateLabel(new Date());
+    const now = new Date();
+    const todayKey = this.getWibDateKey(now);
+    const todayLabel = this.formatWibDateLabel(now);
     const activeCanteenIds = new Set(this.canteens.map((c) => c.id));
 
     // Keep only settlements for existing canteens
     this.settlements = this.settlements.filter((s) => activeCanteenIds.has(s.canteenId));
 
     for (const canteen of this.canteens) {
-      const todayPayments = this.transactions.filter(
-        (t) =>
-          t.type === "payment" &&
-          t.status === "success" &&
-          t.canteenId === canteen.id &&
-          this.getWibDateKey(t.createdAt) === todayKey
-      );
-      const totalAmount = todayPayments.reduce((sum, t) => sum + t.amount, 0);
-      const transactionCount = todayPayments.length;
+      const canteenSettlements = this.settlements.filter((s) => s.canteenId === canteen.id);
 
-      const stlId = `stl-${canteen.id}-${todayKey}`;
-      let existing = this.settlements.find((s) => s.id === stlId);
+      // Find the latest finalized (settled) payout for this canteen
+      const settledList = canteenSettlements
+        .filter((s) => s.status === "settled")
+        .sort(
+          (a, b) =>
+            new Date(b.periodEnd || b.settledAt || b.createdAt).getTime() -
+            new Date(a.periodEnd || a.settledAt || a.createdAt).getTime()
+        );
+      const lastSettled = settledList[0];
+      const lastSettledCutoffMs = lastSettled
+        ? new Date(lastSettled.periodEnd || lastSettled.settledAt || lastSettled.createdAt).getTime()
+        : 0;
 
-      if (!existing) {
-        const refSuffix = canteen.id.replace(/[^a-zA-Z0-9]/g, "").slice(-4).toUpperCase() || "KNT";
-        existing = {
-          id: stlId,
+      // Accumulate ALL successful payments since the last settled payout (carry-over across days!)
+      const unsettledPayments = this.transactions
+        .filter(
+          (t) =>
+            t.type === "payment" &&
+            t.status === "success" &&
+            t.canteenId === canteen.id &&
+            new Date(t.createdAt).getTime() > lastSettledCutoffMs
+        )
+        .sort(
+          (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+        );
+
+      const totalAmount = unsettledPayments.reduce((sum, t) => sum + t.amount, 0);
+      const transactionCount = unsettledPayments.length;
+
+      // Consolidate any legacy unsettled records for this canteen into at most ONE active record
+      const activeList = canteenSettlements
+        .filter((s) => s.status !== "settled")
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+      let activeRecord = activeList[0];
+      if (activeList.length > 1) {
+        const dropIds = new Set(activeList.slice(1).map((s) => s.id));
+        this.settlements = this.settlements.filter((s) => !dropIds.has(s.id));
+      }
+
+      const settledToday =
+        lastSettled &&
+        this.getWibDateKey(lastSettled.settledAt || lastSettled.createdAt) === todayKey;
+
+      // If there are NO unsettled payments and this canteen was already settled today,
+      // remove any stale Rp 0 pending placeholder so today's settled card stays visible.
+      if (transactionCount === 0 && settledToday) {
+        if (activeRecord) {
+          this.settlements = this.settlements.filter((s) => s.id !== activeRecord!.id);
+        }
+        continue;
+      }
+
+      // Build human-readable date / date-range label (e.g. "10 Des – 13 Des 2026" if multi-day carry-over)
+      let periodLabel = todayLabel;
+      let periodStart: string | undefined = undefined;
+      if (unsettledPayments.length > 0) {
+        const firstTx = unsettledPayments[0];
+        const lastTx = unsettledPayments[unsettledPayments.length - 1];
+        periodStart = firstTx.createdAt;
+        const firstKey = this.getWibDateKey(firstTx.createdAt);
+        const lastKey = this.getWibDateKey(lastTx.createdAt);
+        if (firstKey === lastKey) {
+          periodLabel = this.formatWibDateLabel(new Date(lastTx.createdAt));
+        } else {
+          const firstShort = new Date(firstTx.createdAt).toLocaleDateString("id-ID", {
+            timeZone: "Asia/Jakarta",
+            day: "2-digit",
+            month: "short",
+          });
+          const lastFull = this.formatWibDateLabel(new Date(lastTx.createdAt));
+          periodLabel = `${firstShort} – ${lastFull}`;
+        }
+      }
+
+      const refSuffix =
+        canteen.id.replace(/[^a-zA-Z0-9]/g, "").slice(-4).toUpperCase() || "KNT";
+      const seqNum = settledList.length + 1;
+
+      if (!activeRecord) {
+        const newId =
+          seqNum === 1
+            ? `stl-${canteen.id}-${todayKey}`
+            : `stl-${canteen.id}-${todayKey}-${seqNum}`;
+        activeRecord = {
+          id: newId,
           canteenId: canteen.id,
           canteenName: canteen.name,
           totalAmount,
           transactionCount,
           status: "pending",
-          referenceNumber: `STL-${todayKey.replace(/-/g, "")}-${refSuffix}`,
-          settlementDate: todayLabel,
-          createdAt: new Date().toISOString(),
+          referenceNumber:
+            seqNum === 1
+              ? `STL-${todayKey.replace(/-/g, "")}-${refSuffix}`
+              : `STL-${todayKey.replace(/-/g, "")}-${refSuffix}-${seqNum}`,
+          settlementDate: periodLabel,
+          periodStart,
+          createdAt: now.toISOString(),
         };
-        this.settlements.push(existing);
+        this.settlements.push(activeRecord);
       } else {
-        existing.canteenName = canteen.name;
-        existing.settlementDate = todayLabel;
-        // If new payments arrived after settlement was completed, reopen to pending
-        if (existing.status === "settled" && totalAmount > existing.totalAmount) {
-          existing.status = "pending";
-        }
-        existing.totalAmount = totalAmount;
-        existing.transactionCount = transactionCount;
+        activeRecord.canteenName = canteen.name;
+        activeRecord.totalAmount = totalAmount;
+        activeRecord.transactionCount = transactionCount;
+        activeRecord.settlementDate = periodLabel;
+        activeRecord.periodStart = periodStart;
       }
     }
   }
 
-  // Settlements
+  // Settlements — returns 1 current active/settled card per canteen for Admin Rekap Pencairan
   getSettlements(): MerchantSettlement[] {
     this.syncSettlementsFromCanteens();
-    const todayKey = this.getWibDateKey(new Date());
-    return this.settlements
-      .filter((s) => s.id.endsWith(`-${todayKey}`))
-      .sort((a, b) => b.totalAmount - a.totalAmount || a.canteenName.localeCompare(b.canteenName));
+    const result: MerchantSettlement[] = [];
+    for (const canteen of this.canteens) {
+      const list = this.settlements.filter((s) => s.canteenId === canteen.id);
+      const active = list.find((s) => s.status !== "settled");
+      if (active) {
+        result.push(active);
+        continue;
+      }
+      const latestSettled = list
+        .filter((s) => s.status === "settled")
+        .sort(
+          (a, b) =>
+            new Date(b.settledAt || b.createdAt).getTime() -
+            new Date(a.settledAt || a.createdAt).getTime()
+        )[0];
+      if (latestSettled) {
+        result.push(latestSettled);
+      }
+    }
+    return result.sort(
+      (a, b) => b.totalAmount - a.totalAmount || a.canteenName.localeCompare(b.canteenName)
+    );
   }
 
   getSettlementById(id: string): MerchantSettlement | undefined {
@@ -781,8 +872,52 @@ class DataStore {
     this.syncSettlementsFromCanteens();
     return this.settlements
       .filter((s) => s.canteenId === canteenId)
-      .sort((a, b) => b.id.localeCompare(a.id))
+      .sort(
+        (a, b) =>
+          new Date(b.settledAt || b.createdAt).getTime() -
+          new Date(a.settledAt || a.createdAt).getTime()
+      )
       .slice(0, 14);
+  }
+
+  getTransactionsForSettlement(settlement: MerchantSettlement): Transaction[] {
+    const canteenTxs = this.transactions
+      .filter(
+        (t) =>
+          t.type === "payment" &&
+          t.status === "success" &&
+          t.canteenId === settlement.canteenId
+      )
+      .sort(
+        (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+      );
+
+    if (settlement.status === "settled") {
+      const endMs = new Date(
+        settlement.periodEnd || settlement.settledAt || settlement.createdAt
+      ).getTime();
+      const startMs = settlement.periodStart
+        ? new Date(settlement.periodStart).getTime()
+        : 0;
+      return canteenTxs.filter((t) => {
+        const ms = new Date(t.createdAt).getTime();
+        return ms >= startMs && ms <= endMs;
+      });
+    }
+
+    // Active unsettled settlement: all payments after the previous settled payout
+    const prevSettled = this.settlements
+      .filter((s) => s.canteenId === settlement.canteenId && s.status === "settled")
+      .sort(
+        (a, b) =>
+          new Date(b.periodEnd || b.settledAt || b.createdAt).getTime() -
+          new Date(a.periodEnd || a.settledAt || a.createdAt).getTime()
+      )[0];
+    const cutoffMs = prevSettled
+      ? new Date(prevSettled.periodEnd || prevSettled.settledAt || prevSettled.createdAt).getTime()
+      : 0;
+
+    return canteenTxs.filter((t) => new Date(t.createdAt).getTime() > cutoffMs);
   }
 
   updateSettlementStatus(id: string, status: "pending" | "processing" | "settled", adminId: string): MerchantSettlement | null {
@@ -791,7 +926,9 @@ class DataStore {
     if (!stl) return null;
     stl.status = status;
     if (status === "settled") {
-      stl.settledAt = new Date().toISOString();
+      const nowIso = new Date().toISOString();
+      stl.settledAt = nowIso;
+      stl.periodEnd = nowIso;
       stl.processedBy = adminId;
     }
     return stl;

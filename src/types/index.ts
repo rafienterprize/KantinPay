@@ -172,6 +172,8 @@ export interface MerchantSettlement {
   referenceNumber: string;
   processedBy?: string;
   settlementDate: string;
+  periodStart?: string;
+  periodEnd?: string;
   createdAt: string;
   settledAt?: string;
 }

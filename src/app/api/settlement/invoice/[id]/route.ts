@@ -66,22 +66,7 @@ export async function GET(
       }
     }
 
-    // Extract the YYYY-MM-DD date key from settlement id (`stl-<canteenId>-YYYY-MM-DD`) or today WIB
-    const dateMatch = settlement.id.match(/(\d{4}-\d{2}-\d{2})$/);
-    const dateKey = dateMatch ? dateMatch[1] : getWibDateKey(new Date());
-
-    const dayTransactions = store
-      .getTransactionsByCanteen(settlement.canteenId)
-      .filter(
-        (t) =>
-          t.type === "payment" &&
-          t.status === "success" &&
-          getWibDateKey(t.createdAt) === dateKey
-      )
-      .sort(
-        (a, b) =>
-          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-      );
+    const dayTransactions = store.getTransactionsForSettlement(settlement);
 
     const processedByUser = settlement.processedBy
       ? store.getUserById(settlement.processedBy)

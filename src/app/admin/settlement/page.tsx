@@ -246,13 +246,18 @@ export default function SettlementPage() {
                     {/* Total Amount & Transactions */}
                     <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 mb-3 space-y-1">
                       <span className="text-[10px] font-heading font-semibold text-slate-400 uppercase tracking-wider block">
-                        Total Penjualan Hari Ini
+                        {s.status === "settled"
+                          ? "Total Dana Dicairkan"
+                          : "Dana Belum Dicairkan"}
                       </span>
                       <h3 className="text-xl font-heading font-bold text-slate-900">
                         {formatRupiah(s.totalAmount)}
                       </h3>
                       <p className="text-[11px] text-slate-500 font-medium">
-                        {s.transactionCount} Transaksi Pembayaran Siswa
+                        {s.transactionCount}{" "}
+                        {s.status === "settled"
+                          ? "Transaksi Dicairkan"
+                          : "Transaksi Belum Dicairkan"}
                       </p>
                     </div>
                   </div>
