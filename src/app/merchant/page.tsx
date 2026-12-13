@@ -17,6 +17,7 @@ import {
   BellOff,
   Store,
   Save,
+  FileDown,
 } from "lucide-react";
 import { MerchantLayout } from "@/components/merchant/MerchantLayout";
 import { SkeletonCard } from "@/components/ui/Skeleton";
@@ -54,6 +55,18 @@ interface MerchantTx {
   status: "success" | "pending" | "failed";
 }
 
+interface MerchantSettlementItem {
+  id: string;
+  canteenId: string;
+  canteenName: string;
+  totalAmount: number;
+  transactionCount: number;
+  status: "pending" | "processing" | "settled";
+  referenceNumber: string;
+  settlementDate: string;
+  settledAt?: string;
+}
+
 export default function MerchantDashboard() {
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "list">("list");
@@ -61,6 +74,7 @@ export default function MerchantDashboard() {
   const [loading, setLoading] = useState(true);
   const [merchantData, setMerchantData] = useState<MerchantInfo | null>(null);
   const [transactions, setTransactions] = useState<MerchantTx[]>([]);
+  const [settlements, setSettlements] = useState<MerchantSettlementItem[]>([]);
   const [todayString, setTodayString] = useState("");
   const [showFilterModal, setShowFilterModal] = useState(false);
   const [dateFilter, setDateFilter] = useState<"today" | "week" | "month">("today");
@@ -144,6 +158,7 @@ export default function MerchantDashboard() {
         if (data.merchant.closeTime) setCloseTimeInput(data.merchant.closeTime);
       }
       if (Array.isArray(data.transactions)) setTransactions(data.transactions);
+      if (Array.isArray(data.settlements)) setSettlements(data.settlements);
     } catch (error) {
       console.error("Failed to fetch merchant dashboard:", error);
     } finally {
@@ -508,6 +523,83 @@ export default function MerchantDashboard() {
                 {hoursFeedback}
               </div>
             )}
+          </div>
+        )}
+
+        {/* Settlement Invoices Card (Download PDF directly from Merchant Dashboard) */}
+        {merchantData && settlements.length > 0 && (
+          <div className="rounded-3xl bg-white p-5 border border-[#D1D1D1]/60 shadow-xs space-y-3.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center shrink-0">
+                  <Receipt className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-heading font-bold text-slate-900">
+                    Invoice Pencairan Dana (PDF)
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Unduh bukti rekap &amp; invoice pencairan harian kantin Anda langsung dalam format PDF.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="divide-y divide-slate-100 border border-slate-100 rounded-2xl overflow-hidden">
+              {settlements.slice(0, 5).map((stl) => (
+                <div
+                  key={stl.id}
+                  className="px-4 py-3 bg-white hover:bg-slate-50/70 transition flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs font-heading font-bold text-slate-900">
+                        {stl.settlementDate}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-heading font-bold ${
+                          stl.status === "settled"
+                            ? "bg-[#D6EFFF] text-[#0284c7]"
+                            : stl.status === "processing"
+                            ? "bg-slate-100 text-slate-700"
+                            : "bg-slate-100 text-slate-500"
+                        }`}
+                      >
+                        {stl.status === "settled"
+                          ? "Selesai Cair"
+                          : stl.status === "processing"
+                          ? "Sedang Diproses"
+                          : "Menunggu Cair"}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Ref: <span className="font-mono">{stl.referenceNumber}</span> •{" "}
+                      {stl.transactionCount} transaksi •{" "}
+                      <strong className="text-slate-800">
+                        Rp {stl.totalAmount.toLocaleString("id-ID")}
+                      </strong>
+                    </p>
+                  </div>
+
+                  <Button
+                    type="button"
+                    variant={stl.status === "settled" ? "primary" : "outline"}
+                    size="sm"
+                    onClick={() =>
+                      window.open(
+                        `/api/settlement/invoice/${encodeURIComponent(stl.id)}?download=1`,
+                        "_blank",
+                        "noopener,noreferrer"
+                      )
+                    }
+                    className="rounded-xl h-8 px-3.5 text-xs font-heading whitespace-nowrap self-start sm:self-center"
+                  >
+                    <FileDown className="w-3.5 h-3.5 mr-1.5" />
+                    Unduh PDF
+                  </Button>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 

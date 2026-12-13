@@ -772,6 +772,19 @@ class DataStore {
       .sort((a, b) => b.totalAmount - a.totalAmount || a.canteenName.localeCompare(b.canteenName));
   }
 
+  getSettlementById(id: string): MerchantSettlement | undefined {
+    this.syncSettlementsFromCanteens();
+    return this.settlements.find((s) => s.id === id);
+  }
+
+  getSettlementsByCanteen(canteenId: string): MerchantSettlement[] {
+    this.syncSettlementsFromCanteens();
+    return this.settlements
+      .filter((s) => s.canteenId === canteenId)
+      .sort((a, b) => b.id.localeCompare(a.id))
+      .slice(0, 14);
+  }
+
   updateSettlementStatus(id: string, status: "pending" | "processing" | "settled", adminId: string): MerchantSettlement | null {
     this.syncSettlementsFromCanteens();
     const stl = this.settlements.find((s) => s.id === id);

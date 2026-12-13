@@ -258,6 +258,7 @@ export async function GET(req: Request) {
         txGrowthPct: pctChange(weeklyCount, prevWeeklyCount),
       },
       transactions,
+      settlements: canteen ? store.getSettlementsByCanteen(canteen.id) : [],
       weeklyData,
       chartToday: buildChartSeries(todaySuccess),
       chartWeek: buildChartSeries(weekSuccess),

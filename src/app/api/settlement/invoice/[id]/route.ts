@@ -35,8 +35,7 @@ export async function GET(
     const hasValidToken = verifySettlementInvoiceToken(id, token);
     const session = hasValidToken ? null : await getSession(req);
 
-    const settlements = store.getSettlements();
-    const settlement = settlements.find((s) => s.id === id);
+    const settlement = store.getSettlementById(id);
     if (!settlement) {
       return NextResponse.json(
         { error: "Rekap pencairan tidak ditemukan." },
