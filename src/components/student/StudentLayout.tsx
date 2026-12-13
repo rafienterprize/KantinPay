@@ -425,7 +425,7 @@ export function StudentLayout({
         description={`Pemberitahuan aktivitas terbaru kelas ${user?.className || ""}`}
         maxWidth="lg"
       >
-        <div className="space-y-4 py-2">
+        <div className="space-y-4 py-2 max-h-96 overflow-y-auto no-scrollbar">
           {/* Class Leader Top-Up History */}
           {user?.isClassLeader && pendingTopUps.length > 0 && (
             <div className="space-y-2.5">

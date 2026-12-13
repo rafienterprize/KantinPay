@@ -155,7 +155,7 @@ export function AdminLayout({
               </p>
             </div>
           ) : (
-            <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+            <div className="space-y-2.5 max-h-96 overflow-y-auto no-scrollbar">
               {liveNotifications.map((notif) => (
                 <div
                   key={notif.id}

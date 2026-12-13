@@ -162,14 +162,14 @@ export function MerchantLayout({
                 </p>
               </div>
             ) : (
-              <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+              <div className="space-y-2.5 max-h-96 overflow-y-auto no-scrollbar">
                 {liveNotifications.map((notif) => (
                   <div
                     key={notif.id}
-                    className="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-200/70 space-y-1"
+                    className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <h4 className="font-heading font-bold text-xs text-emerald-900">
+                      <h4 className="font-heading font-bold text-xs text-slate-900">
                         {notif.title}
                       </h4>
                       <span className="text-[10px] text-slate-400 shrink-0">

@@ -336,7 +336,7 @@ export function TeacherLayout({
         description="Pemberitahuan transaksi pembayaran dan top-up saldo"
         maxWidth="lg"
       >
-        <div className="space-y-3 py-2 max-h-80 overflow-y-auto pr-1">
+        <div className="space-y-3 py-2 max-h-96 overflow-y-auto no-scrollbar">
           {liveNotifications.length === 0 ? (
             <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200/80 text-center">
               <p className="text-xs font-heading font-semibold text-slate-600">
