@@ -366,6 +366,7 @@ export const whatsappService = {
     referenceNumber: string;
     settlementDate: string;
     status: "processing" | "settled";
+    invoiceUrl?: string;
   }): Promise<WhatsAppDispatchResult> {
     const fmt = (n: number) => `Rp ${Math.round(n).toLocaleString("id-ID")}`;
     const waktuWib = new Date(Date.now() + 7 * 60 * 60 * 1000).toLocaleTimeString("id-ID", {
@@ -385,6 +386,7 @@ export const whatsappService = {
             `• Jumlah Transaksi: ${params.transactionCount} transaksi`,
             `• Waktu Pencairan: ${waktuWib} WIB`,
             `• Ref: ${params.referenceNumber}`,
+            ...(params.invoiceUrl ? ["", `📄 *Unduh Invoice PDF:*`, params.invoiceUrl] : []),
             "",
             `Terima kasih atas kemitraan Anda bersama Koperasi Sekolah — KantinPay.`,
           ]
@@ -398,7 +400,7 @@ export const whatsappService = {
             `• Waktu Proses: ${waktuWib} WIB`,
             `• Ref: ${params.referenceNumber}`,
             "",
-            `Anda akan menerima pemberitahuan kembali segera setelah pencairan selesai.`,
+            `Anda akan menerima pemberitahuan kembali beserta dokumen Invoice PDF segera setelah pencairan selesai.`,
           ];
 
     return dispatchWhatsAppMessage(
@@ -406,6 +408,64 @@ export const whatsappService = {
       params.ownerName,
       lines.join("\n")
     );
+  },
+
+  async sendSettlementInvoiceDocument(params: {
+    ownerName: string;
+    canteenName: string;
+    whatsappNumber: string;
+    totalAmount: number;
+    referenceNumber: string;
+    settlementDate: string;
+    invoiceUrl: string;
+  }): Promise<boolean> {
+    const targetPhone = normalizeIndonesianPhone(params.whatsappNumber);
+    const gatewayUrl =
+      process.env.WHATSAPP_BOT_API_URL?.trim() ||
+      process.env.WEBSHEET_API_URL?.trim();
+    const gatewayToken =
+      process.env.WHATSAPP_BOT_API_TOKEN?.trim() ||
+      process.env.WEBSHEET_API_KEY?.trim();
+
+    if (!gatewayUrl || !targetPhone) return false;
+
+    const docEndpoint = gatewayUrl.replace(/\/api\/send\/?$/i, "/api/send-document");
+    const safeRef = params.referenceNumber.replace(/[^a-zA-Z0-9-_]/g, "");
+    const fileName = `Invoice-Pencairan-${safeRef}.pdf`;
+    const fmt = (n: number) => `Rp ${Math.round(n).toLocaleString("id-ID")}`;
+
+    try {
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (gatewayToken) {
+        headers["x-api-key"] = gatewayToken;
+        headers.Authorization = `Bearer ${gatewayToken}`;
+      }
+
+      const res = await fetch(docEndpoint, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          number: [targetPhone],
+          documents: [
+            {
+              url: params.invoiceUrl,
+              fileName,
+              caption: `Invoice Pencairan Dana ${params.canteenName} (${params.settlementDate}) — Total ${fmt(params.totalAmount)} • Ref: ${params.referenceNumber}`,
+            },
+          ],
+          delayMin: 0,
+          delayMax: 0,
+        }),
+        signal: AbortSignal.timeout(10000),
+      });
+
+      return res.ok;
+    } catch (error) {
+      console.warn("[WhatsAppBot] Document dispatch warning:", error);
+      return false;
+    }
   },
 
   async sendTopUpNotification(params: {

@@ -4,6 +4,7 @@ import { settlementService } from "@/services/settlement.service";
 import { whatsappService, normalizeIndonesianPhone } from "@/services/whatsapp.service";
 import { store } from "@/lib/db/store";
 import { getSession } from "@/lib/auth/session";
+import { buildSettlementInvoiceUrl } from "@/lib/invoice-pdf";
 
 export async function GET() {
   return withNeonRead(async () => {
@@ -55,6 +56,13 @@ export async function POST(request: Request) {
 
       const stl = res.settlement;
       const statusChanged = previousStatus !== targetStatus;
+      const reqOrigin = request.headers.get("origin") || undefined;
+      const invoiceUrl = buildSettlementInvoiceUrl(
+        stl.id,
+        reqOrigin && !reqOrigin.includes("localhost") && !reqOrigin.includes("127.0.0.1")
+          ? reqOrigin
+          : undefined
+      );
 
       if (statusChanged) {
         const canteen = store.getCanteenById(stl.canteenId);
@@ -94,15 +102,16 @@ export async function POST(request: Request) {
         // Commit to Neon Postgres FIRST before sending external WhatsApp notification
         await store.persist();
 
-        // CRITICAL: Always send settlement WhatsApp notice to merchant even when
+        // CRITICAL: Always send settlement WhatsApp notice & PDF invoice to merchant even when
         // incoming-payment notifications (`whatsappNotifyEnabled`) are turned OFF!
         const targetPhone =
           canteen?.whatsappNumber || merchantUser?.whatsappNumber || "";
         if (targetPhone) {
+          const ownerDisplay =
+            canteen?.ownerName || merchantUser?.fullName || stl.canteenName;
           await whatsappService
             .sendSettlementNoticeToMerchant({
-              ownerName:
-                canteen?.ownerName || merchantUser?.fullName || stl.canteenName,
+              ownerName: ownerDisplay,
               canteenName: stl.canteenName,
               whatsappNumber: targetPhone,
               totalAmount: stl.totalAmount,
@@ -110,14 +119,31 @@ export async function POST(request: Request) {
               referenceNumber: stl.referenceNumber,
               settlementDate: stl.settlementDate,
               status: targetStatus,
+              invoiceUrl: targetStatus === "settled" ? invoiceUrl : undefined,
             })
             .catch((err) => {
               console.warn("[Settlement] WhatsApp dispatch warning:", err);
             });
+
+          if (targetStatus === "settled") {
+            await whatsappService
+              .sendSettlementInvoiceDocument({
+                ownerName: ownerDisplay,
+                canteenName: stl.canteenName,
+                whatsappNumber: targetPhone,
+                totalAmount: stl.totalAmount,
+                referenceNumber: stl.referenceNumber,
+                settlementDate: stl.settlementDate,
+                invoiceUrl,
+              })
+              .catch((err) => {
+                console.warn("[Settlement] WhatsApp PDF dispatch warning:", err);
+              });
+          }
         }
       }
 
-      return NextResponse.json(res);
+      return NextResponse.json({ ...res, invoiceUrl });
     } catch (err) {
       console.error("Settlement action error:", err);
       return NextResponse.json(

@@ -11,6 +11,7 @@ import {
   Calendar,
   AlertCircle,
   FileSpreadsheet,
+  FileDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
@@ -263,14 +264,34 @@ export default function SettlementPage() {
                       {s.settlementDate}
                     </span>
 
-                    <Button
-                      variant={s.status === "settled" ? "outline" : "primary"}
-                      size="sm"
-                      onClick={() => handleOpenAction(s)}
-                      className="rounded-2xl text-xs px-3.5 h-8 font-heading"
-                    >
-                      <span>{s.status === "settled" ? "Lihat Bukti" : "Proses Cair"}</span>
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      {s.status === "settled" && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            window.open(
+                              `/api/settlement/invoice/${encodeURIComponent(s.id)}?download=1`,
+                              "_blank",
+                              "noopener,noreferrer"
+                            )
+                          }
+                          className="rounded-2xl text-xs px-2.5 h-8 font-heading text-[#0284c7] border-[#5CC0F7]/50 bg-[#D6EFFF]/35 hover:bg-[#D6EFFF]/70"
+                          title="Unduh Invoice PDF"
+                        >
+                          <FileDown className="w-3.5 h-3.5 mr-1" />
+                          <span>PDF</span>
+                        </Button>
+                      )}
+                      <Button
+                        variant={s.status === "settled" ? "outline" : "primary"}
+                        size="sm"
+                        onClick={() => handleOpenAction(s)}
+                        className="rounded-2xl text-xs px-3.5 h-8 font-heading"
+                      >
+                        <span>{s.status === "settled" ? "Lihat Bukti" : "Proses Cair"}</span>
+                      </Button>
+                    </div>
                   </div>
                 </div>
               );
@@ -420,39 +441,73 @@ export default function SettlementPage() {
               </div>
             )}
 
-            <div className="pt-3 border-t border-slate-100 flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setSelectedSettlement(null)}
-                className={`rounded-2xl h-10 text-xs whitespace-nowrap ${
-                  selectedSettlement.status === "settled" ? "w-full" : "sm:px-5"
-                }`}
-              >
-                Tutup
-              </Button>
-
-              {selectedSettlement.status === "pending" && (
+            <div className="pt-3 border-t border-slate-100 space-y-2.5">
+              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5">
                 <Button
-                  variant="secondary"
+                  variant="outline"
                   size="sm"
-                  loading={processLoading}
-                  onClick={() => handleUpdateStatus("process")}
-                  className="flex-1 rounded-2xl h-10 text-xs whitespace-nowrap"
+                  onClick={() => setSelectedSettlement(null)}
+                  className="rounded-2xl h-10 text-xs whitespace-nowrap sm:px-5"
                 >
-                  Tandai Diproses
+                  Tutup
                 </Button>
-              )}
+
+                {selectedSettlement.status === "pending" && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    loading={processLoading}
+                    onClick={() => handleUpdateStatus("process")}
+                    className="flex-1 rounded-2xl h-10 text-xs whitespace-nowrap"
+                  >
+                    Tandai Diproses
+                  </Button>
+                )}
+
+                {selectedSettlement.status !== "settled" ? (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    loading={processLoading}
+                    onClick={() => handleUpdateStatus("settle")}
+                    className="flex-1 rounded-2xl h-10 text-xs whitespace-nowrap"
+                  >
+                    Cairkan Selesai
+                  </Button>
+                ) : (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() =>
+                      window.open(
+                        `/api/settlement/invoice/${encodeURIComponent(selectedSettlement.id)}?download=1`,
+                        "_blank",
+                        "noopener,noreferrer"
+                      )
+                    }
+                    className="flex-1 rounded-2xl h-10 text-xs whitespace-nowrap"
+                  >
+                    <FileDown className="w-4 h-4 mr-1.5" />
+                    Unduh Invoice PDF
+                  </Button>
+                )}
+              </div>
 
               {selectedSettlement.status !== "settled" && (
                 <Button
-                  variant="primary"
+                  variant="outline"
                   size="sm"
-                  loading={processLoading}
-                  onClick={() => handleUpdateStatus("settle")}
-                  className="flex-1 rounded-2xl h-10 text-xs whitespace-nowrap"
+                  onClick={() =>
+                    window.open(
+                      `/api/settlement/invoice/${encodeURIComponent(selectedSettlement.id)}`,
+                      "_blank",
+                      "noopener,noreferrer"
+                    )
+                  }
+                  className="w-full rounded-2xl h-9 text-xs text-[#0284c7] border-[#5CC0F7]/50 bg-[#D6EFFF]/35 hover:bg-[#D6EFFF]/70"
                 >
-                  Cairkan Selesai
+                  <FileDown className="w-3.5 h-3.5 mr-1.5" />
+                  Pratinjau / Unduh Draft Invoice PDF
                 </Button>
               )}
             </div>
