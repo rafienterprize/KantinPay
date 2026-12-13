@@ -15,7 +15,7 @@ import {
   Wallet,
   Crown,
   Plus,
-  Edit2,
+  ArrowUpCircle,
   Trash2,
   AlertCircle,
   CheckCircle2,
@@ -439,7 +439,7 @@ export default function AdminTeachersPage() {
                       Saldo
                     </th>
                     <th className="py-3.5 px-5 text-xs font-heading font-bold text-slate-600 text-right">
-                      Aksi
+                      Top Up
                     </th>
                   </tr>
                 </thead>
@@ -478,33 +478,21 @@ export default function AdminTeachersPage() {
                       <td className="py-3.5 px-4 text-right font-heading font-bold text-sm text-slate-900">
                         {formatRupiah(t.balance)}
                       </td>
-                      <td className="py-3.5 px-5">
-                        <div className="flex items-center justify-end gap-2">
-                          <Button
-                            variant="primary"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setTopUpTarget(t);
-                              setTopUpAmount("");
-                              setTopUpError("");
-                            }}
-                            className="rounded-xl text-xs h-8 px-3"
-                          >
-                            Top Up
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openEditModal(t);
-                            }}
-                            className="rounded-xl text-xs h-8 px-2.5"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </Button>
-                        </div>
+                      <td className="py-3.5 px-5 text-right">
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setTopUpTarget(t);
+                            setTopUpAmount("");
+                            setTopUpError("");
+                          }}
+                          className="rounded-xl px-3.5 h-8 text-xs font-heading shadow-2xs"
+                        >
+                          <ArrowUpCircle className="w-3.5 h-3.5 mr-1" />
+                          <span>Top Up</span>
+                        </Button>
                       </td>
                     </tr>
                   ))}
