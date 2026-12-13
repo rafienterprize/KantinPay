@@ -112,11 +112,11 @@ function welcomeText(user: User): string {
 
 function formatSaldo(user: User, pl: StudentPayLaterStatus | null): string {
   const kelasInfo = user.className || user.department ? ` (${user.className || user.department})` : "";
-  let msg = `Halo *${user.fullName}*${kelasInfo}\nSaldo KantinPay kamu saat ini: *${rupiah(user.balance)}*`;
+  let msg = `Halo *${user.fullName}*${kelasInfo}\n\n• Saldo KantinPay: *${rupiah(user.balance)}*`;
   if (pl) {
     if (pl.usedAmount > 0) {
-      msg += `\n\n*Status PayLater:*\n• Tagihan Aktif: *${rupiah(pl.usedAmount)}*`;
-      msg += `\n• Sisa Limit: ${rupiah(pl.remainingLimit)}`;
+      msg += `\n• Tagihan PayLater Aktif: *${rupiah(pl.usedAmount)}*`;
+      msg += `\n• Sisa Limit PayLater: *${rupiah(pl.remainingLimit)}*`;
       const dueLabel = formatWibDueDate(pl.dueAt);
       if (dueLabel) {
         msg += `\n• Bayar Sebelum: *${dueLabel}*`;
@@ -125,7 +125,7 @@ function formatSaldo(user: User, pl: StudentPayLaterStatus | null): string {
         msg += `\n• Status: ⚠️ *Saldo dibekukan* (mentok limit / lewat jatuh tempo)`;
       }
     } else if (pl.isCooldownActive) {
-      msg += `\n\n*Status PayLater:* Jeda *${pl.cooldownRemainingDays} hari* setelah pelunasan limit penuh.`;
+      msg += `\n• Status PayLater: Jeda *${pl.cooldownRemainingDays} hari* setelah pelunasan limit penuh.`;
     } else {
       msg += `\n• Limit PayLater Tersedia: *${rupiah(pl.remainingLimit)}*`;
     }
