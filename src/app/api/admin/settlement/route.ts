@@ -136,42 +136,63 @@ export async function POST(request: Request) {
         // Commit to Neon Postgres FIRST before sending external WhatsApp notification
         await store.persist();
 
-        // CRITICAL: Always send settlement WhatsApp notice & PDF invoice to merchant even when
-        // incoming-payment notifications (`whatsappNotifyEnabled`) are turned OFF!
+        // CRITICAL: Always send settlement PDF document directly to merchant WhatsApp
+        // even when incoming-payment notifications (`whatsappNotifyEnabled`) are turned OFF!
         const targetPhone =
           canteen?.whatsappNumber || merchantUser?.whatsappNumber || "";
         if (targetPhone) {
           const ownerDisplay =
             canteen?.ownerName || merchantUser?.fullName || stl.canteenName;
-          await whatsappService
-            .sendSettlementNoticeToMerchant({
-              ownerName: ownerDisplay,
-              canteenName: stl.canteenName,
-              whatsappNumber: targetPhone,
-              totalAmount: stl.totalAmount,
-              transactionCount: stl.transactionCount,
-              referenceNumber: stl.referenceNumber,
-              settlementDate: stl.settlementDate,
-              status: targetStatus,
-              invoiceUrl: targetStatus === "settled" ? invoiceUrl : undefined,
-            })
-            .catch((err) => {
-              console.warn("[Settlement] WhatsApp dispatch warning:", err);
-            });
 
           if (targetStatus === "settled") {
-            await whatsappService
+            // Send the PDF file directly as a WhatsApp Document (with full summary caption, no token/link shown!)
+            const docSent = await whatsappService
               .sendSettlementInvoiceDocument({
                 ownerName: ownerDisplay,
                 canteenName: stl.canteenName,
                 whatsappNumber: targetPhone,
                 totalAmount: stl.totalAmount,
+                transactionCount: stl.transactionCount,
                 referenceNumber: stl.referenceNumber,
                 settlementDate: stl.settlementDate,
                 invoiceUrl,
               })
               .catch((err) => {
                 console.warn("[Settlement] WhatsApp PDF dispatch warning:", err);
+                return false;
+              });
+
+            // Fallback to clean text notice (without token URL) only if PDF document failed
+            if (!docSent) {
+              await whatsappService
+                .sendSettlementNoticeToMerchant({
+                  ownerName: ownerDisplay,
+                  canteenName: stl.canteenName,
+                  whatsappNumber: targetPhone,
+                  totalAmount: stl.totalAmount,
+                  transactionCount: stl.transactionCount,
+                  referenceNumber: stl.referenceNumber,
+                  settlementDate: stl.settlementDate,
+                  status: "settled",
+                })
+                .catch((err) => {
+                  console.warn("[Settlement] WhatsApp fallback warning:", err);
+                });
+            }
+          } else {
+            await whatsappService
+              .sendSettlementNoticeToMerchant({
+                ownerName: ownerDisplay,
+                canteenName: stl.canteenName,
+                whatsappNumber: targetPhone,
+                totalAmount: stl.totalAmount,
+                transactionCount: stl.transactionCount,
+                referenceNumber: stl.referenceNumber,
+                settlementDate: stl.settlementDate,
+                status: "processing",
+              })
+              .catch((err) => {
+                console.warn("[Settlement] WhatsApp dispatch warning:", err);
               });
           }
         }

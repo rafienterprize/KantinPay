@@ -9,6 +9,7 @@ import {
   normalizeIndonesianPhone,
   whatsappService,
 } from "@/services/whatsapp.service";
+import { buildSettlementInvoiceUrl } from "@/lib/invoice-pdf";
 import { Canteen, StudentPayLaterStatus, User } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -467,6 +468,50 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: true });
       }
 
+      if (/^(5|INVOICE|PDF|BUKTI(\s+CAIR)?|PENCAIRAN)$/.test(upper)) {
+        const list = merchantCanteen
+          ? store.getSettlementsByCanteen(merchantCanteen.id)
+          : [];
+        const latestSettled = list.find((s) => s.status === "settled");
+        if (!latestSettled) {
+          const pending = list.find((s) => s.status !== "settled");
+          replyMessage = pending && pending.totalAmount > 0
+            ? `Belum ada pencairan yang selesai untuk *${namaKantin}*.\n\nDana belum dicairkan saat ini: *${rupiah(pending.totalAmount)}* (${pending.transactionCount} transaksi).\nDokumen PDF akan otomatis dikirim ke WhatsApp ini begitu Koperasi menyelesaikan pencairan.`
+            : `Belum ada riwayat pencairan selesai untuk *${namaKantin}*.`;
+          return NextResponse.json({ success: true });
+        }
+
+        const pdfUrl = buildSettlementInvoiceUrl(latestSettled.id);
+        merchantAlertTask = async () => {
+          const ok = await whatsappService.sendSettlementInvoiceDocument({
+            ownerName: namaPemilik,
+            canteenName: latestSettled.canteenName,
+            whatsappNumber: phone,
+            totalAmount: latestSettled.totalAmount,
+            transactionCount: latestSettled.transactionCount,
+            referenceNumber: latestSettled.referenceNumber,
+            settlementDate: latestSettled.settlementDate,
+            invoiceUrl: pdfUrl,
+            customCaption:
+              `*Invoice Pencairan Terakhir — ${latestSettled.canteenName}* 📄\n\n` +
+              `• Periode Rekap: ${latestSettled.settlementDate}\n` +
+              `• Total Dicairkan: *${rupiah(latestSettled.totalAmount)}* (${latestSettled.transactionCount} transaksi)\n` +
+              `• Ref: ${latestSettled.referenceNumber}\n\n` +
+              `Silakan langsung buka file PDF di atas tanpa perlu masuk ke website.`,
+          });
+          if (!ok) {
+            await whatsappService
+              .sendBotReply(
+                phone,
+                `Maaf, pengiriman dokumen PDF sedang terkendala. Silakan coba ketik *INVOICE* lagi sebentar ya.`
+              )
+              .catch(() => {});
+          }
+        };
+        replyMessage = "";
+        return NextResponse.json({ success: true });
+      }
+
       if (/^(SIAP|OK|OKE|TERIMA\s*KASIH|MAKASIH)$/.test(upper)) {
         replyMessage =
           `Terima kasih Bapak/Ibu *${namaPemilik}* (${namaKantin})! ✅\n\n` +
@@ -476,7 +521,8 @@ export async function POST(req: NextRequest) {
           `1. *OMSET* — cek total penjualan hari ini\n` +
           `2. *NOTIF ON* — nyalakan notif pembayaran WA\n` +
           `3. *NOTIF OFF* — matikan notif pembayaran WA\n` +
-          `4. *RESET* — ganti kata sandi akun`;
+          `4. *RESET* — ganti kata sandi akun\n` +
+          `5. *INVOICE* — kirim file PDF invoice pencairan terakhir`;
         return NextResponse.json({ success: true });
       }
 
@@ -487,7 +533,8 @@ export async function POST(req: NextRequest) {
         `1. *OMSET* — cek penjualan hari ini\n` +
         `2. *NOTIF ON* — nyalakan notif pembayaran WA\n` +
         `3. *NOTIF OFF* — matikan notif pembayaran WA\n` +
-        `4. *RESET* — ganti kata sandi akun\n\n` +
+        `4. *RESET* — ganti kata sandi akun\n` +
+        `5. *INVOICE* — kirim file PDF invoice pencairan terakhir\n\n` +
         `${BOT_INFO_FOOTER}`;
       return NextResponse.json({ success: true });
     }
@@ -1164,11 +1211,11 @@ export async function POST(req: NextRequest) {
     return writeRes;
   }
 
-  // Send WA reply (and optional merchant alert) AFTER Neon Postgres has durably committed!
+  // Send WA reply (and optional merchant alert / PDF document) AFTER Neon Postgres has durably committed!
   const alertFn = merchantAlertTask as (() => Promise<void>) | null;
-  if (!isDuplicate && replyMessage) {
+  if (!isDuplicate && (replyMessage || alertFn)) {
     await Promise.allSettled([
-      whatsappService.sendBotReply(phone, replyMessage),
+      replyMessage ? whatsappService.sendBotReply(phone, replyMessage) : Promise.resolve(),
       alertFn ? alertFn() : Promise.resolve(),
     ]);
   }

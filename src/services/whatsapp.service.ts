@@ -366,7 +366,6 @@ export const whatsappService = {
     referenceNumber: string;
     settlementDate: string;
     status: "processing" | "settled";
-    invoiceUrl?: string;
   }): Promise<WhatsAppDispatchResult> {
     const fmt = (n: number) => `Rp ${Math.round(n).toLocaleString("id-ID")}`;
     const waktuWib = new Date(Date.now() + 7 * 60 * 60 * 1000).toLocaleTimeString("id-ID", {
@@ -380,27 +379,26 @@ export const whatsappService = {
         ? [
             `*Pencairan Dana Selesai — ${params.canteenName}* ✅`,
             "",
-            `Halo Bapak/Ibu *${params.ownerName}*, dana hasil penjualan harian kantin Anda telah selesai dicairkan oleh Koperasi Sekolah:`,
-            `• Tanggal Rekap: ${params.settlementDate}`,
+            `Halo Bapak/Ibu *${params.ownerName}*, dana hasil penjualan kantin Anda telah selesai dicairkan oleh Koperasi Sekolah:`,
+            `• Periode Rekap: ${params.settlementDate}`,
             `• Total Dicairkan: *${fmt(params.totalAmount)}*`,
             `• Jumlah Transaksi: ${params.transactionCount} transaksi`,
             `• Waktu Pencairan: ${waktuWib} WIB`,
             `• Ref: ${params.referenceNumber}`,
-            ...(params.invoiceUrl ? ["", `📄 *Unduh Invoice PDF:*`, params.invoiceUrl] : []),
             "",
             `Terima kasih atas kemitraan Anda bersama Koperasi Sekolah — KantinPay.`,
           ]
         : [
             `*Pencairan Dana Sedang Diproses — ${params.canteenName}* ⏳`,
             "",
-            `Halo Bapak/Ibu *${params.ownerName}*, rekap penjualan harian kantin Anda sedang diproses pencairannya oleh Koperasi Sekolah:`,
-            `• Tanggal Rekap: ${params.settlementDate}`,
+            `Halo Bapak/Ibu *${params.ownerName}*, rekap penjualan kantin Anda sedang diproses pencairannya oleh Koperasi Sekolah:`,
+            `• Periode Rekap: ${params.settlementDate}`,
             `• Total Penjualan: *${fmt(params.totalAmount)}*`,
             `• Jumlah Transaksi: ${params.transactionCount} transaksi`,
             `• Waktu Proses: ${waktuWib} WIB`,
             `• Ref: ${params.referenceNumber}`,
             "",
-            `Anda akan menerima pemberitahuan kembali beserta dokumen Invoice PDF segera setelah pencairan selesai.`,
+            `Dokumen Invoice PDF akan otomatis dikirim langsung ke chat WhatsApp ini segera setelah pencairan selesai.`,
           ];
 
     return dispatchWhatsAppMessage(
@@ -415,9 +413,11 @@ export const whatsappService = {
     canteenName: string;
     whatsappNumber: string;
     totalAmount: number;
+    transactionCount?: number;
     referenceNumber: string;
     settlementDate: string;
     invoiceUrl: string;
+    customCaption?: string;
   }): Promise<boolean> {
     const targetPhone = normalizeIndonesianPhone(params.whatsappNumber);
     const gatewayUrl =
@@ -433,6 +433,28 @@ export const whatsappService = {
     const safeRef = params.referenceNumber.replace(/[^a-zA-Z0-9-_]/g, "");
     const fileName = `Invoice-Pencairan-${safeRef}.pdf`;
     const fmt = (n: number) => `Rp ${Math.round(n).toLocaleString("id-ID")}`;
+    const waktuWib = new Date(Date.now() + 7 * 60 * 60 * 1000).toLocaleTimeString("id-ID", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "UTC",
+    });
+
+    const caption =
+      params.customCaption ||
+      [
+        `*Pencairan Dana Selesai — ${params.canteenName}* ✅`,
+        "",
+        `Halo Bapak/Ibu *${params.ownerName}*, dana hasil penjualan kantin Anda telah selesai dicairkan oleh Koperasi Sekolah:`,
+        `• Periode Rekap: ${params.settlementDate}`,
+        `• Total Dicairkan: *${fmt(params.totalAmount)}*`,
+        ...(typeof params.transactionCount === "number"
+          ? [`• Jumlah Transaksi: ${params.transactionCount} transaksi`]
+          : []),
+        `• Waktu Pencairan: ${waktuWib} WIB`,
+        `• Ref: ${params.referenceNumber}`,
+        "",
+        `Terlampir dokumen *Invoice Pencairan (PDF)* resmi koperasi. Anda bisa langsung membuka file PDF ini tanpa perlu login ke website.`,
+      ].join("\n");
 
     try {
       const headers: Record<string, string> = {
@@ -452,16 +474,24 @@ export const whatsappService = {
             {
               url: params.invoiceUrl,
               fileName,
-              caption: `Invoice Pencairan Dana ${params.canteenName} (${params.settlementDate}) — Total ${fmt(params.totalAmount)} • Ref: ${params.referenceNumber}`,
+              caption,
             },
           ],
           delayMin: 0,
           delayMax: 0,
         }),
-        signal: AbortSignal.timeout(10000),
+        signal: AbortSignal.timeout(12000),
       });
 
-      return res.ok;
+      if (!res.ok) {
+        const errText = await res.text().catch(() => "");
+        console.warn(
+          `[WhatsAppBot] send-document failed HTTP ${res.status}: ${errText.slice(0, 200)}`
+        );
+        return false;
+      }
+
+      return true;
     } catch (error) {
       console.warn("[WhatsAppBot] Document dispatch warning:", error);
       return false;
