@@ -44,6 +44,9 @@ export default function AdminTeachersPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedDept, setSelectedDept] = useState("all");
+  const [roleFilter, setRoleFilter] = useState("all");
+  const [balanceFilter, setBalanceFilter] = useState("all");
+  const [showFilterModal, setShowFilterModal] = useState(false);
   const [page, setPage] = useState(1);
   const limit = 10;
 
@@ -120,7 +123,15 @@ export default function AdminTeachersPage() {
     fetchTeachers(false);
   }, [fetchTeachers]);
 
-  const paginatedTeachers = teachers.slice((page - 1) * limit, page * limit);
+  const filteredTeachers = teachers.filter((t) => {
+    if (roleFilter === "coordinator" && !t.isDepartmentCoordinator) return false;
+    if (roleFilter === "regular" && t.isDepartmentCoordinator) return false;
+    if (balanceFilter === "low" && t.balance >= 50000) return false;
+    if (balanceFilter === "high" && t.balance < 100000) return false;
+    return true;
+  });
+
+  const paginatedTeachers = filteredTeachers.slice((page - 1) * limit, page * limit);
 
   useRealtimeSync(() => {
     fetchTeachers(true);
@@ -297,6 +308,7 @@ export default function AdminTeachersPage() {
       pageTitle="Data Guru"
       searchTerm={searchTerm}
       onSearchChange={setSearchTerm}
+      onFilterClick={() => setShowFilterModal(true)}
       actionButton={{
         label: "Tambah Guru",
         onClick: () => setAddModalOpen(true),
@@ -411,14 +423,24 @@ export default function AdminTeachersPage() {
             <div className="p-6">
               <SkeletonTable rows={5} />
             </div>
-          ) : teachers.length === 0 ? (
+          ) : filteredTeachers.length === 0 ? (
             <div className="p-12 text-center space-y-2">
               <Users className="w-10 h-10 text-slate-300 mx-auto" />
               <p className="text-sm font-heading font-semibold text-slate-600">
-                Belum ada guru terdaftar
+                {searchTerm.trim() ||
+                selectedDept !== "all" ||
+                roleFilter !== "all" ||
+                balanceFilter !== "all"
+                  ? "Tidak ada data guru yang cocok dengan filter atau pencarian"
+                  : "Belum ada guru terdaftar"}
               </p>
               <p className="text-xs text-slate-400">
-                Klik tombol &quot;Tambah Guru&quot; untuk mendaftarkan guru per jurusan/kelompok.
+                {searchTerm.trim() ||
+                selectedDept !== "all" ||
+                roleFilter !== "all" ||
+                balanceFilter !== "all"
+                  ? "Coba sesuaikan kata kunci pencarian atau reset filter."
+                  : "Klik tombol \"Tambah Guru\" untuk mendaftarkan guru per jurusan/kelompok."}
               </p>
             </div>
           ) : (
@@ -501,7 +523,7 @@ export default function AdminTeachersPage() {
             </div>
           )}
 
-          {teachers.length > limit && (
+          {filteredTeachers.length > limit && (
             <div className="px-6 py-4 bg-slate-50/70 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-heading">
               <div className="text-slate-500">
                 <span>Baris ditampilkan: </span>
@@ -512,7 +534,7 @@ export default function AdminTeachersPage() {
                 <span className="text-slate-500">
                   Menampilkan:{" "}
                   <strong className="text-slate-800">
-                    {paginatedTeachers.length} dari {teachers.length} Guru
+                    {paginatedTeachers.length} dari {filteredTeachers.length} Guru
                   </strong>
                 </span>
 
@@ -530,7 +552,7 @@ export default function AdminTeachersPage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    disabled={page * limit >= teachers.length}
+                    disabled={page * limit >= filteredTeachers.length}
                     onClick={() => setPage((p) => p + 1)}
                     className="h-8 px-2.5 rounded-xl border-slate-200"
                   >
@@ -1149,6 +1171,125 @@ export default function AdminTeachersPage() {
             </div>
           </div>
         )}
+      </Modal>
+      {/* FILTER MODAL */}
+      <Modal
+        isOpen={showFilterModal}
+        onClose={() => setShowFilterModal(false)}
+        title="Filter Data Guru"
+        description="Saring daftar guru berdasarkan jurusan/kelompok, jabatan, dan rentang saldo"
+      >
+        <div className="space-y-5 py-2">
+          <div className="space-y-2">
+            <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
+              Jurusan / Kelompok
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {[
+                { value: "all", label: "Semua Jurusan" },
+                ...departments.map((d) => ({ value: d, label: d })),
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => {
+                    setSelectedDept(opt.value);
+                    setPage(1);
+                  }}
+                  className={`px-3 py-2.5 rounded-2xl text-xs font-heading font-semibold border transition cursor-pointer ${
+                    selectedDept === opt.value
+                      ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
+                      : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
+              Jabatan di Jurusan
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { value: "all", label: "Semua" },
+                { value: "coordinator", label: "Koordinator" },
+                { value: "regular", label: "Guru Biasa" },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => {
+                    setRoleFilter(opt.value);
+                    setPage(1);
+                  }}
+                  className={`px-3 py-2.5 rounded-2xl text-xs font-heading font-semibold border transition cursor-pointer ${
+                    roleFilter === opt.value
+                      ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
+                      : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-xs font-heading font-bold text-slate-600 uppercase tracking-wider block">
+              Rentang Saldo
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { value: "all", label: "Semua Saldo" },
+                { value: "low", label: "< Rp 50.000" },
+                { value: "high", label: "≥ Rp 100.000" },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => {
+                    setBalanceFilter(opt.value);
+                    setPage(1);
+                  }}
+                  className={`px-3 py-2.5 rounded-2xl text-xs font-heading font-semibold border transition cursor-pointer ${
+                    balanceFilter === opt.value
+                      ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
+                      : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex gap-2.5 pt-2 border-t border-slate-100">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setSelectedDept("all");
+                setRoleFilter("all");
+                setBalanceFilter("all");
+                setPage(1);
+              }}
+              className="flex-1 rounded-2xl h-10 text-xs"
+            >
+              Reset Filter
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setShowFilterModal(false)}
+              className="flex-1 rounded-2xl h-10 text-xs"
+            >
+              Terapkan
+            </Button>
+          </div>
+        </div>
       </Modal>
     </AdminLayout>
   );
