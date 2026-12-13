@@ -8,7 +8,6 @@ import { BottomTabBar } from "@/components/navigation/BottomTabBar";
 import { Modal } from "@/components/ui/Modal";
 import { Bell, User, CheckCircle2, ShieldCheck, Mail, Phone, Calendar } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
-import { ClassLeaderTopUpNotifications } from "./ClassLeaderTopUpNotifications";
 import { NotificationItem } from "@/types";
 import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 
@@ -145,60 +144,46 @@ export function AdminLayout({
         description="Pemberitahuan aktivitas transaksi dan sistem KantinPay"
         maxWidth="lg"
       >
-        <div className="space-y-4 py-2">
-          {/* Class Leader Top-Up Notifications */}
-          <ClassLeaderTopUpNotifications onRefresh={fetchNotificationCount} />
-
-          {/* Divider */}
-          <div className="border-t border-slate-200 my-4"></div>
-
-          {/* General Notifications */}
-          <div className="px-4">
-            <h3 className="font-heading font-bold text-sm text-slate-900 mb-3">
-              Notifikasi Umum
-            </h3>
-            {liveNotifications.length === 0 ? (
-              <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200/80 text-center">
-                <p className="text-xs font-heading font-semibold text-slate-600">
-                  Belum ada notifikasi baru
-                </p>
-                <p className="text-[11px] text-slate-400 mt-1">
-                  Aktivitas transaksi, top-up, dan rekap harian akan muncul otomatis di sini.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
-                {liveNotifications.map((notif) => (
-                  <div
-                    key={notif.id}
-                    className={`p-3.5 rounded-2xl border space-y-1 ${
-                      notif.type === "success"
-                        ? "bg-emerald-50/60 border-emerald-200/70"
-                        : notif.type === "warning"
-                        ? "bg-rose-50/60 border-rose-200/70"
-                        : "bg-slate-50 border-slate-200"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <h4 className="font-heading font-bold text-xs text-slate-900">
-                        {notif.title}
-                      </h4>
-                      <span className="text-[10px] text-slate-400 shrink-0">
-                        {new Date(notif.createdAt).toLocaleTimeString("id-ID", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}{" "}
-                        WIB
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      {notif.message}
-                    </p>
+        <div className="py-2">
+          {liveNotifications.length === 0 ? (
+            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200/80 text-center">
+              <p className="text-xs font-heading font-semibold text-slate-600">
+                Belum ada notifikasi baru
+              </p>
+              <p className="text-[11px] text-slate-400 mt-1">
+                Aktivitas transaksi, top-up, dan rekap harian akan muncul otomatis di sini.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+              {liveNotifications.map((notif) => (
+                <div
+                  key={notif.id}
+                  className={`p-3.5 rounded-2xl border space-y-1 ${
+                    notif.type === "warning"
+                      ? "bg-rose-50/60 border-rose-200/70"
+                      : "bg-slate-50 border-slate-200"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="font-heading font-bold text-xs text-slate-900">
+                      {notif.title}
+                    </h4>
+                    <span className="text-[10px] text-slate-400 shrink-0">
+                      {new Date(notif.createdAt).toLocaleTimeString("id-ID", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}{" "}
+                      WIB
+                    </span>
                   </div>
-                ))}
-              </div>
-            )}
-          </div>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    {notif.message}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </Modal>
 
