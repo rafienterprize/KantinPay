@@ -388,35 +388,6 @@ export default function AdminTeachersPage() {
           )}
         </div>
 
-        {/* Department Filter Pills */}
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setSelectedDept("all")}
-            className={`px-3.5 py-2 rounded-2xl text-xs font-heading font-semibold transition cursor-pointer ${
-              selectedDept === "all"
-                ? "bg-[#5CC0F7] text-white"
-                : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
-            }`}
-          >
-            Semua Jurusan
-          </button>
-          {departments.map((dept) => (
-            <button
-              key={dept}
-              type="button"
-              onClick={() => setSelectedDept(dept)}
-              className={`px-3.5 py-2 rounded-2xl text-xs font-heading font-semibold transition cursor-pointer ${
-                selectedDept === dept
-                  ? "bg-[#5CC0F7] text-white"
-                  : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
-              }`}
-            >
-              {dept}
-            </button>
-          ))}
-        </div>
-
         {/* Teachers Table */}
         <div className="rounded-3xl bg-white border border-[#D1D1D1]/60 shadow-xs overflow-hidden">
           {loading ? (
