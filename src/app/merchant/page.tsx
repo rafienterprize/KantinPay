@@ -77,6 +77,7 @@ export default function MerchantDashboard() {
   const [settlements, setSettlements] = useState<MerchantSettlementItem[]>([]);
   const [todayString, setTodayString] = useState("");
   const [showFilterModal, setShowFilterModal] = useState(false);
+  const [showAllInvoicesModal, setShowAllInvoicesModal] = useState(false);
   const [dateFilter, setDateFilter] = useState<"today" | "week" | "month">("today");
   const [togglingNotif, setTogglingNotif] = useState(false);
   const [openTimeInput, setOpenTimeInput] = useState("06:30");
@@ -527,20 +528,31 @@ export default function MerchantDashboard() {
                 </button>
               </div>
 
-              {/* Card 2: Settlement PDF Invoices (Separate standalone card) */}
+              {/* Card 2: Settlement PDF Invoices (Shows only latest 1 + "Lihat Semua" modal if > 1) */}
               <div className="rounded-3xl bg-white p-5 border border-[#D1D1D1]/60 shadow-xs space-y-3 flex-1">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center shrink-0">
-                    <Receipt className="w-5 h-5" />
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-2xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center shrink-0">
+                      <Receipt className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-heading font-bold text-slate-900">
+                        Invoice Pencairan Dana
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Bukti pencairan PDF tersedia otomatis setelah dana dicairkan koperasi.
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="text-sm font-heading font-bold text-slate-900">
-                      Invoice Pencairan Dana
-                    </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Bukti pencairan PDF tersedia otomatis setelah dana dicairkan koperasi.
-                    </p>
-                  </div>
+                  {settlements.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllInvoicesModal(true)}
+                      className="text-xs font-heading font-bold text-[#0284c7] hover:underline shrink-0 cursor-pointer"
+                    >
+                      Lihat Semua ({settlements.length})
+                    </button>
+                  )}
                 </div>
 
                 {settlements.length === 0 ? (
@@ -548,8 +560,8 @@ export default function MerchantDashboard() {
                     Belum ada rekap pencairan untuk kantin Anda.
                   </p>
                 ) : (
-                  <div className="space-y-2.5 max-h-56 overflow-y-auto no-scrollbar pt-1">
-                    {settlements.slice(0, 6).map((stl) => (
+                  <div className="pt-1">
+                    {settlements.slice(0, 1).map((stl) => (
                       <div
                         key={stl.id}
                         className="p-3 rounded-2xl bg-slate-50/70 border border-slate-200/70 flex items-center justify-between gap-3"
@@ -802,6 +814,61 @@ export default function MerchantDashboard() {
               Terapkan
             </Button>
           </div>
+        </div>
+      </Modal>
+      {/* All Settlement Invoices History Modal */}
+      <Modal
+        isOpen={showAllInvoicesModal}
+        onClose={() => setShowAllInvoicesModal(false)}
+        title="Riwayat Invoice Pencairan Dana"
+        description="Arsip bukti pencairan dana kantin Anda dari Koperasi Sekolah"
+        maxWidth="lg"
+      >
+        <div className="py-2 space-y-2.5 max-h-96 overflow-y-auto no-scrollbar">
+          {settlements.map((stl) => (
+            <div
+              key={stl.id}
+              className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/80 flex items-center justify-between gap-3"
+            >
+              <div className="min-w-0">
+                <p className="text-xs font-heading font-bold text-slate-900 truncate">
+                  {stl.settlementDate}
+                </p>
+                <p className="text-[11px] text-slate-500 mt-0.5 truncate">
+                  {stl.transactionCount} transaksi •{" "}
+                  <strong className="text-slate-800">
+                    Rp {stl.totalAmount.toLocaleString("id-ID")}
+                  </strong>
+                </p>
+                <p className="text-[10px] font-mono text-slate-400 mt-0.5 truncate">
+                  {stl.referenceNumber}
+                </p>
+              </div>
+
+              {stl.status === "settled" ? (
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={() =>
+                    window.open(
+                      `/api/settlement/invoice/${encodeURIComponent(stl.id)}?download=1`,
+                      "_blank",
+                      "noopener,noreferrer"
+                    )
+                  }
+                  className="rounded-xl h-8 px-3 text-xs font-heading whitespace-nowrap shrink-0"
+                >
+                  <FileDown className="w-3.5 h-3.5 mr-1" />
+                  Unduh PDF
+                </Button>
+              ) : (
+                <span className="text-xs font-heading font-semibold text-slate-400 shrink-0">
+                  {stl.status === "processing" ? "Sedang Diproses" : "Menunggu Cair"}
+                </span>
+              )}
+            </div>
+          ))}
         </div>
       </Modal>
     </MerchantLayout>
