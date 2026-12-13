@@ -22,8 +22,9 @@ export const metadata: Metadata = {
   description:
     "Solusi pembayaran digital sekolah yang praktis, cepat, dan terintegrasi melalui website maupun WhatsApp.",
   icons: {
-    icon: "/logo-kantinpay.png",
-    apple: "/logo-kantinpay.png",
+    icon: "/favicon-rounded.png?v=2",
+    shortcut: "/favicon-rounded.png?v=2",
+    apple: "/favicon-rounded.png?v=2",
   },
 };
 
