@@ -80,17 +80,41 @@ function welcomeText(user: User): string {
   const greeting = getTimeGreeting();
   const sapaan = `Halo, ${greeting} *${user.fullName}*! 👋`;
   const isStudent = user.role === "student";
+  const isLeader = isStudent && Boolean(user.isClassLeader);
+  const isCoordinator = user.role === "teacher" && Boolean(user.isDepartmentCoordinator);
 
   const menuLines = isStudent
+    ? isLeader
+      ? [
+          "1. *BAYAR* — Bayar jajan memakai saldo utama",
+          "2. *PAYLATER* — Bayar jajan memakai saldo PayLater",
+          "3. *SALDO* — Cek sisa saldo & status PayLater",
+          "4. *TAGIHAN* — Cek rincian tagihan & limit PayLater",
+          "5. *RIWAYAT* — Lihat 5 transaksi terakhir",
+          "6. *TOPUP* — Top-up saldo teman sekelas (Ketua Kelas)",
+          "7. *RESET* — Ganti kata sandi akun",
+          "8. *BATAL* — Batalkan transaksi yang sedang berjalan",
+          "9. *BANTUAN* — Tampilkan panduan ini lagi",
+        ]
+      : [
+          "1. *BAYAR* — Bayar jajan memakai saldo utama",
+          "2. *PAYLATER* — Bayar jajan memakai saldo PayLater",
+          "3. *SALDO* — Cek sisa saldo & status PayLater",
+          "4. *TAGIHAN* — Cek rincian tagihan & limit PayLater",
+          "5. *RIWAYAT* — Lihat 5 transaksi terakhir",
+          "6. *RESET* — Ganti kata sandi akun",
+          "7. *BATAL* — Batalkan transaksi yang sedang berjalan",
+          "8. *BANTUAN* — Tampilkan panduan ini lagi",
+        ]
+    : isCoordinator
     ? [
         "1. *BAYAR* — Bayar jajan memakai saldo utama",
-        "2. *PAYLATER* — Bayar jajan memakai saldo PayLater",
-        "3. *SALDO* — Cek sisa saldo & status PayLater",
-        "4. *TAGIHAN* — Cek rincian tagihan & limit PayLater",
-        "5. *RIWAYAT* — Lihat 5 transaksi terakhir",
-        "6. *RESET* — Ganti kata sandi akun",
-        "7. *BATAL* — Batalkan transaksi yang sedang berjalan",
-        "8. *BANTUAN* — Tampilkan panduan ini lagi",
+        "2. *SALDO* — Cek sisa saldo kamu saat ini",
+        "3. *RIWAYAT* — Lihat 5 transaksi terakhir",
+        "4. *TOPUP* — Top-up saldo rekan guru (Koordinator)",
+        "5. *RESET* — Ganti kata sandi akun",
+        "6. *BATAL* — Batalkan transaksi yang sedang berjalan",
+        "7. *BANTUAN* — Tampilkan panduan ini lagi",
       ]
     : [
         "1. *BAYAR* — Bayar jajan memakai saldo utama",
@@ -469,6 +493,58 @@ export async function POST(req: NextRequest) {
     // =========================================================================
     const user = studentOrTeacher!;
     const pl = user.role === "student" ? store.getStudentPayLater(user.id) : null;
+    const isClassLeader = user.role === "student" && Boolean(user.isClassLeader);
+    const isTeacherCoordinator =
+      user.role === "teacher" && Boolean(user.isDepartmentCoordinator);
+    const canDoTopUp = isClassLeader || isTeacherCoordinator;
+
+    const getTopUpTargets = (): User[] => {
+      if (isClassLeader) {
+        return store
+          .getStudents()
+          .filter((s) => s.className === user.className && s.status === "active")
+          .sort((a, b) => {
+            if (a.id === user.id) return -1;
+            if (b.id === user.id) return 1;
+            return a.fullName.localeCompare(b.fullName);
+          });
+      }
+      if (isTeacherCoordinator) {
+        return store
+          .getTeachers()
+          .filter((t) => t.department === user.department && t.status === "active")
+          .sort((a, b) => {
+            if (a.id === user.id) return -1;
+            if (b.id === user.id) return 1;
+            return a.fullName.localeCompare(b.fullName);
+          });
+      }
+      return [];
+    };
+
+    const startTopUp = (): string => {
+      if (!canDoTopUp) {
+        return "Maaf, fitur *TOPUP* hanya tersedia untuk *Ketua Kelas* atau *Koordinator Guru*.";
+      }
+      const targets = getTopUpTargets();
+      if (targets.length === 0) {
+        return "Belum ada anggota terdaftar di kelompok Anda saat ini.";
+      }
+      store.setBotSession(phone, { step: "TOPUP_PILIH_TARGET" });
+      const lines = targets.map(
+        (t, idx) =>
+          `${idx + 1}. ${t.fullName}${t.id === user.id ? " (Anda)" : ""} — ${rupiah(t.balance)}`
+      );
+      const groupTitle = isClassLeader
+        ? `Kelas ${user.className || ""}`
+        : `${user.department || "Guru"}`;
+      return (
+        `*Top-Up Saldo ${groupTitle}* 👑\n\n` +
+        `Pilih ${isClassLeader ? "siswa" : "guru"} tujuan:\n` +
+        `${lines.join("\n")}\n\n` +
+        `Balas dengan angka *1-${targets.length}*\nKetik *BATAL* untuk membatalkan.`
+      );
+    };
 
     const startPayment = (method: "balance" | "paylater"): string => {
       if (method === "paylater") {
@@ -645,8 +721,191 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true });
     }
 
-    // Active payment session steps (prioritized before numbered menu shortcuts)
+    if (/^(TOPUP|TOP\s*UP|ISI\s*SALDO)$/.test(upper)) {
+      replyMessage = startTopUp();
+      return NextResponse.json({ success: true });
+    }
+
+    // Active payment / top-up session steps (prioritized before numbered menu shortcuts)
     if (activeSession) {
+      if (activeSession.step === "TOPUP_PILIH_TARGET") {
+        if (!canDoTopUp) {
+          store.clearBotSession(phone);
+          replyMessage = "Maaf, akses Top-Up Anda sudah tidak aktif.";
+          return NextResponse.json({ success: true });
+        }
+        const targets = getTopUpTargets();
+        const no = /^\d+$/.test(text) ? parseInt(text, 10) : 0;
+        const picked = targets[no - 1];
+        if (!picked) {
+          replyMessage = `Pilihan tidak valid. Balas angka *1-${targets.length}*, atau ketik *BATAL*.`;
+          return NextResponse.json({ success: true });
+        }
+        store.setBotSession(phone, {
+          step: "TOPUP_INPUT_NOMINAL",
+          topUpTargetId: picked.id,
+          topUpTargetName: picked.fullName,
+        });
+        replyMessage =
+          `Tujuan Top-Up: *${picked.fullName}*\n` +
+          `Saldo saat ini: *${rupiah(picked.balance)}*\n\n` +
+          `Masukkan nominal top-up (minimal Rp 5.000).\nContoh: *20000* atau *50rb*\n\n` +
+          `Ketik *BATAL* untuk membatalkan.`;
+        return NextResponse.json({ success: true });
+      }
+
+      if (activeSession.step === "TOPUP_INPUT_NOMINAL") {
+        if (!canDoTopUp) {
+          store.clearBotSession(phone);
+          replyMessage = "Maaf, akses Top-Up Anda sudah tidak aktif.";
+          return NextResponse.json({ success: true });
+        }
+        const nominal = parseNominal(text);
+        if (!nominal) {
+          replyMessage = "Nominal tidak valid. Masukkan angka, contoh: *20000* atau *50rb*.";
+          return NextResponse.json({ success: true });
+        }
+        if (nominal < 5000) {
+          replyMessage = "Minimal top-up adalah *Rp 5.000*. Masukkan nominal lagi, atau ketik *BATAL*.";
+          return NextResponse.json({ success: true });
+        }
+        if (nominal > 10000000) {
+          replyMessage = "Maksimal top-up adalah *Rp 10.000.000*. Masukkan nominal lagi, atau ketik *BATAL*.";
+          return NextResponse.json({ success: true });
+        }
+        const targetUser = activeSession.topUpTargetId
+          ? store.getUserById(activeSession.topUpTargetId)
+          : undefined;
+        if (!targetUser) {
+          store.clearBotSession(phone);
+          replyMessage = "Akun tujuan tidak ditemukan. Silakan ulangi perintah *TOPUP*.";
+          return NextResponse.json({ success: true });
+        }
+        store.setBotSession(phone, {
+          ...activeSession,
+          step: "TOPUP_KONFIRMASI",
+          nominal,
+        });
+        replyMessage =
+          `*Konfirmasi Top-Up ${isClassLeader ? "Ketua Kelas" : "Koordinator Guru"}* 👑\n\n` +
+          `• Tujuan: *${targetUser.fullName}*\n` +
+          `• Nominal: *${rupiah(nominal)}*\n` +
+          `• Saldo Akhir: *${rupiah(targetUser.balance + nominal)}*\n` +
+          (isClassLeader ? `• Catatan: Nominal otomatis masuk Tagihan Kelas ke Koperasi (tenggat 1x24 jam).\n` : "") +
+          `\nKetik *YA* untuk memproses top-up, atau *BATAL* untuk membatalkan.`;
+        return NextResponse.json({ success: true });
+      }
+
+      if (activeSession.step === "TOPUP_KONFIRMASI") {
+        if (/^(YA|Y|OK|OKE|YES)$/.test(upper)) {
+          const targetId = activeSession.topUpTargetId;
+          const nominal = activeSession.nominal || 0;
+          store.clearBotSession(phone);
+
+          if (!canDoTopUp) {
+            replyMessage = "Top-up gagal: Akses Ketua Kelas / Koordinator Guru Anda sudah tidak aktif.";
+            return NextResponse.json({ success: true });
+          }
+
+          const targetUser = targetId ? store.getUserById(targetId) : undefined;
+          if (!targetUser || targetUser.status !== "active") {
+            replyMessage = "Top-up gagal: Akun tujuan tidak ditemukan atau tidak aktif.";
+            return NextResponse.json({ success: true });
+          }
+
+          if (isClassLeader) {
+            if (targetUser.role !== "student" || targetUser.className !== user.className) {
+              replyMessage = "Top-up gagal: Anda hanya dapat men-top-up siswa di kelas Anda sendiri.";
+              return NextResponse.json({ success: true });
+            }
+            const log = store.createClassLeaderTopUpLog({
+              classLeaderId: user.id,
+              classLeaderName: user.fullName,
+              className: user.className || "",
+              targetStudentId: targetUser.id,
+              targetStudentName: targetUser.fullName,
+              targetStudentNis: targetUser.studentId || "",
+              amount: nominal,
+              previousBalance: targetUser.balance,
+              newBalance: targetUser.balance + nominal,
+              status: "pending",
+            });
+            const billing = store.getClassBilling(user.className || "");
+
+            // Notify target student on WA if topping up a classmate (not self, to avoid double WA)
+            if (targetUser.id !== user.id && targetUser.whatsappNumber) {
+              merchantAlertTask = async () => {
+                await whatsappService
+                  .sendTopUpNotification({
+                    fullName: targetUser.fullName,
+                    whatsappNumber: targetUser.whatsappNumber,
+                    amount: nominal,
+                    newBalance: log.newBalance,
+                    sourceLabel: `Ketua Kelas ${user.className || ""} (${user.fullName})`.trim(),
+                  })
+                  .catch(() => {});
+              };
+            }
+
+            replyMessage =
+              `*Top-Up Berhasil* ✅\n\n` +
+              `• Tujuan: *${targetUser.fullName}*${targetUser.id === user.id ? " (Diri Sendiri)" : ""}\n` +
+              `• Nominal: *${rupiah(nominal)}*\n` +
+              `• Saldo Terbaru: *${rupiah(log.newBalance)}*\n` +
+              `• Total Tagihan Kelas ke Koperasi: *${rupiah(billing.remainingAmount)}*\n\n` +
+              `Saldo langsung bertambah & tercatat otomatis di Dashboard Koperasi.`;
+            return NextResponse.json({ success: true });
+          }
+
+          if (isTeacherCoordinator) {
+            if (targetUser.role !== "teacher" || targetUser.department !== user.department) {
+              replyMessage = "Top-up gagal: Anda hanya dapat men-top-up rekan guru di jurusan Anda sendiri.";
+              return NextResponse.json({ success: true });
+            }
+            const resTopUp = store.topUp(
+              targetUser.id,
+              nominal,
+              user.id
+            );
+            if (!resTopUp.success) {
+              replyMessage = `Top-up gagal: ${resTopUp.message}`;
+              return NextResponse.json({ success: true });
+            }
+            const newBal = resTopUp.user?.balance ?? targetUser.balance;
+
+            if (targetUser.id !== user.id && targetUser.whatsappNumber) {
+              merchantAlertTask = async () => {
+                await whatsappService
+                  .sendTopUpNotification({
+                    fullName: targetUser.fullName,
+                    whatsappNumber: targetUser.whatsappNumber,
+                    amount: nominal,
+                    newBalance: newBal,
+                    sourceLabel: `Koordinator ${user.department || "Guru"} (${user.fullName})`.trim(),
+                  })
+                  .catch(() => {});
+              };
+            }
+
+            replyMessage =
+              `*Top-Up Guru Berhasil* ✅\n\n` +
+              `• Tujuan: *${targetUser.fullName}*${targetUser.id === user.id ? " (Diri Sendiri)" : ""}\n` +
+              `• Nominal: *${rupiah(nominal)}*\n` +
+              `• Saldo Terbaru: *${rupiah(newBal)}*`;
+            return NextResponse.json({ success: true });
+          }
+        }
+
+        if (/^(TIDAK|TDK|NO|N)$/.test(upper)) {
+          store.clearBotSession(phone);
+          replyMessage = cancelText();
+          return NextResponse.json({ success: true });
+        }
+
+        replyMessage = "Ketik *YA* untuk memproses top-up, atau *BATAL* untuk membatalkan.";
+        return NextResponse.json({ success: true });
+      }
+
       if (activeSession.step === "PILIH_KANTIN") {
         const list = getActiveCanteensList();
         const no = /^\d+$/.test(text) ? parseInt(text, 10) : 0;
@@ -796,8 +1055,27 @@ export async function POST(req: NextRequest) {
 
     // Numbered menu shortcuts when no active session
     const isStudent = user.role === "student";
-    if (/^[1-8]$/.test(upper)) {
-      if (isStudent) {
+    if (/^[1-9]$/.test(upper)) {
+      if (isStudent && isClassLeader) {
+        switch (upper) {
+          case "1": replyMessage = startPayment("balance"); break;
+          case "2": replyMessage = startPayment("paylater"); break;
+          case "3": replyMessage = formatSaldo(user, pl); break;
+          case "4": replyMessage = formatPayLaterInfo(user, pl); break;
+          case "5": replyMessage = formatHistory(user); break;
+          case "6": replyMessage = startTopUp(); break;
+          case "7":
+            store.setBotSession(phone, { step: "RESET_VERIFY" });
+            replyMessage = `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *NIS* atau *Email terdaftar* akun kamu.\n\nKetik *BATAL* untuk membatalkan.`;
+            break;
+          case "8":
+            store.clearBotSession(phone);
+            replyMessage = cancelText();
+            break;
+          case "9": replyMessage = welcomeText(user); break;
+        }
+        return NextResponse.json({ success: true });
+      } else if (isStudent) {
         switch (upper) {
           case "1": replyMessage = startPayment("balance"); break;
           case "2": replyMessage = startPayment("paylater"); break;
@@ -813,6 +1091,25 @@ export async function POST(req: NextRequest) {
             replyMessage = cancelText();
             break;
           case "8": replyMessage = welcomeText(user); break;
+          default: replyMessage = welcomeText(user); break;
+        }
+        return NextResponse.json({ success: true });
+      } else if (isTeacherCoordinator) {
+        switch (upper) {
+          case "1": replyMessage = startPayment("balance"); break;
+          case "2": replyMessage = formatSaldo(user, pl); break;
+          case "3": replyMessage = formatHistory(user); break;
+          case "4": replyMessage = startTopUp(); break;
+          case "5":
+            store.setBotSession(phone, { step: "RESET_VERIFY" });
+            replyMessage = `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *NIP* atau *Email terdaftar* akun kamu.\n\nKetik *BATAL* untuk membatalkan.`;
+            break;
+          case "6":
+            store.clearBotSession(phone);
+            replyMessage = cancelText();
+            break;
+          case "7": replyMessage = welcomeText(user); break;
+          default: replyMessage = welcomeText(user); break;
         }
         return NextResponse.json({ success: true });
       } else {

@@ -34,6 +34,8 @@ export interface BotSessionRecord {
   kantinNama?: string;
   nominal?: number;
   pendingPayLaterNominal?: number;
+  topUpTargetId?: string;
+  topUpTargetName?: string;
   verifyText?: string;
   newPassword?: string;
   expiresAt: string;
