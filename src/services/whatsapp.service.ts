@@ -58,8 +58,8 @@ async function dispatchWhatsAppMessage(
           // Websheet Gateway (`https://websheetapp.my.id/api/send`) format
           number: targetPhone,
           message,
-          delayMin: 1,
-          delayMax: 1,
+          delayMin: 0,
+          delayMax: 0,
           // Compatibility fields for other WA gateways
           target: targetPhone,
           phone: targetPhone,

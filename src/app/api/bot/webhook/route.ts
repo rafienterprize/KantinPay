@@ -17,6 +17,8 @@ const BOT_NAME = "KantinPay";
 const MIN_NOMINAL = 1000;
 const MAX_NOMINAL = 500000;
 const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+const BOT_INFO_FOOTER =
+  "*INFO:* Bot aktif 24 jam. Jika balasan belum langsung masuk, mohon tunggu beberapa detik karena pesan sedang diproses antrean — tidak perlu kirim pesan berulang ya.";
 
 function rupiah(n: number): string {
   return "Rp " + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -130,7 +132,8 @@ function welcomeText(user: User): string {
     `Ada yang bisa aku bantu di *${BOT_NAME}* hari ini?\n\n` +
     `Pilih menu dengan mengetik *angka* atau *nama perintahnya*:\n` +
     `${menuLines.join("\n")}\n\n` +
-    `Contoh: ketik *1* atau *BAYAR* untuk mulai pembayaran.`
+    `Contoh: ketik *1* atau *BAYAR* untuk mulai pembayaran.\n\n` +
+    `${BOT_INFO_FOOTER}`
   );
 }
 
@@ -484,7 +487,8 @@ export async function POST(req: NextRequest) {
         `1. *OMSET* — cek penjualan hari ini\n` +
         `2. *NOTIF ON* — nyalakan notif pembayaran WA\n` +
         `3. *NOTIF OFF* — matikan notif pembayaran WA\n` +
-        `4. *RESET* — ganti kata sandi akun`;
+        `4. *RESET* — ganti kata sandi akun\n\n` +
+        `${BOT_INFO_FOOTER}`;
       return NextResponse.json({ success: true });
     }
 
