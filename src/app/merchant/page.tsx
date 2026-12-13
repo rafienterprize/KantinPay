@@ -548,11 +548,11 @@ export default function MerchantDashboard() {
                     Belum ada rekap pencairan untuk kantin Anda.
                   </p>
                 ) : (
-                  <div className="divide-y divide-slate-100 max-h-40 overflow-y-auto no-scrollbar pt-1">
-                    {settlements.slice(0, 4).map((stl) => (
+                  <div className="space-y-2.5 max-h-56 overflow-y-auto no-scrollbar pt-1">
+                    {settlements.slice(0, 6).map((stl) => (
                       <div
                         key={stl.id}
-                        className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
+                        className="p-3 rounded-2xl bg-slate-50/70 border border-slate-200/70 flex items-center justify-between gap-3"
                       >
                         <div className="min-w-0">
                           <p className="text-xs font-heading font-bold text-slate-900 truncate">
@@ -563,6 +563,9 @@ export default function MerchantDashboard() {
                             <strong className="text-slate-800">
                               Rp {stl.totalAmount.toLocaleString("id-ID")}
                             </strong>
+                          </p>
+                          <p className="text-[10px] font-mono text-slate-400 mt-0.5 truncate">
+                            {stl.referenceNumber}
                           </p>
                         </div>
 
