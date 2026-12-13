@@ -208,23 +208,22 @@ export function TenantDetailModal({
         onClose={handleClose}
         title="Ubah Profil Kantin"
         description="Ubah informasi tenant kantin"
-        maxWidth="xl"
+        maxWidth="3xl"
         showCloseButton={false}
       >
-        <div className="space-y-5 py-3">
+        <div className="space-y-4 py-1">
           {/* Tenant Identity Card */}
-          <div className="p-5 rounded-2xl bg-[#D6EFFF] border border-[#5CC0F7]/30">
-            <div className="flex items-start gap-5">
-              <div className="w-20 h-20 rounded-2xl bg-[#5CC0F7] text-white font-heading font-bold text-3xl flex items-center justify-center shrink-0">
-                <Store className="w-10 h-10" />
+          <div className="p-4 rounded-2xl bg-[#D6EFFF]/60 border border-[#5CC0F7]/30">
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-2xl bg-[#5CC0F7] text-white font-heading font-bold flex items-center justify-center shrink-0">
+                <Store className="w-7 h-7" />
               </div>
-              <div className="flex-1">
+              <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Input
                   label="Nama Kantin"
                   value={editedTenant.name}
                   onChange={(e) => setEditedTenant({ ...editedTenant, name: e.target.value })}
                   placeholder="Nama kantin"
-                  className="mb-3"
                 />
                 <Select
                   label="Kategori Menu"
@@ -237,70 +236,73 @@ export function TenantDetailModal({
             </div>
           </div>
 
-          {/* Owner Information */}
-          <div>
-            <label className="text-sm text-slate-500 font-semibold mb-2 flex items-center gap-2">
-              <User className="w-4 h-4 text-slate-400" />
-              Nama Pemilik
-            </label>
-            <Input
-              value={editedTenant.ownerName || ""}
-              onChange={(e) => setEditedTenant({ ...editedTenant, ownerName: e.target.value })}
-              placeholder="Nama pemilik kantin"
-            />
-          </div>
-
-          {/* Contact Information */}
-          <div>
-            <label className="text-sm text-slate-500 font-semibold mb-2 flex items-center gap-2">
-              <Phone className="w-4 h-4 text-slate-400" />
-              Nomor WhatsApp
-            </label>
-            <Input
-              value={editedTenant.whatsappNumber || ""}
-              onChange={(e) => setEditedTenant({ ...editedTenant, whatsappNumber: e.target.value })}
-              placeholder="08xxxxxxxxxxx"
-            />
-          </div>
-
-          {/* Email Login */}
-          <div>
-            <label className="text-sm text-slate-500 font-semibold mb-2 flex items-center gap-2">
-              <Mail className="w-4 h-4 text-slate-400" />
-              Email Login
-            </label>
-            <Input
-              type="email"
-              value={editedTenant.email || ""}
-              onChange={(e) => setEditedTenant({ ...editedTenant, email: e.target.value })}
-              placeholder="kantin@gmail.com"
-            />
-          </div>
-
-          {/* Description */}
-          <div>
-            <label className="text-sm text-slate-500 font-semibold mb-2 flex items-center gap-2">
-              <Utensils className="w-4 h-4 text-slate-400" />
-              Deskripsi Menu
-            </label>
-            <Input
-              value={editedTenant.description || ""}
-              onChange={(e) => setEditedTenant({ ...editedTenant, description: e.target.value })}
-              placeholder="Deskripsi menu dan spesialisasi"
-            />
-          </div>
-
-          {/* Password Reset Section */}
-          <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200">
-            <div className="flex items-center gap-2 mb-2">
-              <Lock className="w-4 h-4 text-[#0284c7]" />
-              <h4 className="text-sm font-heading font-bold text-slate-900">Reset Password (Opsional)</h4>
+          {/* Owner, Contact, Email, Description in 2x2 Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="text-xs text-slate-500 font-semibold mb-1.5 flex items-center gap-1.5">
+                <User className="w-3.5 h-3.5 text-slate-400" />
+                Nama Pemilik
+              </label>
+              <Input
+                value={editedTenant.ownerName || ""}
+                onChange={(e) => setEditedTenant({ ...editedTenant, ownerName: e.target.value })}
+                placeholder="Nama pemilik kantin"
+              />
             </div>
-            <p className="text-xs text-slate-500 mb-3">
-              Kosongkan jika tidak ingin mengubah password. Minimal 6 karakter.
-            </p>
-            
-            <div className="space-y-3">
+
+            <div>
+              <label className="text-xs text-slate-500 font-semibold mb-1.5 flex items-center gap-1.5">
+                <Phone className="w-3.5 h-3.5 text-slate-400" />
+                Nomor WhatsApp
+              </label>
+              <Input
+                value={editedTenant.whatsappNumber || ""}
+                onChange={(e) => setEditedTenant({ ...editedTenant, whatsappNumber: e.target.value })}
+                placeholder="08xxxxxxxxxxx"
+              />
+            </div>
+
+            <div>
+              <label className="text-xs text-slate-500 font-semibold mb-1.5 flex items-center gap-1.5">
+                <Mail className="w-3.5 h-3.5 text-slate-400" />
+                Email Login
+              </label>
+              <Input
+                type="email"
+                value={editedTenant.email || ""}
+                onChange={(e) => setEditedTenant({ ...editedTenant, email: e.target.value })}
+                placeholder="kantin@gmail.com"
+              />
+            </div>
+
+            <div>
+              <label className="text-xs text-slate-500 font-semibold mb-1.5 flex items-center gap-1.5">
+                <Utensils className="w-3.5 h-3.5 text-slate-400" />
+                Deskripsi Menu
+              </label>
+              <Input
+                value={editedTenant.description || ""}
+                onChange={(e) => setEditedTenant({ ...editedTenant, description: e.target.value })}
+                placeholder="Deskripsi menu dan spesialisasi"
+              />
+            </div>
+          </div>
+
+          {/* Password Reset Section (2 columns side-by-side) */}
+          <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <div className="flex items-center gap-2">
+                <Lock className="w-4 h-4 text-[#0284c7]" />
+                <h4 className="text-xs font-heading font-bold text-slate-900">
+                  Reset Password (Opsional)
+                </h4>
+              </div>
+              <p className="text-[11px] text-slate-500">
+                Kosongkan jika tidak ingin mengubah password (min. 6 karakter)
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="relative">
                 <Input
                   label="Password Baru"
@@ -312,7 +314,7 @@ export function TenantDetailModal({
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-9 text-slate-400 hover:text-slate-600"
+                  className="absolute right-3 top-9 text-slate-400 hover:text-slate-600 cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -329,7 +331,7 @@ export function TenantDetailModal({
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-3 top-9 text-slate-400 hover:text-slate-600"
+                  className="absolute right-3 top-9 text-slate-400 hover:text-slate-600 cursor-pointer"
                 >
                   {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -337,40 +339,45 @@ export function TenantDetailModal({
             </div>
           </div>
 
-          {/* Sales Information (Read-only) */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="p-5 bg-[#D6EFFF]/50 rounded-xl border border-[#5CC0F7]/30">
-              <div className="flex items-center gap-2 mb-2">
-                <TrendingUp className="w-5 h-5 text-[#0284c7]" />
-                <span className="text-sm text-slate-700 font-semibold">Penjualan Hari Ini</span>
+          {/* Compact 3-column Summary Row: Sales, Transactions, Status */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="p-3.5 bg-[#D6EFFF]/50 rounded-xl border border-[#5CC0F7]/30">
+              <div className="flex items-center gap-1.5 mb-1">
+                <TrendingUp className="w-4 h-4 text-[#0284c7]" />
+                <span className="text-xs text-slate-700 font-semibold">Penjualan Hari Ini</span>
               </div>
-              <span className="font-heading font-bold text-2xl text-slate-900 block">
+              <span className="font-heading font-bold text-lg text-slate-900 block">
                 {formatRupiah(editedTenant.dailyTotal || 0)}
               </span>
             </div>
 
-            <div className="p-5 bg-[#D6EFFF]/50 rounded-xl border border-[#5CC0F7]/30">
-              <div className="flex items-center gap-2 mb-2">
-                <Receipt className="w-5 h-5 text-[#0284c7]" />
-                <span className="text-sm text-slate-700 font-semibold">Jumlah Transaksi</span>
+            <div className="p-3.5 bg-[#D6EFFF]/50 rounded-xl border border-[#5CC0F7]/30">
+              <div className="flex items-center gap-1.5 mb-1">
+                <Receipt className="w-4 h-4 text-[#0284c7]" />
+                <span className="text-xs text-slate-700 font-semibold">Jumlah Transaksi</span>
               </div>
-              <span className="font-heading font-bold text-2xl text-slate-900 block">
+              <span className="font-heading font-bold text-lg text-slate-900 block">
                 {editedTenant.dailyCount || 0} Transaksi
               </span>
             </div>
-          </div>
 
-          {/* Connection Status (Read-only) */}
-          <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-slate-500 font-semibold">Status Koneksi:</span>
+            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-center">
+              <span className="text-xs text-slate-500 font-semibold mb-1">Status Koneksi</span>
               <div className="flex items-center gap-2">
-                <span className={`w-2.5 h-2.5 rounded-full ${
-                  editedTenant.connectionStatus === "online" ? "bg-[#5CC0F7] animate-pulse" : "bg-slate-400"
-                }`} />
-                <span className={`text-sm font-bold ${
-                  editedTenant.connectionStatus === "online" ? "text-[#0284c7]" : "text-slate-500"
-                }`}>
+                <span
+                  className={`w-2.5 h-2.5 rounded-full ${
+                    editedTenant.connectionStatus === "online"
+                      ? "bg-[#5CC0F7] animate-pulse"
+                      : "bg-slate-400"
+                  }`}
+                />
+                <span
+                  className={`text-sm font-heading font-bold ${
+                    editedTenant.connectionStatus === "online"
+                      ? "text-[#0284c7]"
+                      : "text-slate-500"
+                  }`}
+                >
                   {editedTenant.connectionStatus === "online" ? "Online" : "Offline"}
                 </span>
               </div>
