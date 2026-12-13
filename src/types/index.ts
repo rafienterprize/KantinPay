@@ -174,6 +174,7 @@ export interface MerchantSettlement {
   settlementDate: string;
   periodStart?: string;
   periodEnd?: string;
+  dailyBreakdown?: Array<{ dateLabel: string; count: number; total: number }>;
   createdAt: string;
   settledAt?: string;
 }

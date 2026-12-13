@@ -420,13 +420,17 @@ export default function SettlementPage() {
                 {selectedSettlement.canteenName}
               </h4>
               <p className="text-xs text-slate-600">
-                Tanggal Operasional: {selectedSettlement.settlementDate}
+                Periode Rekap: {selectedSettlement.settlementDate}
               </p>
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200">
-                <span className="text-slate-400 block font-heading">Total Penjualan</span>
+                <span className="text-slate-400 block font-heading">
+                  {selectedSettlement.status === "settled"
+                    ? "Total Dana Dicairkan"
+                    : "Dana Belum Dicairkan"}
+                </span>
                 <span className="font-heading font-bold text-base text-slate-900">
                   {formatRupiah(selectedSettlement.totalAmount)}
                 </span>
@@ -438,6 +442,36 @@ export default function SettlementPage() {
                 </span>
               </div>
             </div>
+
+            {/* Ringkasan Per Tanggal (matches PDF invoice 1:1 — no per-student clutter) */}
+            {selectedSettlement.dailyBreakdown && selectedSettlement.dailyBreakdown.length > 0 && (
+              <div className="rounded-2xl border border-slate-200 overflow-hidden text-xs">
+                <div className="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between font-heading font-bold text-slate-600">
+                  <span>Ringkasan Per Tanggal</span>
+                  <span>Subtotal</span>
+                </div>
+                <div className="divide-y divide-slate-100 max-h-40 overflow-y-auto no-scrollbar">
+                  {selectedSettlement.dailyBreakdown.map((row) => (
+                    <div
+                      key={row.dateLabel}
+                      className="px-3.5 py-2 flex items-center justify-between bg-white"
+                    >
+                      <div>
+                        <span className="font-heading font-semibold text-slate-800">
+                          {row.dateLabel}
+                        </span>
+                        <span className="text-[11px] text-slate-400 ml-2">
+                          ({row.count} transaksi)
+                        </span>
+                      </div>
+                      <span className="font-heading font-bold text-slate-900">
+                        {formatRupiah(row.total)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {feedback && (
               <div className="p-3 rounded-2xl bg-[#D6EFFF]/60 border border-[#5CC0F7]/40 text-[#0284c7] text-xs flex items-center gap-2 font-medium">

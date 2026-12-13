@@ -6,9 +6,43 @@ import { store } from "@/lib/db/store";
 import { getSession } from "@/lib/auth/session";
 import { buildSettlementInvoiceUrl } from "@/lib/invoice-pdf";
 
+const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+const MONTHS_SHORT = [
+  "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+  "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+];
+
+function buildDailyBreakdown(settlementId: string) {
+  const stl = store.getSettlementById(settlementId);
+  if (!stl) return [];
+  const txs = store.getTransactionsForSettlement(stl);
+  const map = new Map<string, { dateLabel: string; count: number; total: number }>();
+  for (const tx of txs) {
+    const d = new Date(tx.createdAt);
+    const valid = Number.isNaN(d.getTime()) ? new Date() : d;
+    const wib = new Date(valid.getTime() + WIB_OFFSET_MS);
+    const key = `${wib.getUTCFullYear()}-${String(wib.getUTCMonth() + 1).padStart(2, "0")}-${String(
+      wib.getUTCDate()
+    ).padStart(2, "0")}`;
+    const dateLabel = `${String(wib.getUTCDate()).padStart(2, "0")} ${
+      MONTHS_SHORT[wib.getUTCMonth()] || "Jan"
+    } ${wib.getUTCFullYear()}`;
+    const prev = map.get(key) || { dateLabel, count: 0, total: 0 };
+    prev.count += 1;
+    prev.total += tx.amount;
+    map.set(key, prev);
+  }
+  return Array.from(map.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([, val]) => val);
+}
+
 export async function GET() {
   return withNeonRead(async () => {
-    const settlements = settlementService.getAllSettlements();
+    const settlements = settlementService.getAllSettlements().map((s) => ({
+      ...s,
+      dailyBreakdown: buildDailyBreakdown(s.id),
+    }));
     return NextResponse.json({ settlements });
   });
 }
