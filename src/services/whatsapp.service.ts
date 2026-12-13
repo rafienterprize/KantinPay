@@ -59,7 +59,7 @@ async function dispatchWhatsAppMessage(
           number: targetPhone,
           message,
           delayMin: 1,
-          delayMax: 2,
+          delayMax: 1,
           // Compatibility fields for other WA gateways
           target: targetPhone,
           phone: targetPhone,
@@ -115,6 +115,10 @@ async function dispatchWhatsAppMessage(
 }
 
 export const whatsappService = {
+  async sendBotReply(phone: string, message: string): Promise<WhatsAppDispatchResult> {
+    return dispatchWhatsAppMessage(phone, phone, message);
+  },
+
   async sendCanteenOnboardingMessage(params: {
     canteenName: string;
     ownerName: string;

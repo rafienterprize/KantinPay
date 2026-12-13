@@ -26,6 +26,19 @@ export interface PasswordResetOtpRecord {
   attempts: number;
 }
 
+export interface BotSessionRecord {
+  step: string;
+  paymentMethod?: "balance" | "paylater";
+  kantinNo?: number;
+  kantinId?: string;
+  kantinNama?: string;
+  nominal?: number;
+  pendingPayLaterNominal?: number;
+  verifyText?: string;
+  newPassword?: string;
+  expiresAt: string;
+}
+
 export interface PersistedStoreSnapshot {
   version: number;
   users: User[];
@@ -40,6 +53,8 @@ export interface PersistedStoreSnapshot {
   payLaterRecords: Record<string, StudentPayLaterRecord>;
   payLaterLogs: PayLaterLog[];
   passwordResetOtps?: Record<string, PasswordResetOtpRecord>;
+  botSessions?: Record<string, BotSessionRecord>;
+  processedBotMessageIds?: Record<string, number>;
 }
 
 // Clean production seed: ONLY the Admin Koperasi account (no dummy students, canteens, or transactions)
@@ -1878,11 +1893,68 @@ class DataStore {
   }
 
   // =========================================================================
+  // WHATSAPP BOT SESSION & MESSAGE DEDUPE (Persisted in Neon across serverless)
+  // =========================================================================
+
+  private botSessions: Map<string, BotSessionRecord> = new Map();
+  private processedBotMessageIds: Map<string, number> = new Map();
+
+  private ensureBotMaps() {
+    if (!(this.botSessions instanceof Map)) {
+      this.botSessions = new Map();
+    }
+    if (!(this.processedBotMessageIds instanceof Map)) {
+      this.processedBotMessageIds = new Map();
+    }
+  }
+
+  getBotSession(phone: string): BotSessionRecord | null {
+    this.ensureBotMaps();
+    const rec = this.botSessions.get(phone);
+    if (!rec) return null;
+    if (new Date(rec.expiresAt).getTime() <= Date.now()) {
+      this.botSessions.delete(phone);
+      return null;
+    }
+    return rec;
+  }
+
+  setBotSession(phone: string, data: Omit<BotSessionRecord, "expiresAt">, ttlSeconds = 600): void {
+    this.ensureBotMaps();
+    this.botSessions.set(phone, {
+      ...data,
+      expiresAt: new Date(Date.now() + ttlSeconds * 1000).toISOString(),
+    });
+  }
+
+  clearBotSession(phone: string): void {
+    this.ensureBotMaps();
+    this.botSessions.delete(phone);
+  }
+
+  isBotMessageProcessed(messageId: string): boolean {
+    this.ensureBotMaps();
+    const exp = this.processedBotMessageIds.get(messageId);
+    if (!exp) return false;
+    if (exp <= Date.now()) {
+      this.processedBotMessageIds.delete(messageId);
+      return false;
+    }
+    return true;
+  }
+
+  markBotMessageProcessed(messageId: string, ttlSeconds = 3600): void {
+    this.ensureBotMaps();
+    this.processedBotMessageIds.set(messageId, Date.now() + ttlSeconds * 1000);
+  }
+
+  // =========================================================================
   // NEON POSTGRES PERSISTENCE (Hydrate & Persist full state across serverless)
   // =========================================================================
 
   exportSnapshot(): PersistedStoreSnapshot {
     this.ensurePayLaterState();
+    this.ensureBotMaps();
     const billingsObj: Record<string, Omit<ClassBilling, "isFrozen">> = {};
     this.classBillings.forEach((val, key) => {
       billingsObj[key] = val;
@@ -1896,6 +1968,18 @@ class DataStore {
     this.ensureOtpMap().forEach((val, key) => {
       if (new Date(val.expiresAt).getTime() > nowMs) {
         otpsObj[key] = val;
+      }
+    });
+    const botSessionsObj: Record<string, BotSessionRecord> = {};
+    this.botSessions.forEach((val, key) => {
+      if (new Date(val.expiresAt).getTime() > nowMs) {
+        botSessionsObj[key] = val;
+      }
+    });
+    const processedMsgObj: Record<string, number> = {};
+    this.processedBotMessageIds.forEach((exp, key) => {
+      if (exp > nowMs) {
+        processedMsgObj[key] = exp;
       }
     });
 
@@ -1913,6 +1997,8 @@ class DataStore {
       payLaterRecords: payLaterObj,
       payLaterLogs: this.payLaterLogs,
       passwordResetOtps: otpsObj,
+      botSessions: botSessionsObj,
+      processedBotMessageIds: processedMsgObj,
     };
   }
 
@@ -1950,6 +2036,18 @@ class DataStore {
     if (snap.passwordResetOtps && typeof snap.passwordResetOtps === "object") {
       Object.entries(snap.passwordResetOtps).forEach(([k, v]) => {
         this.passwordResetOtps.set(k, v);
+      });
+    }
+    this.botSessions = new Map();
+    if (snap.botSessions && typeof snap.botSessions === "object") {
+      Object.entries(snap.botSessions).forEach(([k, v]) => {
+        this.botSessions.set(k, v);
+      });
+    }
+    this.processedBotMessageIds = new Map();
+    if (snap.processedBotMessageIds && typeof snap.processedBotMessageIds === "object") {
+      Object.entries(snap.processedBotMessageIds).forEach(([k, v]) => {
+        this.processedBotMessageIds.set(k, v);
       });
     }
     // Always guarantee Admin Koperasi account exists

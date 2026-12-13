@@ -1,0 +1,864 @@
+import { NextRequest, NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
+import { withNeonWrite } from "@/lib/db/with-neon";
+import { store, BotSessionRecord } from "@/lib/db/store";
+import {
+  findStudentByWhatsAppPhone,
+} from "@/lib/security/bot-auth";
+import {
+  normalizeIndonesianPhone,
+  whatsappService,
+} from "@/services/whatsapp.service";
+import { Canteen, StudentPayLaterStatus, User } from "@/types";
+
+export const dynamic = "force-dynamic";
+
+const BOT_NAME = "KantinPay";
+const MIN_NOMINAL = 1000;
+const MAX_NOMINAL = 500000;
+const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+function rupiah(n: number): string {
+  return "Rp " + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+function getTimeGreeting(): string {
+  const hour = new Date(Date.now() + WIB_OFFSET_MS).getUTCHours();
+  if (hour >= 4 && hour < 11) return "selamat pagi";
+  if (hour >= 11 && hour < 15) return "selamat siang";
+  if (hour >= 15 && hour < 18) return "selamat sore";
+  return "selamat malam";
+}
+
+function formatWibDueDate(iso?: string | null): string | null {
+  if (!iso) return null;
+  return new Date(new Date(iso).getTime() + WIB_OFFSET_MS).toLocaleDateString("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+function formatWibNow(): string {
+  return (
+    new Date(Date.now() + WIB_OFFSET_MS).toLocaleString("id-ID", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "UTC",
+    }) + " WIB"
+  );
+}
+
+function parseNominal(text: string): number | null {
+  let t = String(text).toLowerCase().replace(/rp\.?/g, "").replace(/\s/g, "");
+  let mult = 1;
+  if (/(ribu|rb|k)$/.test(t)) {
+    mult = 1000;
+    t = t.replace(/(ribu|rb|k)$/, "");
+  }
+  if (mult > 1) t = t.replace(",", ".");
+  else t = t.replace(/[.,]/g, "");
+  if (!/^\d+(\.\d+)?$/.test(t)) return null;
+  const n = Math.round(parseFloat(t) * mult);
+  return n > 0 ? n : null;
+}
+
+function cancelText(): string {
+  return (
+    "Transaksi sebelumnya berhasil dibatalkan.\n\n" +
+    "Untuk memulai pembayaran baru, silakan ketik *1* atau *BAYAR*.\n" +
+    "Jika membutuhkan panduan perintah lainnya, ketik *BANTUAN*."
+  );
+}
+
+function welcomeText(user: User): string {
+  const greeting = getTimeGreeting();
+  const sapaan = `Halo, ${greeting} *${user.fullName}*! 👋`;
+  const isStudent = user.role === "student";
+
+  const menuLines = isStudent
+    ? [
+        "1. *BAYAR* — Bayar jajan memakai saldo utama",
+        "2. *PAYLATER* — Bayar jajan memakai saldo PayLater",
+        "3. *SALDO* — Cek sisa saldo & status PayLater",
+        "4. *TAGIHAN* — Cek rincian tagihan & limit PayLater",
+        "5. *RIWAYAT* — Lihat 5 transaksi terakhir",
+        "6. *RESET* — Ganti kata sandi akun",
+        "7. *BATAL* — Batalkan transaksi yang sedang berjalan",
+        "8. *BANTUAN* — Tampilkan panduan ini lagi",
+      ]
+    : [
+        "1. *BAYAR* — Bayar jajan memakai saldo utama",
+        "2. *SALDO* — Cek sisa saldo kamu saat ini",
+        "3. *RIWAYAT* — Lihat 5 transaksi terakhir",
+        "4. *RESET* — Ganti kata sandi akun",
+        "5. *BATAL* — Batalkan transaksi yang sedang berjalan",
+        "6. *BANTUAN* — Tampilkan panduan ini lagi",
+      ];
+
+  return (
+    `${sapaan}\n` +
+    `Ada yang bisa aku bantu di *${BOT_NAME}* hari ini?\n\n` +
+    `Pilih menu dengan mengetik *angka* atau *nama perintahnya*:\n` +
+    `${menuLines.join("\n")}\n\n` +
+    `Contoh: ketik *1* atau *BAYAR* untuk mulai pembayaran.`
+  );
+}
+
+function formatSaldo(user: User, pl: StudentPayLaterStatus | null): string {
+  const kelasInfo = user.className || user.department ? ` (${user.className || user.department})` : "";
+  let msg = `Halo *${user.fullName}*${kelasInfo}\nSaldo KantinPay kamu saat ini: *${rupiah(user.balance)}*`;
+  if (pl) {
+    if (pl.usedAmount > 0) {
+      msg += `\n\n*Status PayLater:*\n• Tagihan Aktif: *${rupiah(pl.usedAmount)}*`;
+      msg += `\n• Sisa Limit: ${rupiah(pl.remainingLimit)}`;
+      const dueLabel = formatWibDueDate(pl.dueAt);
+      if (dueLabel) {
+        msg += `\n• Bayar Sebelum: *${dueLabel}*`;
+      }
+      if (pl.isBalanceFrozen) {
+        msg += `\n• Status: ⚠️ *Saldo dibekukan* (mentok limit / lewat jatuh tempo)`;
+      }
+    } else if (pl.isCooldownActive) {
+      msg += `\n\n*Status PayLater:* Jeda *${pl.cooldownRemainingDays} hari* setelah pelunasan limit penuh.`;
+    } else {
+      msg += `\n• Limit PayLater Tersedia: *${rupiah(pl.remainingLimit)}*`;
+    }
+  }
+  return msg;
+}
+
+function formatPayLaterInfo(user: User, pl: StudentPayLaterStatus | null): string {
+  if (user.role !== "student" || !pl) {
+    return "Fitur *PayLater* hanya tersedia untuk akun siswa.";
+  }
+  let msg =
+    `*Informasi PayLater — ${user.fullName}*\n\n` +
+    `• Tagihan Aktif: *${rupiah(pl.usedAmount)}*\n` +
+    `• Sisa Limit: *${rupiah(pl.remainingLimit)}* (Maks. ${rupiah(pl.maxLimit)})`;
+
+  const dueLabel = formatWibDueDate(pl.dueAt);
+  if (pl.usedAmount > 0 && dueLabel) {
+    msg += `\n• Bayar Sebelum: *${dueLabel}*`;
+  }
+  if (pl.isBalanceFrozen) {
+    msg += `\n• Status: ⚠️ *Dibekukan* — lunasi tagihan di Ketua Kelas / Koperasi terlebih dahulu.`;
+  } else if (pl.isCooldownActive) {
+    msg += `\n• Status: ⏳ *Masa Jeda ${pl.cooldownRemainingDays} hari* setelah pelunasan limit penuh.`;
+  } else if (pl.remainingLimit > 0) {
+    msg += `\n\nKetik *2* atau *PAYLATER* untuk bayar jajan memakai saldo PayLater.`;
+  }
+  return msg;
+}
+
+function formatHistory(user: User): string {
+  const txs = store.getTransactionsByStudent(user.id).slice(0, 5);
+  if (txs.length === 0) {
+    return `Belum ada riwayat transaksi di akun *${BOT_NAME}* kamu.`;
+  }
+  const lines = txs.map((tx, idx) => {
+    const sign = tx.type === "topup" ? "+" : "-";
+    return `${idx + 1}. ${tx.description} (${sign}${rupiah(tx.amount)})`;
+  });
+  return (
+    `*5 Transaksi Terakhir — ${user.fullName}*\n\n` +
+    `${lines.join("\n")}\n\n` +
+    `Saldo saat ini: *${rupiah(user.balance)}*`
+  );
+}
+
+function getActiveCanteensList(): Array<{ no: number; canteen: Canteen }> {
+  return store
+    .getCanteens()
+    .filter((c) => c.status === "active")
+    .map((c, idx) => ({ no: idx + 1, canteen: c }));
+}
+
+function verifyWebhookToken(req: NextRequest): boolean {
+  const expectedTokens = [
+    process.env.WHATSAPP_BOT_WEBHOOK_TOKEN?.trim(),
+    process.env.WHATSAPP_BOT_BRIDGE_KEY?.trim(),
+  ].filter(Boolean) as string[];
+
+  if (expectedTokens.length === 0) return true;
+
+  const provided =
+    req.nextUrl.searchParams.get("token")?.trim() ||
+    req.headers.get("x-bot-key")?.trim() ||
+    "";
+
+  return expectedTokens.includes(provided);
+}
+
+export async function GET() {
+  return NextResponse.json({
+    success: true,
+    status: "ok",
+    bot: BOT_NAME,
+    mode: "direct_vercel_webhook",
+  });
+}
+
+export async function POST(req: NextRequest) {
+  if (!verifyWebhookToken(req)) {
+    return NextResponse.json({ success: false, status: "unauthorized" }, { status: 401 });
+  }
+
+  let body: Record<string, unknown> = {};
+  try {
+    body = (await req.json()) as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ success: false, status: "bad_json" }, { status: 400 });
+  }
+
+  const rawMessage = (body.rawMessage as Record<string, unknown> | undefined) || {};
+  const keyObj = (rawMessage.key as Record<string, unknown> | undefined) || {};
+  const rawFrom = String(body.from || body.phone || body.sender || keyObj.remoteJid || "");
+  const altJid = String(body.senderPn || keyObj.remoteJidAlt || "");
+
+  // Ignore group chats
+  if (rawFrom.includes("@g.us") || altJid.includes("@g.us")) {
+    return NextResponse.json({ success: true, status: "ignored_group" });
+  }
+
+  const from = rawFrom.includes("@lid") && altJid ? altJid : rawFrom;
+  const text = String(body.text || body.message || "").trim();
+  const phone = normalizeIndonesianPhone(from);
+  const messageId = body.messageId ? String(body.messageId) : "";
+
+  if (!phone || !text) {
+    return NextResponse.json({ success: false, status: "bad_request" }, { status: 400 });
+  }
+
+  let replyMessage = "";
+  let merchantAlertTask: (() => Promise<void>) | null = null;
+  let isDuplicate = false;
+
+  const writeRes = await withNeonWrite(async () => {
+    if (messageId) {
+      if (store.isBotMessageProcessed(messageId)) {
+        isDuplicate = true;
+        return NextResponse.json({ success: true, status: "duplicate" });
+      }
+      store.markBotMessageProcessed(messageId, 3600);
+    }
+
+    const upper = text.toUpperCase();
+
+    // 1. Identify user: Student/Teacher or Merchant
+    const studentOrTeacher = findStudentByWhatsAppPhone(phone);
+    const merchantUser =
+      !studentOrTeacher
+        ? store
+            .getUsers()
+            .find(
+              (u) =>
+                u.role === "merchant" &&
+                normalizeIndonesianPhone(u.whatsappNumber || "") === phone
+            )
+        : undefined;
+    const merchantCanteen =
+      !studentOrTeacher
+        ? store
+            .getCanteens()
+            .find((c) => normalizeIndonesianPhone(c.whatsappNumber || "") === phone) ||
+          (merchantUser
+            ? store.getCanteens().find((c) => c.merchantUserId === merchantUser.id)
+            : undefined)
+        : undefined;
+
+    if (!studentOrTeacher && !merchantUser && !merchantCanteen) {
+      replyMessage =
+        `Halo, ${getTimeGreeting()}! 👋\n\n` +
+        `Nomor WhatsApp kamu belum terdaftar di *${BOT_NAME}*.\n` +
+        `Silakan hubungi pengurus koperasi sekolah agar akun kamu segera diaktifkan.`;
+      return NextResponse.json({ success: true, status: "unregistered" });
+    }
+
+    // Global cancel
+    if (/^(BATAL|CANCEL)$/.test(upper)) {
+      store.clearBotSession(phone);
+      replyMessage =
+        "Oke, proses sebelumnya berhasil dibatalkan.\n\nKetik *BANTUAN* jika membutuhkan daftar perintah.";
+      return NextResponse.json({ success: true });
+    }
+
+    const accountForReset = studentOrTeacher || merchantUser || null;
+    const isMerchant = !studentOrTeacher && Boolean(merchantUser || merchantCanteen);
+
+    // 2-Step Password Reset
+    if (/^(RESET(\s+PASSWORD|\s+SANDI)?|LUPA(\s+PASSWORD|\s+SANDI)?)$/.test(upper)) {
+      store.setBotSession(phone, { step: "RESET_VERIFY" });
+      replyMessage = isMerchant
+        ? `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *Email terdaftar* akun kantin Anda.\n\nKetik *BATAL* untuk membatalkan.`
+        : `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *NIS* atau *Email terdaftar* akun kamu.\n\nKetik *BATAL* untuk membatalkan.`;
+      return NextResponse.json({ success: true });
+    }
+
+    const activeSession = store.getBotSession(phone);
+    if (activeSession && activeSession.step.startsWith("RESET_")) {
+      if (!accountForReset) {
+        store.clearBotSession(phone);
+        replyMessage = "Akun tidak ditemukan untuk reset kata sandi.";
+        return NextResponse.json({ success: true });
+      }
+      if (activeSession.step === "RESET_VERIFY") {
+        const cleanVerify = text.trim().toLowerCase();
+        const emailMatch = (accountForReset.email || "").trim().toLowerCase() === cleanVerify;
+        const nisMatch = Boolean(
+          (accountForReset.studentId || accountForReset.nip) &&
+            (accountForReset.studentId || accountForReset.nip || "").trim().toLowerCase() === cleanVerify
+        );
+        if (!emailMatch && !nisMatch) {
+          replyMessage =
+            "Identitas (NIS / Email) tidak cocok dengan akun yang terhubung ke nomor WhatsApp ini.\n\nSilakan coba lagi, atau ketik *BATAL*.";
+          return NextResponse.json({ success: true });
+        }
+        store.setBotSession(phone, { step: "RESET_NEW_PASS", verifyText: text.trim() });
+        replyMessage =
+          `Verifikasi berhasil untuk *${accountForReset.fullName}* ✅\n\n` +
+          `Sekarang ketik *kata sandi baru* yang kamu inginkan (minimal 6 karakter).\n` +
+          `Ketik *BATAL* untuk membatalkan.`;
+        return NextResponse.json({ success: true });
+      }
+      if (activeSession.step === "RESET_NEW_PASS") {
+        if (text.length < 6) {
+          replyMessage =
+            "Kata sandi terlalu pendek. Masukkan minimal *6 karakter*, atau ketik *BATAL*.";
+          return NextResponse.json({ success: true });
+        }
+        store.setBotSession(phone, {
+          step: "RESET_CONFIRM",
+          verifyText: activeSession.verifyText,
+          newPassword: text,
+        });
+        replyMessage =
+          `*Konfirmasi Reset Kata Sandi*\n\n` +
+          `Akun: *${accountForReset.fullName}*\n` +
+          `Panjang sandi baru: ${text.length} karakter\n\n` +
+          `Ketik *YA* untuk menyimpan kata sandi baru, atau *BATAL* untuk membatalkan.`;
+        return NextResponse.json({ success: true });
+      }
+      if (activeSession.step === "RESET_CONFIRM") {
+        if (/^(YA|Y|OK|OKE|YES)$/.test(upper) && activeSession.newPassword) {
+          const passwordHash = await bcrypt.hash(activeSession.newPassword, 10);
+          store.updateUserPassword(accountForReset.id, passwordHash);
+          store.addNotification({
+            userId: accountForReset.id,
+            title: "Kata Sandi Diperbarui (WhatsApp Bot)",
+            message: "Kata sandi akun KantinPay Anda berhasil direset melalui WhatsApp Bot.",
+            type: "info",
+          });
+          store.clearBotSession(phone);
+          replyMessage =
+            `*Catatan Perubahan Kata Sandi ${BOT_NAME}* ✅\n\n` +
+            `Kata sandi akun *${accountForReset.fullName}* berhasil diperbarui!\n` +
+            `• Waktu: ${formatWibNow()}\n` +
+            `• Metode: Reset Mandiri via WhatsApp Bot\n\n` +
+            `Kamu sekarang bisa langsung login di website menggunakan Email atau Nomor WhatsApp ini.\n` +
+            `Demi keamanan, disarankan menghapus pesan chat yang berisi kata sandi baru tadi ya.`;
+          return NextResponse.json({ success: true });
+        }
+        if (/^(TIDAK|TDK|NO|N)$/.test(upper)) {
+          store.clearBotSession(phone);
+          replyMessage = "Reset kata sandi dibatalkan.";
+          return NextResponse.json({ success: true });
+        }
+        replyMessage = "Ketik *YA* untuk menyimpan kata sandi baru, atau *BATAL* untuk membatalkan.";
+        return NextResponse.json({ success: true });
+      }
+    }
+
+    // =========================================================================
+    // MERCHANT FLOW
+    // =========================================================================
+    if (isMerchant) {
+      const namaPemilik = merchantCanteen?.ownerName || merchantUser?.fullName || "Mitra Kantin";
+      const namaKantin = merchantCanteen?.name || "Kantin";
+      const notifAktif = merchantCanteen ? merchantCanteen.whatsappNotifyEnabled !== false : true;
+
+      const computeTodayOmset = () => {
+        if (!merchantCanteen) return { dailyTotal: 0, dailyCount: 0 };
+        const todayKey = new Date(Date.now() + WIB_OFFSET_MS).toISOString().slice(0, 10);
+        const txs = store
+          .getTransactionsByCanteen(merchantCanteen.id)
+          .filter((t) => {
+            if (t.type !== "payment" || t.status !== "success") return false;
+            const d = new Date(new Date(t.createdAt).getTime() + WIB_OFFSET_MS)
+              .toISOString()
+              .slice(0, 10);
+            return d === todayKey;
+          });
+        return {
+          dailyTotal: txs.reduce((s, t) => s + t.amount, 0),
+          dailyCount: txs.length,
+        };
+      };
+
+      if (/^(1|(CEK\s*)?(OMSET|SALDO|PENJUALAN|REKAP))$/.test(upper)) {
+        const { dailyTotal, dailyCount } = computeTodayOmset();
+        replyMessage =
+          `Halo Bapak/Ibu *${namaPemilik}* (${namaKantin}) 👋\n\n` +
+          `Omset Hari Ini: *${rupiah(dailyTotal)}*\n` +
+          `Total Transaksi: *${dailyCount} transaksi*\n` +
+          `Notif WA: *${notifAktif ? "ON" : "OFF"}*\n\n` +
+          `Ketik *2* (*NOTIF ON*) atau *3* (*NOTIF OFF*) untuk atur notifikasi WA.`;
+        return NextResponse.json({ success: true });
+      }
+
+      if (/^(2|NOTIF\s+ON|ON|NYALAKAN\s+NOTIF(IKASI)?)$/.test(upper)) {
+        if (merchantCanteen) {
+          store.updateCanteen(merchantCanteen.id, { whatsappNotifyEnabled: true });
+        }
+        replyMessage =
+          `Notifikasi pembayaran WhatsApp untuk *${namaKantin}* sekarang *ON (Aktif)* ✅\n\n` +
+          `Setiap ada siswa membayar, notifikasi akan masuk otomatis ke WhatsApp Anda.\n` +
+          `Ketik *3* atau *NOTIF OFF* kapan saja untuk mematikan sementara.`;
+        return NextResponse.json({ success: true });
+      }
+
+      if (/^(3|NOTIF\s+OFF|OFF|MATIKAN\s+NOTIF(IKASI)?)$/.test(upper)) {
+        if (merchantCanteen) {
+          store.updateCanteen(merchantCanteen.id, { whatsappNotifyEnabled: false });
+        }
+        replyMessage =
+          `Notifikasi pembayaran WhatsApp untuk *${namaKantin}* sekarang *OFF (Nonaktif)* 🔕\n\n` +
+          `Pesan WA per transaksi dimatikan agar tidak mengganggu saat jam ramai. Siswa tetap mendapat bukti bayar WA, dan dashboard web tetap update realtime.\n` +
+          `Ketik *2* atau *NOTIF ON* kapan saja untuk menyalakan kembali.`;
+        return NextResponse.json({ success: true });
+      }
+
+      if (/^4$/.test(upper)) {
+        store.setBotSession(phone, { step: "RESET_VERIFY" });
+        replyMessage =
+          `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *Email terdaftar* akun kantin Anda.\n\nKetik *BATAL* untuk membatalkan.`;
+        return NextResponse.json({ success: true });
+      }
+
+      if (/^(SIAP|OK|OKE|TERIMA\s*KASIH|MAKASIH)$/.test(upper)) {
+        replyMessage =
+          `Terima kasih Bapak/Ibu *${namaPemilik}* (${namaKantin})! ✅\n\n` +
+          `Nomor *${BOT_NAME} Bot* sudah terkonfirmasi aktif di kontak Anda.\n` +
+          `Status Notifikasi WA: *${notifAktif ? "ON (Aktif)" : "OFF (Nonaktif)"}*\n\n` +
+          `Perintah singkat untuk mitra kantin (ketik angka atau perintahnya):\n` +
+          `1. *OMSET* — cek total penjualan hari ini\n` +
+          `2. *NOTIF ON* — nyalakan notif pembayaran WA\n` +
+          `3. *NOTIF OFF* — matikan notif pembayaran WA\n` +
+          `4. *RESET* — ganti kata sandi akun`;
+        return NextResponse.json({ success: true });
+      }
+
+      replyMessage =
+        `Halo, ${getTimeGreeting()} Bapak/Ibu *${namaPemilik}* (${namaKantin})! 👋\n\n` +
+        `Akun mitra kantin Anda aktif di *${BOT_NAME}* (Notif WA: *${notifAktif ? "ON" : "OFF"}*).\n` +
+        `Silakan pilih menu (ketik angkanya atau perintahnya):\n` +
+        `1. *OMSET* — cek penjualan hari ini\n` +
+        `2. *NOTIF ON* — nyalakan notif pembayaran WA\n` +
+        `3. *NOTIF OFF* — matikan notif pembayaran WA\n` +
+        `4. *RESET* — ganti kata sandi akun`;
+      return NextResponse.json({ success: true });
+    }
+
+    // =========================================================================
+    // STUDENT & TEACHER FLOW
+    // =========================================================================
+    const user = studentOrTeacher!;
+    const pl = user.role === "student" ? store.getStudentPayLater(user.id) : null;
+
+    const startPayment = (method: "balance" | "paylater"): string => {
+      if (method === "paylater") {
+        if (user.role !== "student" || !pl) {
+          return "Maaf, fitur *PayLater* hanya tersedia untuk akun siswa. Ketik *1* atau *BAYAR* untuk membayar memakai saldo utama.";
+        }
+        if (pl.isBalanceFrozen) {
+          return (
+            `Maaf, akun/PayLater kamu sedang *dibekukan* karena tagihan PayLater mencapai limit maksimal atau melewati jatuh tempo.\n` +
+            `Tagihan aktif: *${rupiah(pl.usedAmount)}*\n\n` +
+            `Silakan lunasi tagihan terlebih dahulu ke Ketua Kelas atau Loket Koperasi.`
+          );
+        }
+        if (pl.isCooldownActive) {
+          return (
+            `Maaf, PayLater kamu sedang dalam *masa jeda ${pl.cooldownRemainingDays} hari* setelah pelunasan limit penuh.\n\n` +
+            `Saldo utama kamu (*${rupiah(user.balance)}*) tetap aktif — ketik *1* atau *BAYAR* untuk jajan memakai saldo utama.`
+          );
+        }
+        if (pl.remainingLimit < MIN_NOMINAL) {
+          return (
+            `Sisa limit PayLater kamu tidak mencukupi (*${rupiah(pl.remainingLimit)}* dari maks. ${rupiah(pl.maxLimit)}).\n` +
+            `Lunasi tagihan PayLater kamu di Ketua Kelas atau Koperasi terlebih dahulu.`
+          );
+        }
+      }
+
+      const list = getActiveCanteensList();
+      if (list.length === 0) {
+        return "Maaf, daftar kantin aktif belum tersedia saat ini.";
+      }
+      store.setBotSession(phone, { step: "PILIH_KANTIN", paymentMethod: method });
+      const lines = list.map((item) => `${item.no}. ${item.canteen.name} (${item.canteen.ownerName})`);
+
+      if (method === "paylater" && pl) {
+        return (
+          `*Pilih kantin (Metode: PayLater)* 💳\n` +
+          `Sisa limit PayLater: *${rupiah(pl.remainingLimit)}*\n\n` +
+          `${lines.join("\n")}\n\n` +
+          `Balas dengan angka *1-${list.length}*\nKetik *BATAL* untuk membatalkan.`
+        );
+      }
+
+      return (
+        `*Pilih kantin*\n\n` +
+        `${lines.join("\n")}\n\n` +
+        `Balas dengan angka *1-${list.length}*\nKetik *BATAL* untuk membatalkan.`
+      );
+    };
+
+    const handleInputNominal = (sess: BotSessionRecord): string => {
+      if (/^(PAYLATER|BAYAR\s+PAYLATER|PL)$/.test(upper) && sess.pendingPayLaterNominal) {
+        const switchNominal = sess.pendingPayLaterNominal;
+        const usedBefore = pl?.usedAmount || 0;
+        store.setBotSession(phone, {
+          ...sess,
+          step: "KONFIRMASI",
+          paymentMethod: "paylater",
+          nominal: switchNominal,
+          pendingPayLaterNominal: undefined,
+        });
+        return (
+          `*Konfirmasi pembayaran PayLater* 💳\n\n` +
+          `Kantin : ${sess.kantinNama}\n` +
+          `Metode : *PayLater*\n` +
+          `Nominal: *${rupiah(switchNominal)}*\n` +
+          `Total Tagihan PayLater: ${rupiah(usedBefore + switchNominal)}\n\n` +
+          `Ketik *YA* untuk bayar pakai PayLater, atau *BATAL* untuk membatalkan.`
+        );
+      }
+
+      const nominal = parseNominal(text);
+      if (!nominal) {
+        return "Nominal tidak valid. Masukkan angka, contoh: *15000* atau *15rb*.";
+      }
+      if (nominal < MIN_NOMINAL) {
+        return `Minimal pembayaran ${rupiah(MIN_NOMINAL)}. Masukkan nominal lagi.`;
+      }
+      if (nominal > MAX_NOMINAL) {
+        return `Maksimal pembayaran ${rupiah(MAX_NOMINAL)}. Masukkan nominal lagi.`;
+      }
+
+      const isPayLater = sess.paymentMethod === "paylater";
+      if (isPayLater && pl) {
+        if (nominal > pl.remainingLimit) {
+          return (
+            `Sisa limit PayLater tidak cukup.\nSisa limit kamu: *${rupiah(pl.remainingLimit)}*\n\n` +
+            `Masukkan nominal lain, atau ketik *BATAL*.`
+          );
+        }
+        store.setBotSession(phone, { ...sess, step: "KONFIRMASI", nominal });
+        return (
+          `*Konfirmasi pembayaran PayLater* 💳\n\n` +
+          `Kantin : ${sess.kantinNama}\n` +
+          `Metode : *PayLater*\n` +
+          `Nominal: *${rupiah(nominal)}*\n` +
+          `Total Tagihan PayLater: ${rupiah(pl.usedAmount + nominal)}\n\n` +
+          `Ketik *YA* untuk bayar pakai PayLater, atau *BATAL* untuk membatalkan.`
+        );
+      }
+
+      if (nominal > user.balance) {
+        if (
+          user.role === "student" &&
+          pl &&
+          !pl.isBalanceFrozen &&
+          !pl.isCooldownActive &&
+          pl.remainingLimit >= nominal
+        ) {
+          store.setBotSession(phone, { ...sess, pendingPayLaterNominal: nominal });
+          return (
+            `Saldo utama tidak cukup.\n` +
+            `• Saldo utama: *${rupiah(user.balance)}*\n` +
+            `• Sisa limit PayLater: *${rupiah(pl.remainingLimit)}*\n\n` +
+            `Ketik *PAYLATER* untuk lanjut bayar *${rupiah(nominal)}* memakai PayLater, masukkan nominal lain, atau ketik *BATAL*.`
+          );
+        }
+        return `Saldo tidak cukup.\nSaldo kamu: *${rupiah(user.balance)}*\n\nMasukkan nominal lain, atau ketik *BATAL*.`;
+      }
+
+      store.setBotSession(phone, {
+        ...sess,
+        step: "KONFIRMASI",
+        nominal,
+        pendingPayLaterNominal: undefined,
+      });
+      return (
+        `*Konfirmasi pembayaran*\n\n` +
+        `Kantin : ${sess.kantinNama}\n` +
+        `Nominal: *${rupiah(nominal)}*\n` +
+        `Sisa saldo: ${rupiah(user.balance - nominal)}\n\n` +
+        `Ketik *YA* untuk bayar, atau *BATAL* untuk membatalkan.`
+      );
+    };
+
+    if (/^SIAP$/.test(upper)) {
+      replyMessage =
+        `Siap *${user.fullName}*! ✅ Nomor *${BOT_NAME} Bot* sudah terhubung dengan akun kamu.\n\n` +
+        `Ketik *1* (*BAYAR*) untuk jajan di kantin atau *3* (*SALDO*) untuk cek saldo.`;
+      return NextResponse.json({ success: true });
+    }
+
+    if (/^(HELP|BANTUAN|MENU|\?)$/.test(upper)) {
+      replyMessage = welcomeText(user);
+      return NextResponse.json({ success: true });
+    }
+
+    if (/^(CEK\s*)?SALDO$/.test(upper)) {
+      replyMessage = formatSaldo(user, pl);
+      return NextResponse.json({ success: true });
+    }
+
+    if (/^(CEK\s+PAYLATER|STATUS\s+PAYLATER|INFO\s+PAYLATER|TAGIHAN(\s+PAYLATER)?)$/.test(upper)) {
+      replyMessage = formatPayLaterInfo(user, pl);
+      return NextResponse.json({ success: true });
+    }
+
+    if (/^(RIWAYAT|HISTORY|MUTASI)$/.test(upper)) {
+      replyMessage = formatHistory(user);
+      return NextResponse.json({ success: true });
+    }
+
+    if (/^(PAYLATER|BAYAR\s+PAYLATER|PL)$/.test(upper)) {
+      if (activeSession && activeSession.step === "INPUT_NOMINAL" && activeSession.pendingPayLaterNominal) {
+        replyMessage = handleInputNominal(activeSession);
+        return NextResponse.json({ success: true });
+      }
+      replyMessage = startPayment("paylater");
+      return NextResponse.json({ success: true });
+    }
+
+    if (/^(BAYAR|PAY)$/.test(upper)) {
+      replyMessage = startPayment("balance");
+      return NextResponse.json({ success: true });
+    }
+
+    // Active payment session steps (prioritized before numbered menu shortcuts)
+    if (activeSession) {
+      if (activeSession.step === "PILIH_KANTIN") {
+        const list = getActiveCanteensList();
+        const no = /^\d+$/.test(text) ? parseInt(text, 10) : 0;
+        const picked = list.find((item) => item.no === no);
+        if (!picked) {
+          replyMessage = `Pilihan tidak valid. Balas angka *1-${list.length}*, atau ketik *BATAL*.`;
+          return NextResponse.json({ success: true });
+        }
+        const paymentMethod = activeSession.paymentMethod === "paylater" ? "paylater" : "balance";
+        store.setBotSession(phone, {
+          step: "INPUT_NOMINAL",
+          paymentMethod,
+          kantinNo: picked.no,
+          kantinId: picked.canteen.id,
+          kantinNama: `${picked.canteen.name} (${picked.canteen.ownerName})`,
+        });
+        replyMessage =
+          `Kamu memilih *${picked.canteen.name}*${paymentMethod === "paylater" ? " *(PayLater)*" : ""}\n\n` +
+          `Masukkan nominal pembayaran.\nContoh: *15000* atau *15rb*\n\n` +
+          `Ketik *BATAL* untuk membatalkan.`;
+        return NextResponse.json({ success: true });
+      }
+
+      if (activeSession.step === "INPUT_NOMINAL") {
+        replyMessage = handleInputNominal(activeSession);
+        return NextResponse.json({ success: true });
+      }
+
+      if (activeSession.step === "KONFIRMASI") {
+        if (/^(YA|Y|OK|OKE|YES)$/.test(upper)) {
+          const isPayLater = activeSession.paymentMethod === "paylater";
+          const nominal = activeSession.nominal || 0;
+          const activeList = getActiveCanteensList();
+          const canteen =
+            (activeSession.kantinId
+              ? store.getCanteenById(activeSession.kantinId)
+              : undefined) ||
+            activeList.find((item) => item.no === activeSession.kantinNo)?.canteen;
+
+          store.clearBotSession(phone);
+
+          if (!canteen || canteen.status !== "active") {
+            replyMessage =
+              "Pembayaran gagal: Kantin tujuan tidak ditemukan atau sedang tutup.\n\nJangan khawatir, saldo kamu *aman dan tidak terpotong*.";
+            return NextResponse.json({ success: true });
+          }
+
+          const description = `Pembayaran ${isPayLater ? "PayLater " : ""}jajan di ${canteen.name} (WhatsApp Bot)`;
+          const result = isPayLater
+            ? store.borrowPayLater(user.id, canteen.id, nominal, description)
+            : store.processPayment(user.id, canteen.id, nominal, description);
+
+          if (!result.success) {
+            replyMessage =
+              `Pembayaran gagal: ${result.message}\n\n` +
+              `Jangan khawatir, saldo kamu *aman dan tidak terpotong*. Ketik *SALDO* untuk memastikan.`;
+            return NextResponse.json({ success: true });
+          }
+
+          const finalBalance = result.remainingBalance ?? user.balance;
+          const refId = result.transaction?.id || "KP-WA";
+          const channelLabel = isPayLater ? "PayLater WhatsApp" : "WhatsApp";
+          const fmtNominal = rupiah(nominal);
+          const fmtSaldo = rupiah(finalBalance);
+          const latestPl = isPayLater ? store.getStudentPayLater(user.id) : null;
+          const dueLabel = formatWibDueDate(latestPl?.dueAt);
+
+          store.addNotification({
+            userId: user.id,
+            title: `Pembayaran Berhasil (${channelLabel})`,
+            message: isPayLater
+              ? `Pembayaran PayLater ${fmtNominal} di ${canteen.name} berhasil. Total tagihan PayLater: ${rupiah(latestPl?.usedAmount ?? nominal)}.`
+              : `Pembayaran ${fmtNominal} di ${canteen.name} berhasil. Sisa saldo: ${fmtSaldo}.`,
+            type: "success",
+          });
+
+          if (canteen.merchantUserId) {
+            store.addNotification({
+              userId: canteen.merchantUserId,
+              title: `Pembayaran Masuk (${channelLabel})`,
+              message: `${user.fullName} (${user.className || user.department || "-"}) membayar ${fmtNominal} di ${canteen.name}.`,
+              type: "success",
+            });
+          }
+
+          store.addNotification({
+            userId: "usr-admin-1",
+            title: `Transaksi Kantin (${channelLabel})`,
+            message: `${user.fullName} (${user.className || user.department || "-"}) membayar ${fmtNominal} di ${canteen.name}${isPayLater ? " via PayLater" : ""}.`,
+            type: "info",
+          });
+
+          if (canteen.whatsappNumber && canteen.whatsappNotifyEnabled !== false) {
+            merchantAlertTask = async () => {
+              await whatsappService
+                .sendPaymentAlertToMerchant({
+                  ownerName: canteen.ownerName,
+                  canteenName: canteen.name,
+                  whatsappNumber: canteen.whatsappNumber,
+                  studentName: user.fullName,
+                  studentClass: user.className || user.department,
+                  amount: nominal,
+                  ref: refId,
+                  channel: "WhatsApp",
+                })
+                .catch(() => {});
+            };
+          }
+
+          if (isPayLater && latestPl) {
+            replyMessage =
+              `*Pembayaran PayLater berhasil* ✅\n\n` +
+              `Kantin : ${canteen.name}\n` +
+              `Nominal: *${fmtNominal}*\n` +
+              `Total Tagihan PayLater: *${rupiah(latestPl.usedAmount)}*\n` +
+              `Sisa Limit PayLater: *${rupiah(latestPl.remainingLimit)}*\n` +
+              (dueLabel
+                ? `Bayar Sebelum: *${dueLabel}*${latestPl.currentDueDays ? ` (${latestPl.currentDueDays} hari)` : ""}\n`
+                : "") +
+              `Saldo Asli: ${fmtSaldo}\n` +
+              `Ref: ${refId}\n\n` +
+              (latestPl.isBalanceFrozen
+                ? `⚠️ *Limit PayLater kamu sudah mencapai batas maksimal (${rupiah(latestPl.maxLimit)}).* Saldo utama dibekukan sementara sampai tagihan dilunasi penuh di Ketua Kelas atau Loket Koperasi (setelah lunas penuh akan berlaku jeda 7 hari).`
+                : `Mohon lunasi tagihan PayLater ke Ketua Kelas atau Loket Koperasi sebelum jatuh tempo.`);
+          } else {
+            replyMessage =
+              `*Pembayaran berhasil* ✅\n\n` +
+              `Kantin : ${canteen.name}\n` +
+              `Nominal: ${fmtNominal}\n` +
+              `Sisa saldo: *${fmtSaldo}*\n` +
+              `Ref: ${refId}`;
+          }
+
+          return NextResponse.json({ success: true });
+        }
+
+        if (/^(TIDAK|TDK|NO|N)$/.test(upper)) {
+          store.clearBotSession(phone);
+          replyMessage = cancelText();
+          return NextResponse.json({ success: true });
+        }
+
+        replyMessage = "Ketik *YA* untuk melanjutkan atau *BATAL* untuk membatalkan.";
+        return NextResponse.json({ success: true });
+      }
+    }
+
+    // Numbered menu shortcuts when no active session
+    const isStudent = user.role === "student";
+    if (/^[1-8]$/.test(upper)) {
+      if (isStudent) {
+        switch (upper) {
+          case "1": replyMessage = startPayment("balance"); break;
+          case "2": replyMessage = startPayment("paylater"); break;
+          case "3": replyMessage = formatSaldo(user, pl); break;
+          case "4": replyMessage = formatPayLaterInfo(user, pl); break;
+          case "5": replyMessage = formatHistory(user); break;
+          case "6":
+            store.setBotSession(phone, { step: "RESET_VERIFY" });
+            replyMessage = `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *NIS* atau *Email terdaftar* akun kamu.\n\nKetik *BATAL* untuk membatalkan.`;
+            break;
+          case "7":
+            store.clearBotSession(phone);
+            replyMessage = cancelText();
+            break;
+          case "8": replyMessage = welcomeText(user); break;
+        }
+        return NextResponse.json({ success: true });
+      } else {
+        switch (upper) {
+          case "1": replyMessage = startPayment("balance"); break;
+          case "2": replyMessage = formatSaldo(user, pl); break;
+          case "3": replyMessage = formatHistory(user); break;
+          case "4":
+            store.setBotSession(phone, { step: "RESET_VERIFY" });
+            replyMessage = `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *NIP* atau *Email terdaftar* akun kamu.\n\nKetik *BATAL* untuk membatalkan.`;
+            break;
+          case "5":
+            store.clearBotSession(phone);
+            replyMessage = cancelText();
+            break;
+          case "6": replyMessage = welcomeText(user); break;
+          default: replyMessage = welcomeText(user); break;
+        }
+        return NextResponse.json({ success: true });
+      }
+    }
+
+    // Default real-time greeting & menu
+    replyMessage = welcomeText(user);
+    return NextResponse.json({ success: true });
+  });
+
+  // If Neon write/rollback failed (HTTP 503), notify user that their balance is safe
+  if (!writeRes.ok) {
+    await whatsappService
+      .sendBotReply(
+        phone,
+        "Maaf, server sedang sibuk. Jangan khawatir, saldo kamu *aman dan tidak terpotong*. Silakan coba lagi sebentar ya."
+      )
+      .catch(() => {});
+    return writeRes;
+  }
+
+  // Send WA reply (and optional merchant alert) AFTER Neon Postgres has durably committed!
+  const alertFn = merchantAlertTask as (() => Promise<void>) | null;
+  if (!isDuplicate && replyMessage) {
+    await Promise.allSettled([
+      whatsappService.sendBotReply(phone, replyMessage),
+      alertFn ? alertFn() : Promise.resolve(),
+    ]);
+  }
+
+  return NextResponse.json({ success: true, status: isDuplicate ? "duplicate" : "sent", to: phone });
+}
