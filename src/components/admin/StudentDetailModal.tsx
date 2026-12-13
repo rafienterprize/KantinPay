@@ -28,6 +28,7 @@ interface StudentDetailModalProps {
   isOpen: boolean;
   onClose: () => void;
   student: User | null;
+  allStudents?: User[];
   onTopUp?: (student: User) => void;
 }
 
@@ -35,6 +36,7 @@ export function StudentDetailModal({
   isOpen,
   onClose,
   student,
+  allStudents = [],
 }: StudentDetailModalProps) {
   const [editedStudent, setEditedStudent] = useState<User | null>(null);
   const [originalStudent, setOriginalStudent] = useState<User | null>(null);
@@ -45,6 +47,7 @@ export function StudentDetailModal({
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false);
+  const [showLeaderReplaceConfirm, setShowLeaderReplaceConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -58,11 +61,21 @@ export function StudentDetailModal({
       setShowPassword(false);
       setShowConfirmPassword(false);
       setShowUnsavedWarning(false);
+      setShowLeaderReplaceConfirm(false);
       setShowDeleteConfirm(false);
     }
   }, [student, isOpen]);
 
   if (!student || !editedStudent || !originalStudent) return null;
+
+  const existingClassLeader =
+    allStudents.find(
+      (s) =>
+        s.id !== editedStudent.id &&
+        s.className === editedStudent.className &&
+        Boolean(s.isClassLeader)
+    ) || null;
+  const willReplaceLeader = Boolean(editedStudent.isClassLeader) && Boolean(existingClassLeader);
 
   // Check if there are unsaved changes
   const hasUnsavedChanges = () => {
@@ -107,23 +120,29 @@ export function StudentDetailModal({
     { value: "XII SIJA 2", label: "XII SIJA 2" },
   ];
 
-  const handleSave = async () => {
-    setSaving(true);
+  const handleSave = async (confirmedLeaderReplace = false) => {
     setMessage(null);
 
     // Validasi password jika diisi
     if (newPassword || confirmPassword) {
       if (newPassword.length < 6) {
         setMessage({ type: "error", text: "Password minimal 6 karakter" });
-        setSaving(false);
         return;
       }
       if (newPassword !== confirmPassword) {
         setMessage({ type: "error", text: "Password dan konfirmasi tidak cocok" });
-        setSaving(false);
         return;
       }
     }
+
+    // Minta konfirmasi jika akan menggantikan Ketua Kelas yang sudah ada
+    if (willReplaceLeader && !confirmedLeaderReplace) {
+      setShowLeaderReplaceConfirm(true);
+      return;
+    }
+
+    setShowLeaderReplaceConfirm(false);
+    setSaving(true);
 
     try {
       const updateData: any = {
@@ -282,6 +301,24 @@ export function StudentDetailModal({
           </div>
         </div>
 
+        {/* Warning banner when promoting will replace an existing Ketua Kelas */}
+        {willReplaceLeader && existingClassLeader && (
+          <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 flex items-start gap-2.5 text-xs">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <div className="text-rose-800 leading-relaxed">
+              <p className="font-heading font-bold text-rose-900 mb-0.5">
+                Peringatan Pergantian Ketua Kelas
+              </p>
+              <p>
+                Kelas <strong>{editedStudent.className}</strong> saat ini sudah memiliki Ketua Kelas (
+                <strong>{existingClassLeader.fullName}</strong>). Jika disimpan, jabatan Ketua Kelas
+                akan otomatis berpindah ke <strong>{editedStudent.fullName}</strong> dan{" "}
+                <strong>{existingClassLeader.fullName}</strong> akan berubah menjadi Siswa Biasa.
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* Contact Information */}
         <div>
           <label className="text-sm text-slate-600 font-semibold mb-2 flex items-center gap-2">
@@ -403,7 +440,7 @@ export function StudentDetailModal({
               variant="primary"
               size="md"
               loading={saving}
-              onClick={handleSave}
+              onClick={() => handleSave(false)}
               className="flex-1 rounded-xl h-11"
             >
               <Save className="w-4 h-4 mr-2" />
@@ -447,6 +484,56 @@ export function StudentDetailModal({
           >
             <Trash2 className="w-4 h-4 mr-2" />
             Hapus Akun Siswa
+          </Button>
+        </div>
+      </div>
+    </Modal>
+
+    {/* Leader Replacement Confirmation Modal */}
+    <Modal
+      isOpen={showLeaderReplaceConfirm}
+      onClose={() => setShowLeaderReplaceConfirm(false)}
+      title="Konfirmasi Pergantian Ketua Kelas"
+      description={`Kelas ${editedStudent.className || ""} sudah memiliki Ketua Kelas aktif`}
+      maxWidth="md"
+    >
+      <div className="space-y-4 py-2">
+        <div className="p-4 rounded-2xl bg-[#D6EFFF]/50 border border-[#5CC0F7]/40 flex gap-3">
+          <Crown className="w-5 h-5 text-[#0284c7] shrink-0 mt-0.5" />
+          <div className="text-xs text-slate-700 leading-relaxed space-y-1">
+            <p className="font-heading font-bold text-sm text-slate-900">
+              Ganti Ketua Kelas {editedStudent.className}?
+            </p>
+            <p>
+              Jabatan Ketua Kelas akan dicabut dari{" "}
+              <strong className="text-slate-900">{existingClassLeader?.fullName}</strong> (menjadi
+              Siswa Biasa) dan dipindahkan ke{" "}
+              <strong className="text-[#0284c7]">{editedStudent.fullName}</strong>.
+            </p>
+            <p className="text-slate-500">
+              Akses Top-Up di Website &amp; Bot WhatsApp akan otomatis berpindah saat itu juga.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex gap-3 pt-1">
+          <Button
+            variant="outline"
+            size="md"
+            onClick={() => setShowLeaderReplaceConfirm(false)}
+            disabled={saving}
+            className="flex-1 rounded-xl"
+          >
+            Batal
+          </Button>
+          <Button
+            variant="primary"
+            size="md"
+            loading={saving}
+            onClick={() => handleSave(true)}
+            className="flex-1 rounded-xl"
+          >
+            Ya, Ganti Ketua Kelas
           </Button>
         </div>
       </div>

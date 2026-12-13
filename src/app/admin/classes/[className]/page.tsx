@@ -595,9 +595,6 @@ export default function ClassDetailPage({
                       <span className="font-heading font-bold text-sm text-slate-900 block">
                         {formatRupiah(student.balance)}
                       </span>
-                      <span className="text-[10px] text-emerald-600 font-medium">
-                        Aktif
-                      </span>
                     </div>
 
                     {/* Action Buttons (Consistent KantinPay Blue & Clean Outline) */}
@@ -641,6 +638,7 @@ export default function ClassDetailPage({
         isOpen={detailModalOpen}
         onClose={() => setDetailModalOpen(false)}
         student={detailStudent}
+        allStudents={students}
       />
 
       {/* Class Leader Top-Up Modal */}

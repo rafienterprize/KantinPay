@@ -744,6 +744,7 @@ export default function StudentsPage() {
         isOpen={detailModalOpen}
         onClose={() => setDetailModalOpen(false)}
         student={detailStudent}
+        allStudents={students}
       />
 
       {/* ACCOUNT CREATED & WHATSAPP BOT CONFIRMATION MODAL */}
