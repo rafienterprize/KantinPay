@@ -1,4 +1,6 @@
 import crypto from "crypto";
+import fs from "fs";
+import path from "path";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { Canteen, MerchantSettlement, Transaction } from "@/types";
 
@@ -44,494 +46,514 @@ export function buildSettlementInvoiceUrl(
 
 function safeAscii(text: string): string {
   return String(text || "-")
+    .replace(/–|—/g, "-")
     .replace(/[^\x20-\x7E]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
 
-function fmtRupiah(amount: number): string {
-  return `Rp ${Math.round(amount).toLocaleString("id-ID")}`;
+function fmtRupiahCompact(amount: number): string {
+  return `Rp${Math.round(amount).toLocaleString("id-ID")}`;
 }
 
-function fmtWibDateTime(iso?: string): string {
+const MONTHS_FULL = [
+  "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+  "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+];
+
+function fmtWibFullDate(iso?: string): string {
   const d = iso ? new Date(iso) : new Date();
   const valid = Number.isNaN(d.getTime()) ? new Date() : d;
   const wib = new Date(valid.getTime() + WIB_OFFSET_MS);
-  const months = [
-    "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
-    "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
-  ];
-  const dd = String(wib.getUTCDate()).padStart(2, "0");
-  const mm = months[wib.getUTCMonth()] || "Jan";
-  const yyyy = wib.getUTCFullYear();
-  const hh = String(wib.getUTCHours()).padStart(2, "0");
-  const min = String(wib.getUTCMinutes()).padStart(2, "0");
-  return `${dd} ${mm} ${yyyy}, ${hh}:${min} WIB`;
+  return `${wib.getUTCDate()} ${MONTHS_FULL[wib.getUTCMonth()] || "Januari"} ${wib.getUTCFullYear()}`;
 }
 
-function fmtWibTime(iso?: string): string {
-  const d = iso ? new Date(iso) : new Date();
-  if (Number.isNaN(d.getTime())) return "-";
-  const wib = new Date(d.getTime() + WIB_OFFSET_MS);
-  const hh = String(wib.getUTCHours()).padStart(2, "0");
-  const min = String(wib.getUTCMinutes()).padStart(2, "0");
-  return `${hh}:${min}`;
+function fmtPeriodLabel(settlement: MerchantSettlement, transactions: Transaction[]): string {
+  if (transactions.length === 0) {
+    return safeAscii(settlement.settlementDate);
+  }
+  const sorted = [...transactions].sort(
+    (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+  );
+  const firstWib = new Date(new Date(sorted[0].createdAt).getTime() + WIB_OFFSET_MS);
+  const lastWib = new Date(
+    new Date(sorted[sorted.length - 1].createdAt).getTime() + WIB_OFFSET_MS
+  );
+  const d1 = firstWib.getUTCDate();
+  const m1 = firstWib.getUTCMonth();
+  const y1 = firstWib.getUTCFullYear();
+  const d2 = lastWib.getUTCDate();
+  const m2 = lastWib.getUTCMonth();
+  const y2 = lastWib.getUTCFullYear();
+
+  if (d1 === d2 && m1 === m2 && y1 === y2) {
+    return `${d1} ${MONTHS_FULL[m1]} ${y1}`;
+  }
+  if (m1 === m2 && y1 === y2) {
+    return `${d1}-${d2} ${MONTHS_FULL[m1]} ${y1}`;
+  }
+  if (y1 === y2) {
+    return `${d1} ${MONTHS_FULL[m1]} - ${d2} ${MONTHS_FULL[m2]} ${y1}`;
+  }
+  return `${d1} ${MONTHS_FULL[m1]} ${y1} - ${d2} ${MONTHS_FULL[m2]} ${y2}`;
 }
 
+function hexToRgb(hex: string) {
+  const clean = hex.replace("#", "");
+  const r = parseInt(clean.slice(0, 2), 16) / 255;
+  const g = parseInt(clean.slice(2, 4), 16) / 255;
+  const b = parseInt(clean.slice(4, 6), 16) / 255;
+  return rgb(r, g, b);
+}
+
+/**
+ * Draws a tracked (letter-spaced) text string.
+ */
+function drawTrackedText(
+  page: ReturnType<PDFDocument["addPage"]>,
+  text: string,
+  opts: {
+    x: number;
+    y: number;
+    size: number;
+    font: Awaited<ReturnType<PDFDocument["embedFont"]>>;
+    color: ReturnType<typeof rgb>;
+    tracking: number;
+  }
+) {
+  let cursor = opts.x;
+  for (const ch of text) {
+    page.drawText(ch, {
+      x: cursor,
+      y: opts.y,
+      size: opts.size,
+      font: opts.font,
+      color: opts.color,
+    });
+    cursor += opts.font.widthOfTextAtSize(ch, opts.size) + opts.tracking;
+  }
+}
+
+function measureTrackedText(
+  text: string,
+  size: number,
+  font: Awaited<ReturnType<PDFDocument["embedFont"]>>,
+  tracking: number
+): number {
+  if (!text) return 0;
+  let w = 0;
+  for (let i = 0; i < text.length; i++) {
+    w += font.widthOfTextAtSize(text[i], size);
+    if (i < text.length - 1) w += tracking;
+  }
+  return w;
+}
+
+/**
+ * Generates an A4 Landscape KantinPay Settlement Invoice PDF matching
+ * `image/invoice-kantinpay-template.svg` 1:1.
+ */
 export async function generateSettlementInvoicePdf(params: {
   settlement: MerchantSettlement;
   canteen?: Canteen;
   transactions: Transaction[];
   processedByName?: string;
 }): Promise<Uint8Array> {
-  const { settlement, canteen, transactions, processedByName } = params;
+  const { settlement, transactions } = params;
 
   const pdfDoc = await PDFDocument.create();
   pdfDoc.setTitle(`Invoice Pencairan ${settlement.referenceNumber}`);
   pdfDoc.setAuthor("KantinPay — Koperasi Sekolah");
   pdfDoc.setSubject(`Bukti Pencairan Dana ${settlement.canteenName}`);
 
-  const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
-  const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+  const serifRegular = await pdfDoc.embedFont(StandardFonts.TimesRoman);
+  const serifBold = await pdfDoc.embedFont(StandardFonts.TimesRomanBold);
+  const sansBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
 
-  // A4 Portrait: 595.28 x 841.89 pt
-  const pageWidth = 595.28;
-  const pageHeight = 841.89;
-  const margin = 42;
-  const contentWidth = pageWidth - margin * 2;
-
+  // A4 Landscape matching template viewBox (842.25 x 595.5 pt)
+  const pageWidth = 842.25;
+  const pageHeight = 595.5;
   const page = pdfDoc.addPage([pageWidth, pageHeight]);
 
-  // KantinPay Palette
-  const skyBlue = rgb(0.36, 0.75, 0.97); // #5CC0F7
-  const deepBlue = rgb(0.01, 0.52, 0.78); // #0284C7
-  const lightBlueBg = rgb(0.92, 0.97, 1.0); // #EBF7FF
-  const slate900 = rgb(0.06, 0.09, 0.16);
-  const slate600 = rgb(0.28, 0.33, 0.41);
-  const slate400 = rgb(0.58, 0.64, 0.72);
-  const borderGray = rgb(0.86, 0.89, 0.93);
+  // Exact template colors
+  const oliveTitle = hexToRgb("#39351a");
+  const brownText = hexToRgb("#543b31");
+  const darkHeaderBar = hexToRgb("#1d2615");
+  const skyBlueBox = hexToRgb("#5fbef5");
+  const deepNavy = hexToRgb("#00253b");
+  const black = rgb(0, 0, 0);
   const white = rgb(1, 1, 1);
 
-  // 1. Top Header Banner
-  const headerH = 92;
-  page.drawRectangle({
-    x: 0,
-    y: pageHeight - headerH,
-    width: pageWidth,
-    height: headerH,
-    color: skyBlue,
-  });
-
-  page.drawText("KantinPay", {
-    x: margin,
-    y: pageHeight - 40,
-    size: 24,
-    font: fontBold,
-    color: white,
-  });
-  page.drawText("KOPERASI SEKOLAH DIGITAL — EKOSISTEM PEMBAYARAN KANTIN", {
-    x: margin,
-    y: pageHeight - 58,
-    size: 8.5,
-    font: fontBold,
-    color: rgb(0.94, 0.98, 1),
-  });
-  page.drawText("kantinpaystemba.my.id", {
-    x: margin,
-    y: pageHeight - 72,
-    size: 8.5,
-    font: fontRegular,
-    color: rgb(0.94, 0.98, 1),
-  });
-
-  // Right title in header
-  const invoiceTitle = "INVOICE PENCAIRAN";
-  const invTitleW = fontBold.widthOfTextAtSize(invoiceTitle, 16);
-  page.drawText(invoiceTitle, {
-    x: pageWidth - margin - invTitleW,
-    y: pageHeight - 42,
-    size: 16,
-    font: fontBold,
-    color: white,
-  });
-
-  const statusText =
-    settlement.status === "settled"
-      ? "STATUS: SELESAI CAIR (SETTLED)"
-      : settlement.status === "processing"
-      ? "STATUS: SEDANG DIPROSES"
-      : "STATUS: MENUNGGU PENCAIRAN";
-  const statusW = fontBold.widthOfTextAtSize(statusText, 9);
-  page.drawText(statusText, {
-    x: pageWidth - margin - statusW,
-    y: pageHeight - 60,
-    size: 9,
-    font: fontBold,
-    color: white,
-  });
-
-  let y = pageHeight - headerH - 28;
-
-  // 2. Two-Column Metadata Block
-  const colRightX = margin + contentWidth * 0.54;
-
-  page.drawText("KEPADA MITRA KANTIN", {
-    x: margin,
-    y,
-    size: 8,
-    font: fontBold,
-    color: deepBlue,
-  });
-  page.drawText("DETAIL DOKUMEN", {
-    x: colRightX,
-    y,
-    size: 8,
-    font: fontBold,
-    color: deepBlue,
-  });
-
-  y -= 18;
-  page.drawText(safeAscii(settlement.canteenName), {
-    x: margin,
-    y,
-    size: 13,
-    font: fontBold,
-    color: slate900,
-  });
-  page.drawText(`No. Referensi : ${safeAscii(settlement.referenceNumber)}`, {
-    x: colRightX,
-    y,
-    size: 9.5,
-    font: fontBold,
-    color: slate900,
-  });
-
-  y -= 15;
-  page.drawText(`Pemilik : ${safeAscii(canteen?.ownerName || "-")}`, {
-    x: margin,
-    y,
-    size: 9.5,
-    font: fontRegular,
-    color: slate600,
-  });
-  page.drawText(`Tanggal Rekap : ${safeAscii(settlement.settlementDate)}`, {
-    x: colRightX,
-    y,
-    size: 9.5,
-    font: fontRegular,
-    color: slate600,
-  });
-
-  y -= 14;
-  page.drawText(`WhatsApp: ${safeAscii(canteen?.whatsappNumber || "-")}`, {
-    x: margin,
-    y,
-    size: 9.5,
-    font: fontRegular,
-    color: slate600,
-  });
-  page.drawText(
-    `Waktu Cair    : ${fmtWibDateTime(settlement.settledAt || settlement.createdAt)}`,
-    {
-      x: colRightX,
-      y,
-      size: 9.5,
-      font: fontRegular,
-      color: slate600,
-    }
-  );
-
-  y -= 14;
-  page.drawText(`Kategori: ${safeAscii(canteen?.category || "Kantin Sekolah")}`, {
-    x: margin,
-    y,
-    size: 9.5,
-    font: fontRegular,
-    color: slate600,
-  });
-  page.drawText(
-    `Diproses Oleh : ${safeAscii(processedByName || "Pengurus Koperasi Sekolah")}`,
-    {
-      x: colRightX,
-      y,
-      size: 9.5,
-      font: fontRegular,
-      color: slate600,
-    }
-  );
-
-  y -= 24;
-
-  // 3. Summary Highlight Box
-  const boxH = 62;
-  page.drawRectangle({
-    x: margin,
-    y: y - boxH,
-    width: contentWidth,
-    height: boxH,
-    color: lightBlueBg,
-    borderColor: skyBlue,
-    borderWidth: 1,
-  });
-
-  page.drawText("TOTAL DANA DICAIRKAN", {
-    x: margin + 16,
-    y: y - 20,
-    size: 8.5,
-    font: fontBold,
-    color: deepBlue,
-  });
-  page.drawText(fmtRupiah(settlement.totalAmount), {
-    x: margin + 16,
-    y: y - 46,
-    size: 20,
-    font: fontBold,
-    color: slate900,
-  });
-
-  const txCountLabel = "JUMLAH TRANSAKSI";
-  const txCountLabelW = fontBold.widthOfTextAtSize(txCountLabel, 8.5);
-  page.drawText(txCountLabel, {
-    x: margin + contentWidth - 16 - txCountLabelW,
-    y: y - 20,
-    size: 8.5,
-    font: fontBold,
-    color: deepBlue,
-  });
-  const txCountVal = `${settlement.transactionCount} Transaksi`;
-  const txCountValW = fontBold.widthOfTextAtSize(txCountVal, 15);
-  page.drawText(txCountVal, {
-    x: margin + contentWidth - 16 - txCountValW,
-    y: y - 44,
-    size: 15,
-    font: fontBold,
-    color: slate900,
-  });
-
-  y -= boxH + 24;
-
-  // 4. Daily Summary Table (Grouped by WIB date — clean & scalable even with hundreds of buyers)
-  page.drawText("RINGKASAN REKAP PENCAIRAN PER TANGGAL", {
-    x: margin,
-    y,
-    size: 9.5,
-    font: fontBold,
-    color: slate900,
-  });
-  y -= 12;
-
-  const rowH = 24;
-  // Table header background
-  page.drawRectangle({
-    x: margin,
-    y: y - rowH,
-    width: contentWidth,
-    height: rowH,
-    color: rgb(0.95, 0.97, 0.99),
-    borderColor: borderGray,
-    borderWidth: 0.75,
-  });
-
-  const colNo = margin + 10;
-  const colDate = margin + 48;
-  const colCount = margin + 250;
-  const colAmtRight = margin + contentWidth - 12;
-
-  const headerY = y - 16;
-  page.drawText("No", { x: colNo, y: headerY, size: 8.5, font: fontBold, color: slate600 });
-  page.drawText("Tanggal Operasional", {
-    x: colDate,
-    y: headerY,
-    size: 8.5,
-    font: fontBold,
-    color: slate600,
-  });
-  page.drawText("Jumlah Transaksi", {
-    x: colCount,
-    y: headerY,
-    size: 8.5,
-    font: fontBold,
-    color: slate600,
-  });
-  const subtotalHdrW = fontBold.widthOfTextAtSize("Subtotal Penjualan", 8.5);
-  page.drawText("Subtotal Penjualan", {
-    x: colAmtRight - subtotalHdrW,
-    y: headerY,
-    size: 8.5,
-    font: fontBold,
-    color: slate600,
-  });
-
-  y -= rowH;
-
-  // Group transactions by WIB date (YYYY-MM-DD)
-  const dailyMap = new Map<string, { label: string; count: number; total: number }>();
-  const monthsShort = [
-    "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
-    "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
-  ];
-  for (const tx of transactions) {
-    const d = new Date(tx.createdAt);
-    const valid = Number.isNaN(d.getTime()) ? new Date() : d;
-    const wib = new Date(valid.getTime() + WIB_OFFSET_MS);
-    const key = `${wib.getUTCFullYear()}-${String(wib.getUTCMonth() + 1).padStart(2, "0")}-${String(
-      wib.getUTCDate()
-    ).padStart(2, "0")}`;
-    const label = `${String(wib.getUTCDate()).padStart(2, "0")} ${
-      monthsShort[wib.getUTCMonth()] || "Jan"
-    } ${wib.getUTCFullYear()}`;
-    const prev = dailyMap.get(key) || { label, count: 0, total: 0 };
-    prev.count += 1;
-    prev.total += tx.amount;
-    dailyMap.set(key, prev);
-  }
-
-  const dailyRows = Array.from(dailyMap.entries())
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([, val]) => val);
-
-  if (dailyRows.length === 0) {
+  // 1. Soft vertical gradient background border (top #c9c5cb -> bottom #5fbef5)
+  const steps = 48;
+  const topCol = { r: 201 / 255, g: 197 / 255, b: 203 / 255 };
+  const botCol = { r: 95 / 255, g: 190 / 255, b: 245 / 255 };
+  const bandH = pageHeight / steps + 0.5;
+  for (let i = 0; i < steps; i++) {
+    const t = i / (steps - 1); // 0 = bottom, 1 = top
+    const r = botCol.r + (topCol.r - botCol.r) * t;
+    const g = botCol.g + (topCol.g - botCol.g) * t;
+    const b = botCol.b + (topCol.b - botCol.b) * t;
     page.drawRectangle({
-      x: margin,
-      y: y - 28,
-      width: contentWidth,
-      height: 28,
-      borderColor: borderGray,
-      borderWidth: 0.5,
+      x: 0,
+      y: i * (pageHeight / steps),
+      width: pageWidth,
+      height: bandH,
+      color: rgb(r, g, b),
     });
-    page.drawText("Belum ada transaksi penjualan pada periode pencairan ini.", {
-      x: margin + 12,
-      y: y - 18,
-      size: 9,
-      font: fontRegular,
-      color: slate400,
-    });
-    y -= 28;
-  } else {
-    const maxDays = 14;
-    const shownDays = dailyRows.slice(0, maxDays);
-    shownDays.forEach((row, idx) => {
-      const rY = y - rowH;
-      if (idx % 2 === 1) {
-        page.drawRectangle({
-          x: margin,
-          y: rY,
-          width: contentWidth,
-          height: rowH,
-          color: rgb(0.985, 0.99, 0.995),
-        });
-      }
-      page.drawLine({
-        start: { x: margin, y: rY },
-        end: { x: margin + contentWidth, y: rY },
-        thickness: 0.5,
-        color: borderGray,
-      });
-
-      const textY = rY + 8;
-      const amtText = fmtRupiah(row.total);
-      const amtW = fontBold.widthOfTextAtSize(amtText, 9);
-
-      page.drawText(String(idx + 1), {
-        x: colNo,
-        y: textY,
-        size: 9,
-        font: fontRegular,
-        color: slate600,
-      });
-      page.drawText(safeAscii(row.label), {
-        x: colDate,
-        y: textY,
-        size: 9,
-        font: fontBold,
-        color: slate900,
-      });
-      page.drawText(`${row.count} Transaksi`, {
-        x: colCount,
-        y: textY,
-        size: 9,
-        font: fontRegular,
-        color: slate600,
-      });
-      page.drawText(amtText, {
-        x: colAmtRight - amtW,
-        y: textY,
-        size: 9,
-        font: fontBold,
-        color: slate900,
-      });
-
-      y = rY;
-    });
-
-    if (dailyRows.length > maxDays) {
-      const moreDays = dailyRows.length - maxDays;
-      y -= 18;
-      page.drawText(
-        `... dan ${moreDays} hari lainnya termasuk dalam total pencairan di bawah.`,
-        {
-          x: margin + 10,
-          y: y + 4,
-          size: 8.5,
-          font: fontRegular,
-          color: slate400,
-        }
-      );
-    }
   }
 
-  // Total Footer Row
-  const totalRowH = 26;
+  // 2. Inner crisp white card sheet
+  const sheetX = 43;
+  const sheetY = 47;
+  const sheetW = pageWidth - sheetX - 30;
+  const sheetH = pageHeight - sheetY - 30;
   page.drawRectangle({
-    x: margin,
-    y: y - totalRowH,
-    width: contentWidth,
-    height: totalRowH,
-    color: lightBlueBg,
-    borderColor: skyBlue,
-    borderWidth: 0.75,
-  });
-  page.drawText("TOTAL PENCAIRAN", {
-    x: margin + 10,
-    y: y - 17,
-    size: 9.5,
-    font: fontBold,
-    color: deepBlue,
-  });
-  const totalAmtStr = fmtRupiah(settlement.totalAmount);
-  const totalAmtW = fontBold.widthOfTextAtSize(totalAmtStr, 10.5);
-  page.drawText(totalAmtStr, {
-    x: colAmtRight - totalAmtW,
-    y: y - 17,
-    size: 10.5,
-    font: fontBold,
-    color: slate900,
+    x: sheetX,
+    y: sheetY,
+    width: sheetW,
+    height: sheetH,
+    color: white,
   });
 
-  // 5. Footer Legal Note
-  const footerY = 48;
-  page.drawLine({
-    start: { x: margin, y: footerY + 20 },
-    end: { x: margin + contentWidth, y: footerY + 20 },
-    thickness: 0.75,
-    color: borderGray,
-  });
-  page.drawText(
-    "Dokumen ini diterbitkan otomatis oleh sistem KantinPay (kantinpaystemba.my.id) dan sah sebagai bukti pencairan dana koperasi.",
-    {
-      x: margin,
-      y: footerY + 6,
-      size: 7.5,
-      font: fontRegular,
-      color: slate400,
+  const leftPad = sheetX + 18;
+  const rightEdge = sheetX + sheetW - 30;
+  const innerW = rightEdge - leftPad;
+
+  // 3. Header: Left KantinPay Logo + Right "KANTINPAY / INVOICE"
+  try {
+    const logoPath = path.join(process.cwd(), "public", "favicon-rounded.png");
+    if (fs.existsSync(logoPath)) {
+      const logoBytes = fs.readFileSync(logoPath);
+      const logoImg = await pdfDoc.embedPng(logoBytes);
+      page.drawImage(logoImg, {
+        x: leftPad,
+        y: sheetY + sheetH - 92,
+        width: 58,
+        height: 58,
+      });
     }
-  );
-  page.drawText(`Dicetak pada: ${fmtWibDateTime()}`, {
-    x: margin,
-    y: footerY - 6,
+  } catch {
+    // Fallback if logo file unavailable
+  }
+
+  const brandLabel = "KANTINPAY";
+  const brandW = measureTrackedText(brandLabel, 7.5, serifRegular, 2.2);
+  const invLabel = "INVOICE";
+  const invW = measureTrackedText(invLabel, 34, serifRegular, 1.5);
+  const invX = rightEdge - invW;
+
+  drawTrackedText(page, brandLabel, {
+    x: invX + (invW - brandW) / 2,
+    y: sheetY + sheetH - 44,
     size: 7.5,
-    font: fontRegular,
-    color: slate400,
+    font: serifRegular,
+    color: oliveTitle,
+    tracking: 2.2,
+  });
+
+  drawTrackedText(page, invLabel, {
+    x: invX,
+    y: sheetY + sheetH - 80,
+    size: 34,
+    font: serifRegular,
+    color: oliveTitle,
+    tracking: 1.5,
+  });
+
+  // 4. Bold Black Top Divider Line
+  const topLineY = sheetY + sheetH - 103;
+  page.drawLine({
+    start: { x: leftPad, y: topLineY },
+    end: { x: rightEdge, y: topLineY },
+    thickness: 1.6,
+    color: black,
+  });
+
+  // 5. Two-Column Metadata Block
+  const metaRow1Y = topLineY - 40;
+  const metaRow2Y = topLineY - 66;
+  const metaLeftValX = leftPad + 70;
+  const metaRightX = leftPad + 272;
+  const metaRightValX = metaRightX + 66;
+
+  const invNoText = safeAscii(settlement.referenceNumber);
+  const canteenNameText = safeAscii(settlement.canteenName);
+  const tanggalText = fmtWibFullDate(settlement.settledAt || settlement.createdAt);
+  const periodeText = fmtPeriodLabel(settlement, transactions);
+
+  // Left column
+  page.drawText("No. INV", {
+    x: leftPad + 4,
+    y: metaRow1Y,
+    size: 12.5,
+    font: serifRegular,
+    color: brownText,
+  });
+  page.drawText(":", {
+    x: leftPad + 60,
+    y: metaRow1Y,
+    size: 12.5,
+    font: serifRegular,
+    color: brownText,
+  });
+  page.drawText(invNoText, {
+    x: metaLeftValX,
+    y: metaRow1Y,
+    size: 12.5,
+    font: serifRegular,
+    color: brownText,
+  });
+
+  page.drawText("Kepada", {
+    x: leftPad + 4,
+    y: metaRow2Y,
+    size: 12.5,
+    font: serifRegular,
+    color: brownText,
+  });
+  page.drawText(":", {
+    x: leftPad + 60,
+    y: metaRow2Y,
+    size: 12.5,
+    font: serifRegular,
+    color: brownText,
+  });
+  page.drawText(canteenNameText, {
+    x: metaLeftValX,
+    y: metaRow2Y,
+    size: 12.5,
+    font: serifRegular,
+    color: brownText,
+  });
+
+  // Right column
+  page.drawText("Tanggal", {
+    x: metaRightX,
+    y: metaRow1Y,
+    size: 12.5,
+    font: serifRegular,
+    color: brownText,
+  });
+  page.drawText(":", {
+    x: metaRightX + 56,
+    y: metaRow1Y,
+    size: 12.5,
+    font: serifRegular,
+    color: brownText,
+  });
+  page.drawText(tanggalText, {
+    x: metaRightValX,
+    y: metaRow1Y,
+    size: 12.5,
+    font: serifRegular,
+    color: brownText,
+  });
+
+  page.drawText("Periode", {
+    x: metaRightX,
+    y: metaRow2Y,
+    size: 12.5,
+    font: serifRegular,
+    color: brownText,
+  });
+  page.drawText(":", {
+    x: metaRightX + 56,
+    y: metaRow2Y,
+    size: 12.5,
+    font: serifRegular,
+    color: brownText,
+  });
+  page.drawText(periodeText, {
+    x: metaRightValX,
+    y: metaRow2Y,
+    size: 12.5,
+    font: serifRegular,
+    color: brownText,
+  });
+
+  // 6. Mid Divider Line
+  const midLineY = metaRow2Y - 27;
+  page.drawLine({
+    start: { x: leftPad, y: midLineY },
+    end: { x: rightEdge, y: midLineY },
+    thickness: 0.75,
+    color: brownText,
+  });
+
+  // 7. Section Heading: RINCIAN PENJUALAN
+  const rincianTitleY = midLineY - 40;
+  page.drawText("RINCIAN PENJUALAN", {
+    x: leftPad + 4,
+    y: rincianTitleY,
+    size: 16.5,
+    font: serifBold,
+    color: brownText,
+  });
+
+  // 8. Dark Rounded Header Bar ("KETERANGAN" | "TOTAL")
+  const barH = 34;
+  const barY = rincianTitleY - 52;
+  page.drawRectangle({
+    x: leftPad,
+    y: barY,
+    width: innerW,
+    height: barH,
+    color: darkHeaderBar,
+  });
+
+  drawTrackedText(page, "KETERANGAN", {
+    x: leftPad + 24,
+    y: barY + 12.5,
+    size: 9.5,
+    font: serifRegular,
+    color: white,
+    tracking: 1.4,
+  });
+
+  const totalColRightX = rightEdge - 58;
+  const totalHdrW = measureTrackedText("TOTAL", 9.5, serifRegular, 1.4);
+  drawTrackedText(page, "TOTAL", {
+    x: totalColRightX - totalHdrW - 10,
+    y: barY + 12.5,
+    size: 9.5,
+    font: serifRegular,
+    color: white,
+    tracking: 1.4,
+  });
+
+  // 9. Clean 2-Row Summary Table
+  const totalStr = fmtRupiahCompact(settlement.totalAmount);
+  const feeStr = "Rp0";
+
+  const row1Y = barY - 24;
+  const row2Y = barY - 55;
+
+  const salesDesc =
+    settlement.transactionCount > 0
+      ? `Total penjualan siswa (${settlement.transactionCount} transaksi)`
+      : "Total penjualan siswa";
+
+  page.drawText(salesDesc, {
+    x: leftPad + 12,
+    y: row1Y,
+    size: 12,
+    font: serifRegular,
+    color: brownText,
+  });
+  const totalStrW = serifRegular.widthOfTextAtSize(totalStr, 12);
+  page.drawText(totalStr, {
+    x: totalColRightX - totalStrW,
+    y: row1Y,
+    size: 12,
+    font: serifRegular,
+    color: brownText,
+  });
+
+  page.drawText("Biaya layanan", {
+    x: leftPad + 12,
+    y: row2Y,
+    size: 12,
+    font: serifRegular,
+    color: brownText,
+  });
+  const feeStrW = serifRegular.widthOfTextAtSize(feeStr, 12);
+  page.drawText(feeStr, {
+    x: totalColRightX - feeStrW,
+    y: row2Y,
+    size: 12,
+    font: serifRegular,
+    color: brownText,
+  });
+
+  // 10. Bottom Table Line & Subtotal Row
+  const botLineY = row2Y - 18;
+  page.drawLine({
+    start: { x: leftPad, y: botLineY },
+    end: { x: rightEdge, y: botLineY },
+    thickness: 0.85,
+    color: brownText,
+  });
+
+  const subtotalY = botLineY - 22;
+  const subtotalLabel = "Subtotal";
+  const subtotalLabelW = serifRegular.widthOfTextAtSize(subtotalLabel, 12);
+  page.drawText(subtotalLabel, {
+    x: totalColRightX - totalStrW - 34 - subtotalLabelW,
+    y: subtotalY,
+    size: 12,
+    font: serifRegular,
+    color: brownText,
+  });
+  page.drawText(totalStr, {
+    x: totalColRightX - totalStrW,
+    y: subtotalY,
+    size: 12,
+    font: serifRegular,
+    color: brownText,
+  });
+
+  // 11. Bottom-Left Sky-Blue Summary Box ("TOTAL DANA DICAIRKAN" + Amount + "LUNAS / VERIFIED")
+  const cardX = leftPad + 12;
+  const cardY = sheetY + 12;
+  const cardW = 242;
+  const cardH = 98;
+
+  page.drawRectangle({
+    x: cardX,
+    y: cardY,
+    width: cardW,
+    height: cardH,
+    color: skyBlueBox,
+    borderColor: deepNavy,
+    borderWidth: 1.4,
+  });
+
+  const cardTitle = "TOTAL DANA DICAIRKAN";
+  const cardTitleW = sansBold.widthOfTextAtSize(cardTitle, 11);
+  page.drawText(cardTitle, {
+    x: cardX + (cardW - cardTitleW) / 2,
+    y: cardY + cardH - 25,
+    size: 11,
+    font: sansBold,
+    color: deepNavy,
+  });
+
+  const bigAmtW = sansBold.widthOfTextAtSize(totalStr, 21);
+  page.drawText(totalStr, {
+    x: cardX + (cardW - bigAmtW) / 2,
+    y: cardY + cardH - 53,
+    size: 21,
+    font: sansBold,
+    color: white,
+  });
+
+  // Dark Navy Verified Badge inside the card
+  const badgeW = 190;
+  const badgeH = 21;
+  const badgeX = cardX + (cardW - badgeW) / 2;
+  const badgeY = cardY + 11;
+  page.drawRectangle({
+    x: badgeX,
+    y: badgeY,
+    width: badgeW,
+    height: badgeH,
+    color: deepNavy,
+  });
+
+  const badgeText =
+    settlement.status === "settled"
+      ? "LUNAS / VERIFIED"
+      : settlement.status === "processing"
+      ? "SEDANG DIPROSES"
+      : "MENUNGGU CAIR";
+  const badgeTextW = sansBold.widthOfTextAtSize(badgeText, 10);
+  page.drawText(badgeText, {
+    x: badgeX + (badgeW - badgeTextW) / 2,
+    y: badgeY + 6.5,
+    size: 10,
+    font: sansBold,
+    color: white,
   });
 
   return pdfDoc.save();
