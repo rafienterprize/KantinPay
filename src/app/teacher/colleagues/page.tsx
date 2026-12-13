@@ -6,6 +6,7 @@ import { formatRupiah } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
+import { SkeletonTable } from "@/components/ui/Skeleton";
 import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import { Crown, Users, Phone, AlertCircle, CheckCircle2, Wallet } from "lucide-react";
 
@@ -127,8 +128,8 @@ export default function TeacherColleaguesPage() {
 
         <div className="rounded-3xl bg-white border border-[#D1D1D1]/60 shadow-xs overflow-hidden">
           {loading ? (
-            <div className="p-10 text-center text-xs text-slate-400">
-              Memuat daftar rekan guru...
+            <div className="p-6">
+              <SkeletonTable rows={5} />
             </div>
           ) : filtered.length === 0 ? (
             <div className="p-12 text-center space-y-2">

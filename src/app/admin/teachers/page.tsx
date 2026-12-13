@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { Select } from "@/components/ui/Select";
+import { SkeletonCard, SkeletonTable } from "@/components/ui/Skeleton";
 import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import {
   Briefcase,
@@ -291,47 +292,57 @@ export default function AdminTeachersPage() {
 
         {/* 3 KPI Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="rounded-3xl bg-white p-5 border border-[#D1D1D1]/60 shadow-xs">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-heading font-medium text-slate-500">
-                Total Guru Terdaftar
-              </span>
-              <div className="w-8 h-8 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center">
-                <Briefcase className="w-4 h-4" />
+          {loading ? (
+            <>
+              <SkeletonCard />
+              <SkeletonCard />
+              <SkeletonCard />
+            </>
+          ) : (
+            <>
+              <div className="rounded-3xl bg-white p-5 border border-[#D1D1D1]/60 shadow-xs">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-heading font-medium text-slate-500">
+                    Total Guru Terdaftar
+                  </span>
+                  <div className="w-8 h-8 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center">
+                    <Briefcase className="w-4 h-4" />
+                  </div>
+                </div>
+                <h3 className="text-2xl font-heading font-bold text-slate-900">
+                  {summary.totalTeachers} Guru
+                </h3>
               </div>
-            </div>
-            <h3 className="text-2xl font-heading font-bold text-slate-900">
-              {summary.totalTeachers} Guru
-            </h3>
-          </div>
 
-          <div className="rounded-3xl bg-white p-5 border border-[#D1D1D1]/60 shadow-xs">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-heading font-medium text-slate-500">
-                Total Saldo Guru
-              </span>
-              <div className="w-8 h-8 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center">
-                <Wallet className="w-4 h-4" />
+              <div className="rounded-3xl bg-white p-5 border border-[#D1D1D1]/60 shadow-xs">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-heading font-medium text-slate-500">
+                    Total Saldo Guru
+                  </span>
+                  <div className="w-8 h-8 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center">
+                    <Wallet className="w-4 h-4" />
+                  </div>
+                </div>
+                <h3 className="text-2xl font-heading font-bold text-slate-900">
+                  {formatRupiah(summary.totalBalance)}
+                </h3>
               </div>
-            </div>
-            <h3 className="text-2xl font-heading font-bold text-slate-900">
-              {formatRupiah(summary.totalBalance)}
-            </h3>
-          </div>
 
-          <div className="rounded-3xl bg-white p-5 border border-[#D1D1D1]/60 shadow-xs">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-heading font-medium text-slate-500">
-                Koordinator Top-Up
-              </span>
-              <div className="w-8 h-8 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center">
-                <Crown className="w-4 h-4" />
+              <div className="rounded-3xl bg-white p-5 border border-[#D1D1D1]/60 shadow-xs">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-heading font-medium text-slate-500">
+                    Koordinator Top-Up
+                  </span>
+                  <div className="w-8 h-8 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center">
+                    <Crown className="w-4 h-4" />
+                  </div>
+                </div>
+                <h3 className="text-2xl font-heading font-bold text-slate-900">
+                  {summary.totalCoordinators} Koordinator
+                </h3>
               </div>
-            </div>
-            <h3 className="text-2xl font-heading font-bold text-slate-900">
-              {summary.totalCoordinators} Koordinator
-            </h3>
-          </div>
+            </>
+          )}
         </div>
 
         {/* Department Filter Pills */}
@@ -366,8 +377,8 @@ export default function AdminTeachersPage() {
         {/* Teachers Table */}
         <div className="rounded-3xl bg-white border border-[#D1D1D1]/60 shadow-xs overflow-hidden">
           {loading ? (
-            <div className="p-10 text-center text-xs text-slate-400">
-              Memuat data guru...
+            <div className="p-6">
+              <SkeletonTable rows={5} />
             </div>
           ) : teachers.length === 0 ? (
             <div className="p-12 text-center space-y-2">
