@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { withNeonWrite } from "@/lib/db/with-neon";
 import { getSession } from "@/lib/auth/session";
 import { store } from "@/lib/db/store";
+import { whatsappService } from "@/services/whatsapp.service";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +63,26 @@ export async function PATCH(
       const updated = store.updateTeacher(id, updates);
       if (!updated) {
         return NextResponse.json({ error: "Gagal memperbarui data guru." }, { status: 500 });
+      }
+
+      if (typeof body.password === "string" && body.password.trim()) {
+        store.addNotification({
+          userId: updated.id,
+          title: "Kata Sandi Diubah oleh Admin Koperasi",
+          message:
+            "Kata sandi akun KantinPay Anda telah diperbarui oleh Admin Koperasi. Jika Anda tidak merasa meminta perubahan ini, segera hubungi pengurus koperasi.",
+          type: "warning",
+        });
+        await store.persist();
+        if (updated.whatsappNumber) {
+          await whatsappService
+            .sendPasswordChangedNotice({
+              fullName: updated.fullName,
+              whatsappNumber: updated.whatsappNumber,
+              channel: "Reset Kata Sandi oleh Admin Koperasi",
+            })
+            .catch(() => {});
+        }
       }
 
       const { passwordHash: _pw, ...safeTeacher } = updated;

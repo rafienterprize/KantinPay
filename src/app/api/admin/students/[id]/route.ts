@@ -177,6 +177,28 @@ export async function PATCH(
         }
       }
 
+      // 4. Mandatory security notification when Admin resets student password (Website + WhatsApp)
+      if (typeof password === "string" && password.trim()) {
+        store.addNotification({
+          userId: updatedStudent.id,
+          title: "Kata Sandi Diubah oleh Admin Koperasi",
+          message:
+            "Kata sandi akun KantinPay Anda telah diperbarui oleh Admin Koperasi. Jika Anda tidak merasa meminta perubahan ini, segera hubungi pengurus koperasi.",
+          type: "warning",
+        });
+        if (updatedStudent.whatsappNumber) {
+          waTasks.push(
+            whatsappService
+              .sendPasswordChangedNotice({
+                fullName: updatedStudent.fullName,
+                whatsappNumber: updatedStudent.whatsappNumber,
+                channel: "Reset Kata Sandi oleh Admin Koperasi",
+              })
+              .catch(() => {})
+          );
+        }
+      }
+
       // Commit to Neon Postgres FIRST before dispatching external WhatsApp messages
       if (waTasks.length > 0) {
         await store.persist();

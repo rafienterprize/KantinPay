@@ -2,6 +2,7 @@ import { withNeonWrite } from "@/lib/db/with-neon";
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { store } from "@/lib/db/store";
+import { whatsappService, normalizeIndonesianPhone } from "@/services/whatsapp.service";
 
 export async function PATCH(
   req: NextRequest,
@@ -79,12 +80,60 @@ export async function PATCH(
         );
       }
 
-      if (password && updatedTenant.merchantUserId) {
+      if (typeof password === "string" && password.trim()) {
+        if (password.length < 6) {
+          return NextResponse.json(
+            { error: "Password minimal 6 karakter" },
+            { status: 400 }
+          );
+        }
         const bcrypt = await import("bcryptjs");
         const passwordHash = await bcrypt.hash(password, 10);
-        const merchantUser = store.getUserById(updatedTenant.merchantUserId);
+
+        const phoneNorm = normalizeIndonesianPhone(updatedTenant.whatsappNumber || "");
+        const merchantUser =
+          (updatedTenant.merchantUserId
+            ? store.getUserById(updatedTenant.merchantUserId)
+            : undefined) ||
+          store
+            .getUsers()
+            .find(
+              (u) =>
+                u.role === "merchant" &&
+                phoneNorm &&
+                normalizeIndonesianPhone(u.whatsappNumber || "") === phoneNorm
+            );
+
         if (merchantUser) {
-          store.updateStudent(updatedTenant.merchantUserId, { passwordHash });
+          store.updateUserPassword(merchantUser.id, passwordHash);
+          store.addNotification({
+            userId: merchantUser.id,
+            title: "Kata Sandi Diubah oleh Admin Koperasi",
+            message: `Kata sandi akun kantin ${updatedTenant.name} telah diperbarui oleh Admin Koperasi. Jika Anda tidak merasa meminta perubahan ini, segera hubungi pengurus koperasi.`,
+            type: "warning",
+          });
+        }
+
+        // Commit to Neon Postgres FIRST before sending external security WhatsApp notice
+        await store.persist();
+
+        // CRITICAL: Password change is a security notice — ALWAYS send to WhatsApp
+        // even when the canteen has disabled incoming payment alerts (`whatsappNotifyEnabled === false`).
+        const targetPhone =
+          updatedTenant.whatsappNumber || merchantUser?.whatsappNumber || "";
+        if (targetPhone) {
+          await whatsappService
+            .sendPasswordChangedNotice({
+              fullName:
+                updatedTenant.ownerName ||
+                merchantUser?.fullName ||
+                updatedTenant.name,
+              whatsappNumber: targetPhone,
+              channel: "Reset Kata Sandi oleh Admin Koperasi",
+            })
+            .catch((err) => {
+              console.warn("[TenantPasswordReset] WhatsApp notice warning:", err);
+            });
         }
       }
 
