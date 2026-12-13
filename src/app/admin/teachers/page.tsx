@@ -542,6 +542,7 @@ export default function AdminTeachersPage() {
         onClose={() => !addLoading && setAddModalOpen(false)}
         title="Daftarkan Guru Baru"
         description="Tambahkan akun guru beserta jurusan/kelompok dan izin koordinator top-up"
+        maxWidth="2xl"
       >
         <form onSubmit={handleAddTeacher} className="space-y-3.5 py-1">
           {addError && (
@@ -808,31 +809,30 @@ export default function AdminTeachersPage() {
         )}
       </Modal>
 
-      {/* EDIT / DELETE TEACHER MODAL (Matches StudentDetailModal size & layout 1:1) */}
+      {/* EDIT / DELETE TEACHER MODAL (Matches StudentDetailModal 3xl 2-column layout 1:1) */}
       <Modal
         isOpen={Boolean(editTarget)}
         onClose={() => !editLoading && setEditTarget(null)}
         title="Ubah Profil Guru"
         description="Ubah informasi akun, jurusan, dan akses koordinator guru"
-        maxWidth="xl"
+        maxWidth="3xl"
         showCloseButton={false}
       >
         {editTarget && (
-          <form onSubmit={handleUpdateTeacher} className="space-y-5 py-3">
+          <form onSubmit={handleUpdateTeacher} className="space-y-4 py-1">
             {/* Teacher Identity Card */}
-            <div className="p-5 rounded-2xl border bg-[#D6EFFF]/50 border-[#5CC0F7]/30">
-              <div className="flex items-start gap-5">
-                <div className="w-16 h-16 rounded-2xl bg-[#5CC0F7] text-white font-heading font-bold text-2xl flex items-center justify-center shrink-0">
+            <div className="p-4 rounded-2xl border bg-[#D6EFFF]/50 border-[#5CC0F7]/30">
+              <div className="flex items-center gap-4">
+                <div className="w-14 h-14 rounded-2xl bg-[#5CC0F7] text-white font-heading font-bold text-xl flex items-center justify-center shrink-0">
                   {(editForm.fullName || editTarget.fullName).slice(0, 2).toUpperCase()}
                 </div>
-                <div className="flex-1">
+                <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Input
                     label="Nama Lengkap"
                     required
                     value={editForm.fullName}
                     onChange={(e) => setEditForm({ ...editForm, fullName: e.target.value })}
                     placeholder="Nama lengkap guru"
-                    className="mb-3"
                   />
                   <Select
                     label="Jurusan / Kelompok"
@@ -845,11 +845,11 @@ export default function AdminTeachersPage() {
               </div>
             </div>
 
-            {/* NIP & Jabatan Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* NIP, Jabatan, WA & Email Grid (2x2) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className="text-sm text-slate-500 font-semibold mb-2 flex items-center gap-2">
-                  <Briefcase className="w-4 h-4 text-slate-400" />
+                <label className="text-xs text-slate-500 font-semibold mb-1.5 flex items-center gap-1.5">
+                  <Briefcase className="w-3.5 h-3.5 text-slate-400" />
                   NIP (Opsional)
                 </label>
                 <Input
@@ -864,8 +864,8 @@ export default function AdminTeachersPage() {
                 />
               </div>
 
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-center gap-1.5">
-                <span className="text-xs text-slate-500 font-semibold uppercase tracking-wider">
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-center gap-1.5">
+                <span className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">
                   Jabatan di Jurusan
                 </span>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -898,52 +898,53 @@ export default function AdminTeachersPage() {
                   </button>
                 </div>
               </div>
-            </div>
 
-            {/* Contact Information */}
-            <div>
-              <label className="text-sm text-slate-600 font-semibold mb-2 flex items-center gap-2">
-                <Phone className="w-4 h-4 text-slate-400" />
-                Nomor WhatsApp
-              </label>
-              <Input
-                value={editForm.whatsappNumber}
-                onChange={(e) =>
-                  setEditForm({
-                    ...editForm,
-                    whatsappNumber: e.target.value.replace(/\D/g, "").slice(0, 15),
-                  })
-                }
-                placeholder="08xxxxxxxxxxx"
-              />
-            </div>
-
-            <div>
-              <label className="text-sm text-slate-600 font-semibold mb-2 flex items-center gap-2">
-                <Mail className="w-4 h-4 text-slate-400" />
-                Email
-              </label>
-              <Input
-                type="email"
-                value={editForm.email}
-                onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-                placeholder="email@sekolah.sch.id"
-              />
-            </div>
-
-            {/* Password Reset Section */}
-            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200">
-              <div className="flex items-center gap-2 mb-2">
-                <Lock className="w-4 h-4 text-[#0284c7]" />
-                <h4 className="text-sm font-heading font-bold text-slate-900">
-                  Reset Password (Opsional)
-                </h4>
+              <div>
+                <label className="text-xs text-slate-600 font-semibold mb-1.5 flex items-center gap-1.5">
+                  <Phone className="w-3.5 h-3.5 text-slate-400" />
+                  Nomor WhatsApp
+                </label>
+                <Input
+                  value={editForm.whatsappNumber}
+                  onChange={(e) =>
+                    setEditForm({
+                      ...editForm,
+                      whatsappNumber: e.target.value.replace(/\D/g, "").slice(0, 15),
+                    })
+                  }
+                  placeholder="08xxxxxxxxxxx"
+                />
               </div>
-              <p className="text-xs text-slate-500 mb-3">
-                Kosongkan jika tidak ingin mengubah password. Minimal 6 karakter.
-              </p>
 
-              <div className="space-y-3">
+              <div>
+                <label className="text-xs text-slate-600 font-semibold mb-1.5 flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5 text-slate-400" />
+                  Email
+                </label>
+                <Input
+                  type="email"
+                  value={editForm.email}
+                  onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                  placeholder="email@sekolah.sch.id"
+                />
+              </div>
+            </div>
+
+            {/* Password Reset Section (2 columns side-by-side) */}
+            <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <div className="flex items-center gap-2">
+                  <Lock className="w-4 h-4 text-[#0284c7]" />
+                  <h4 className="text-xs font-heading font-bold text-slate-900">
+                    Reset Password (Opsional)
+                  </h4>
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Kosongkan jika tidak ingin mengubah password (min. 6 karakter)
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="relative">
                   <Input
                     label="Password Baru"
@@ -990,46 +991,50 @@ export default function AdminTeachersPage() {
               </div>
             </div>
 
-            {/* Balance Information (Read-only) */}
-            <div className="p-5 bg-[#D6EFFF]/50 rounded-2xl border border-[#5CC0F7]/40">
-              <div className="flex items-center gap-2 mb-2">
-                <Wallet className="w-5 h-5 text-[#0284c7]" />
-                <span className="text-sm text-slate-700 font-heading font-semibold">
-                  Saldo Tersedia
-                </span>
+            {/* Balance Information (Compact Horizontal Card) */}
+            <div className="px-4 py-3 bg-[#D6EFFF]/50 rounded-2xl border border-[#5CC0F7]/40 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-white/80 text-[#0284c7] flex items-center justify-center shrink-0">
+                  <Wallet className="w-4 h-4" />
+                </div>
+                <div>
+                  <span className="text-[11px] text-slate-600 font-heading font-semibold block">
+                    Saldo Tersedia
+                  </span>
+                  <span className="font-heading font-bold text-xl text-slate-900">
+                    {formatRupiah(editTarget.balance)}
+                  </span>
+                </div>
               </div>
-              <span className="font-heading font-bold text-3xl text-slate-900 block">
-                {formatRupiah(editTarget.balance)}
-              </span>
-              <span className="text-xs text-[#0284c7] font-heading font-semibold mt-2 block">
+              <span className="text-xs text-[#0284c7] font-heading font-semibold px-3 py-1 rounded-full bg-white/80 border border-[#5CC0F7]/30">
                 Status: {editTarget.balance >= 50000 ? "Aman" : "Perlu Top Up"}
               </span>
             </div>
 
             {/* Feedback Messages */}
             {editError && (
-              <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-center gap-2">
+              <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{editError}</span>
               </div>
             )}
             {editSuccess && (
-              <div className="p-3 rounded-2xl bg-[#D6EFFF]/60 border border-[#5CC0F7]/40 text-[#0284c7] text-sm flex items-center gap-2 font-medium">
+              <div className="p-3 rounded-2xl bg-[#D6EFFF]/60 border border-[#5CC0F7]/40 text-[#0284c7] text-xs flex items-center gap-2 font-medium">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>{editSuccess}</span>
               </div>
             )}
 
-            {/* Action Buttons */}
-            <div className="pt-4 border-t border-slate-100">
-              <div className="flex gap-3 mb-3">
+            {/* Action Buttons (Compact 2-row grid) */}
+            <div className="pt-3 border-t border-slate-100 space-y-2.5">
+              <div className="flex gap-3">
                 <Button
                   type="button"
                   variant="outline"
                   size="md"
                   onClick={() => setEditTarget(null)}
                   disabled={editLoading}
-                  className="flex-1 rounded-xl h-11"
+                  className="flex-1 rounded-xl h-10"
                 >
                   Tutup
                 </Button>
@@ -1038,49 +1043,51 @@ export default function AdminTeachersPage() {
                   variant="primary"
                   size="md"
                   loading={editLoading}
-                  className="flex-1 rounded-xl h-11"
+                  className="flex-1 rounded-xl h-10"
                 >
                   <Save className="w-4 h-4 mr-2" />
                   Simpan Perubahan
                 </Button>
               </div>
 
-              {editForm.whatsappNumber && (
+              <div className={`grid grid-cols-1 ${editForm.whatsappNumber ? "sm:grid-cols-2" : ""} gap-2.5`}>
+                {editForm.whatsappNumber && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      const normalized = editForm.whatsappNumber
+                        .replace(/\D/g, "")
+                        .replace(/^0/, "62");
+                      const text = encodeURIComponent(
+                        `Halo Bapak/Ibu ${editForm.fullName}, ini Pengurus Koperasi Sekolah KantinPay.`
+                      );
+                      window.open(
+                        `https://wa.me/${normalized}?text=${text}`,
+                        "_blank",
+                        "noopener,noreferrer"
+                      );
+                    }}
+                    className="w-full rounded-xl h-10 text-[#0284c7] border-[#5CC0F7]/50 bg-[#D6EFFF]/40 hover:bg-[#D6EFFF]/80"
+                  >
+                    <MessageCircle className="w-4 h-4 mr-2" />
+                    Hubungi via WhatsApp
+                  </Button>
+                )}
+
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => {
-                    const normalized = editForm.whatsappNumber
-                      .replace(/\D/g, "")
-                      .replace(/^0/, "62");
-                    const text = encodeURIComponent(
-                      `Halo Bapak/Ibu ${editForm.fullName}, ini Pengurus Koperasi Sekolah KantinPay.`
-                    );
-                    window.open(
-                      `https://wa.me/${normalized}?text=${text}`,
-                      "_blank",
-                      "noopener,noreferrer"
-                    );
-                  }}
-                  className="w-full mb-2.5 rounded-xl h-10 text-[#0284c7] border-[#5CC0F7]/50 bg-[#D6EFFF]/40 hover:bg-[#D6EFFF]/80"
+                  onClick={() => setDeleteConfirm(true)}
+                  disabled={editLoading}
+                  className="w-full rounded-xl h-10 text-rose-600 border-rose-200 hover:bg-rose-50 hover:border-rose-300"
                 >
-                  <MessageCircle className="w-4 h-4 mr-2" />
-                  Hubungi Guru via WhatsApp ({editForm.whatsappNumber})
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Hapus Akun Guru
                 </Button>
-              )}
-
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setDeleteConfirm(true)}
-                disabled={editLoading}
-                className="w-full rounded-xl h-10 text-rose-600 border-rose-200 hover:bg-rose-50 hover:border-rose-300"
-              >
-                <Trash2 className="w-4 h-4 mr-2" />
-                Hapus Akun Guru
-              </Button>
+              </div>
             </div>
           </form>
         )}

@@ -559,6 +559,7 @@ export default function StudentsPage() {
         }}
         title="Tambah Data Siswa Baru"
         description="Daftarkan akun siswa baru ke dalam ekosistem KantinPay"
+        maxWidth="2xl"
         hasUnsavedChanges={Boolean(
           newStudent.fullName.trim() ||
             newStudent.studentId.trim() ||

@@ -420,6 +420,7 @@ export default function TenantsPage() {
         }}
         title="Daftarkan Kantin Baru"
         description="Tambahkan unit kantin sekolah beserta akun login pedagang ke KantinPay"
+        maxWidth="2xl"
         hasUnsavedChanges={Boolean(
           newTenant.name.trim() ||
             newTenant.ownerName.trim() ||

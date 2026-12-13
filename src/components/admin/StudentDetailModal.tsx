@@ -226,23 +226,22 @@ export function StudentDetailModal({
         onClose={handleClose}
         title="Ubah Profil Siswa"
         description="Ubah informasi akun dan data siswa"
-        maxWidth="xl"
+        maxWidth="3xl"
         showCloseButton={false}
       >
-      <div className="space-y-5 py-3">
+      <div className="space-y-4 py-1">
         {/* Student Identity Card */}
-        <div className="p-5 rounded-2xl border bg-[#D6EFFF]/50 border-[#5CC0F7]/30">
-          <div className="flex items-start gap-5">
-            <div className="w-16 h-16 rounded-2xl bg-[#5CC0F7] text-white font-heading font-bold text-2xl flex items-center justify-center shrink-0">
+        <div className="p-4 rounded-2xl border bg-[#D6EFFF]/50 border-[#5CC0F7]/30">
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-[#5CC0F7] text-white font-heading font-bold text-xl flex items-center justify-center shrink-0">
               {editedStudent.fullName.slice(0, 2).toUpperCase()}
             </div>
-            <div className="flex-1">
+            <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Input
                 label="Nama Lengkap"
                 value={editedStudent.fullName}
                 onChange={(e) => setEditedStudent({ ...editedStudent, fullName: e.target.value })}
                 placeholder="Nama lengkap siswa"
-                className="mb-3"
               />
               <Select
                 label="Kelas"
@@ -255,11 +254,11 @@ export function StudentDetailModal({
           </div>
         </div>
 
-        {/* Account Information Grid */}
-        <div className="grid grid-cols-2 gap-4">
+        {/* Account & Contact Information Grid (2x2) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label className="text-sm text-slate-500 font-semibold mb-2 flex items-center gap-2">
-              <GraduationCap className="w-4 h-4 text-slate-400" />
+            <label className="text-xs text-slate-500 font-semibold mb-1.5 flex items-center gap-1.5">
+              <GraduationCap className="w-3.5 h-3.5 text-slate-400" />
               NIS
             </label>
             <Input
@@ -269,8 +268,8 @@ export function StudentDetailModal({
             />
           </div>
 
-          <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-center gap-1.5">
-            <span className="text-xs text-slate-500 font-semibold uppercase tracking-wider">
+          <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-center gap-1.5">
+            <span className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">
               Jabatan di Kelas
             </span>
             <div className="grid grid-cols-2 gap-1.5">
@@ -299,11 +298,36 @@ export function StudentDetailModal({
               </button>
             </div>
           </div>
+
+          <div>
+            <label className="text-xs text-slate-600 font-semibold mb-1.5 flex items-center gap-1.5">
+              <Phone className="w-3.5 h-3.5 text-slate-400" />
+              Nomor WhatsApp
+            </label>
+            <Input
+              value={editedStudent.whatsappNumber || ""}
+              onChange={(e) => setEditedStudent({ ...editedStudent, whatsappNumber: e.target.value })}
+              placeholder="08xxxxxxxxxxx"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs text-slate-600 font-semibold mb-1.5 flex items-center gap-1.5">
+              <Mail className="w-3.5 h-3.5 text-slate-400" />
+              Email
+            </label>
+            <Input
+              type="email"
+              value={editedStudent.email || ""}
+              onChange={(e) => setEditedStudent({ ...editedStudent, email: e.target.value })}
+              placeholder="email@example.com"
+            />
+          </div>
         </div>
 
         {/* Warning banner when promoting will replace an existing Ketua Kelas */}
         {willReplaceLeader && existingClassLeader && (
-          <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 flex items-start gap-2.5 text-xs">
+          <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 flex items-start gap-2.5 text-xs">
             <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
             <div className="text-rose-800 leading-relaxed">
               <p className="font-heading font-bold text-rose-900 mb-0.5">
@@ -319,43 +343,19 @@ export function StudentDetailModal({
           </div>
         )}
 
-        {/* Contact Information */}
-        <div>
-          <label className="text-sm text-slate-600 font-semibold mb-2 flex items-center gap-2">
-            <Phone className="w-4 h-4 text-slate-400" />
-            Nomor WhatsApp
-          </label>
-          <Input
-            value={editedStudent.whatsappNumber || ""}
-            onChange={(e) => setEditedStudent({ ...editedStudent, whatsappNumber: e.target.value })}
-            placeholder="08xxxxxxxxxxx"
-          />
-        </div>
-
-        <div>
-          <label className="text-sm text-slate-600 font-semibold mb-2 flex items-center gap-2">
-            <Mail className="w-4 h-4 text-slate-400" />
-            Email
-          </label>
-          <Input
-            type="email"
-            value={editedStudent.email || ""}
-            onChange={(e) => setEditedStudent({ ...editedStudent, email: e.target.value })}
-            placeholder="email@example.com"
-          />
-        </div>
-
-        {/* Password Reset Section */}
-        <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200">
-          <div className="flex items-center gap-2 mb-2">
-            <Lock className="w-4 h-4 text-[#0284c7]" />
-            <h4 className="text-sm font-heading font-bold text-slate-900">Reset Password (Opsional)</h4>
+        {/* Password Reset Section (2 columns side-by-side) */}
+        <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div className="flex items-center gap-2">
+              <Lock className="w-4 h-4 text-[#0284c7]" />
+              <h4 className="text-xs font-heading font-bold text-slate-900">Reset Password (Opsional)</h4>
+            </div>
+            <p className="text-[11px] text-slate-500">
+              Kosongkan jika tidak ingin mengubah password (min. 6 karakter)
+            </p>
           </div>
-          <p className="text-xs text-slate-500 mb-3">
-            Kosongkan jika tidak ingin mengubah password. Minimal 6 karakter.
-          </p>
           
-          <div className="space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="relative">
               <Input
                 label="Password Baru"
@@ -367,7 +367,7 @@ export function StudentDetailModal({
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-9 text-slate-400 hover:text-slate-600"
+                className="absolute right-3 top-9 text-slate-400 hover:text-slate-600 cursor-pointer"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -384,7 +384,7 @@ export function StudentDetailModal({
               <button
                 type="button"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="absolute right-3 top-9 text-slate-400 hover:text-slate-600"
+                className="absolute right-3 top-9 text-slate-400 hover:text-slate-600 cursor-pointer"
               >
                 {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -392,16 +392,22 @@ export function StudentDetailModal({
           </div>
         </div>
 
-        {/* Balance Information (Read-only) */}
-        <div className="p-5 bg-[#D6EFFF]/50 rounded-2xl border border-[#5CC0F7]/40">
-          <div className="flex items-center gap-2 mb-2">
-            <Wallet className="w-5 h-5 text-[#0284c7]" />
-            <span className="text-sm text-slate-700 font-heading font-semibold">Saldo Tersedia</span>
+        {/* Balance Information (Compact Horizontal Card) */}
+        <div className="px-4 py-3 bg-[#D6EFFF]/50 rounded-2xl border border-[#5CC0F7]/40 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-white/80 text-[#0284c7] flex items-center justify-center shrink-0">
+              <Wallet className="w-4 h-4" />
+            </div>
+            <div>
+              <span className="text-[11px] text-slate-600 font-heading font-semibold block">
+                Saldo Tersedia
+              </span>
+              <span className="font-heading font-bold text-xl text-slate-900">
+                {formatRupiah(editedStudent.balance)}
+              </span>
+            </div>
           </div>
-          <span className="font-heading font-bold text-3xl text-slate-900 block">
-            {formatRupiah(editedStudent.balance)}
-          </span>
-          <span className="text-xs text-[#0284c7] font-heading font-semibold mt-2 block">
+          <span className="text-xs text-[#0284c7] font-heading font-semibold px-3 py-1 rounded-full bg-white/80 border border-[#5CC0F7]/30">
             Status: {editedStudent.balance >= 50000 ? "Aman" : "Perlu Top Up"}
           </span>
         </div>
@@ -409,9 +415,9 @@ export function StudentDetailModal({
         {/* Feedback message */}
         {message && (
           <div
-            className={`p-3 rounded-2xl text-sm flex items-center gap-2 ${
+            className={`p-3 rounded-2xl text-xs flex items-center gap-2 ${
               message.type === "success"
-                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                ? "bg-[#D6EFFF]/60 text-[#0284c7] border border-[#5CC0F7]/40"
                 : "bg-rose-50 text-rose-700 border border-rose-200"
             }`}
           >
@@ -424,15 +430,15 @@ export function StudentDetailModal({
           </div>
         )}
 
-        {/* Action Buttons */}
-        <div className="pt-4 border-t border-slate-100">
-          <div className="flex gap-3 mb-3">
+        {/* Action Buttons (Compact 2-row grid) */}
+        <div className="pt-3 border-t border-slate-100 space-y-2.5">
+          <div className="flex gap-3">
             <Button
               variant="outline"
               size="md"
               onClick={handleClose}
               disabled={saving}
-              className="flex-1 rounded-xl h-11"
+              className="flex-1 rounded-xl h-10"
             >
               Tutup
             </Button>
@@ -441,50 +447,50 @@ export function StudentDetailModal({
               size="md"
               loading={saving}
               onClick={() => handleSave(false)}
-              className="flex-1 rounded-xl h-11"
+              className="flex-1 rounded-xl h-10"
             >
               <Save className="w-4 h-4 mr-2" />
               Simpan Perubahan
             </Button>
           </div>
           
-          {/* Contact Student via WhatsApp (Admin Only, All Students) */}
-          {editedStudent.whatsappNumber && (
+          <div className={`grid grid-cols-1 ${editedStudent.whatsappNumber ? "sm:grid-cols-2" : ""} gap-2.5`}>
+            {editedStudent.whatsappNumber && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  const digits = editedStudent.whatsappNumber.replace(/\D/g, "");
+                  const waNum = digits.startsWith("0")
+                    ? `62${digits.slice(1)}`
+                    : digits.startsWith("8")
+                    ? `62${digits}`
+                    : digits;
+                  const text = encodeURIComponent(
+                    `Halo ${editedStudent.fullName}${editedStudent.className ? ` (${editedStudent.className})` : ""}, kami dari Pengurus Koperasi KantinPay ingin menghubungi terkait akun KantinPay Anda.`
+                  );
+                  window.open(`https://wa.me/${waNum}?text=${text}`, "_blank");
+                }}
+                disabled={saving}
+                className="w-full rounded-xl h-10 text-[#0284c7] border-[#5CC0F7]/50 bg-[#D6EFFF]/35 hover:bg-[#D6EFFF]/70"
+              >
+                <MessageCircle className="w-4 h-4 mr-2" />
+                Hubungi via WhatsApp
+              </Button>
+            )}
+
             <Button
-              type="button"
               variant="outline"
               size="sm"
-              onClick={() => {
-                const digits = editedStudent.whatsappNumber.replace(/\D/g, "");
-                const waNum = digits.startsWith("0")
-                  ? `62${digits.slice(1)}`
-                  : digits.startsWith("8")
-                  ? `62${digits}`
-                  : digits;
-                const text = encodeURIComponent(
-                  `Halo ${editedStudent.fullName}${editedStudent.className ? ` (${editedStudent.className})` : ""}, kami dari Pengurus Koperasi KantinPay ingin menghubungi terkait akun KantinPay Anda.`
-                );
-                window.open(`https://wa.me/${waNum}?text=${text}`, "_blank");
-              }}
+              onClick={() => setShowDeleteConfirm(true)}
               disabled={saving}
-              className="w-full rounded-xl h-10 mb-2.5 text-[#0284c7] border-[#5CC0F7]/50 bg-[#D6EFFF]/35 hover:bg-[#D6EFFF]/70"
+              className="w-full rounded-xl h-10 text-rose-600 border-rose-200 hover:bg-rose-50 hover:border-rose-300"
             >
-              <MessageCircle className="w-4 h-4 mr-2" />
-              Hubungi Siswa via WhatsApp ({editedStudent.whatsappNumber})
+              <Trash2 className="w-4 h-4 mr-2" />
+              Hapus Akun Siswa
             </Button>
-          )}
-
-          {/* Delete Account Button */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setShowDeleteConfirm(true)}
-            disabled={saving}
-            className="w-full rounded-xl h-10 text-rose-600 border-rose-200 hover:bg-rose-50 hover:border-rose-300"
-          >
-            <Trash2 className="w-4 h-4 mr-2" />
-            Hapus Akun Siswa
-          </Button>
+          </div>
         </div>
       </div>
     </Modal>
