@@ -21,6 +21,7 @@ export async function PATCH(
         name,
         ownerName,
         whatsappNumber,
+        email,
         category,
         description,
         password,
@@ -71,6 +72,32 @@ export async function PATCH(
         updateData.whatsappNotifyEnabled = whatsappNotifyEnabled;
       }
 
+      const prevPhoneNorm = normalizeIndonesianPhone(existingTenant.whatsappNumber || "");
+      const linkedMerchantUser =
+        (existingTenant.merchantUserId
+          ? store.getUserById(existingTenant.merchantUserId)
+          : undefined) ||
+        store
+          .getUsers()
+          .find(
+            (u) =>
+              u.role === "merchant" &&
+              prevPhoneNorm &&
+              normalizeIndonesianPhone(u.whatsappNumber || "") === prevPhoneNorm
+          );
+
+      const cleanEmail =
+        typeof email === "string" && email.trim() ? email.trim().toLowerCase() : "";
+      if (cleanEmail) {
+        const dupEmail = store.getUserByEmail(cleanEmail);
+        if (dupEmail && dupEmail.id !== linkedMerchantUser?.id) {
+          return NextResponse.json(
+            { error: "Email sudah digunakan oleh akun lain" },
+            { status: 400 }
+          );
+        }
+      }
+
       const updatedTenant = store.updateCanteen(id, updateData);
 
       if (!updatedTenant) {
@@ -78,6 +105,18 @@ export async function PATCH(
           { error: "Gagal memperbarui data tenant" },
           { status: 500 }
         );
+      }
+
+      // Keep linked merchant user profile (email, whatsappNumber, fullName) in sync
+      if (linkedMerchantUser) {
+        const userUpdates: Record<string, unknown> = {
+          fullName: ownerName,
+          whatsappNumber,
+        };
+        if (cleanEmail) {
+          userUpdates.email = cleanEmail;
+        }
+        store.updateStudent(linkedMerchantUser.id, userUpdates);
       }
 
       if (typeof password === "string" && password.trim()) {

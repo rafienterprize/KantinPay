@@ -9,6 +9,7 @@ import { Canteen } from "@/types";
 import { formatRupiah } from "@/lib/utils";
 import {
   Phone,
+  Mail,
   Store,
   Utensils,
   User,
@@ -79,6 +80,7 @@ export function TenantDetailModal({
       editedTenant.name !== originalTenant.name ||
       editedTenant.ownerName !== originalTenant.ownerName ||
       editedTenant.whatsappNumber !== originalTenant.whatsappNumber ||
+      (editedTenant.email || "") !== (originalTenant.email || "") ||
       editedTenant.category !== originalTenant.category ||
       editedTenant.description !== originalTenant.description
     );
@@ -134,6 +136,7 @@ export function TenantDetailModal({
         name: editedTenant.name,
         ownerName: editedTenant.ownerName,
         whatsappNumber: editedTenant.whatsappNumber,
+        email: editedTenant.email?.trim() || "",
         category: editedTenant.category,
         description: editedTenant.description || "",
       };
@@ -257,6 +260,20 @@ export function TenantDetailModal({
               value={editedTenant.whatsappNumber || ""}
               onChange={(e) => setEditedTenant({ ...editedTenant, whatsappNumber: e.target.value })}
               placeholder="08xxxxxxxxxxx"
+            />
+          </div>
+
+          {/* Email Login */}
+          <div>
+            <label className="text-sm text-slate-500 font-semibold mb-2 flex items-center gap-2">
+              <Mail className="w-4 h-4 text-slate-400" />
+              Email Login
+            </label>
+            <Input
+              type="email"
+              value={editedTenant.email || ""}
+              onChange={(e) => setEditedTenant({ ...editedTenant, email: e.target.value })}
+              placeholder="kantin@gmail.com"
             />
           </div>
 

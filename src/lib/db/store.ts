@@ -436,10 +436,23 @@ class DataStore {
 
   // Canteens
   getCanteens(): Canteen[] {
+    const normPhone = (p?: string) => {
+      const d = (p || "").replace(/\D/g, "");
+      if (d.startsWith("0")) return `62${d.slice(1)}`;
+      if (d.startsWith("8")) return `62${d}`;
+      return d;
+    };
     return this.canteens.map((c) => {
       const op = evaluateCanteenOperatingStatus(c);
+      const canteenPhone = normPhone(c.whatsappNumber);
+      const merchantUser =
+        (c.merchantUserId ? this.users.find((u) => u.id === c.merchantUserId) : undefined) ||
+        this.users.find(
+          (u) => u.role === "merchant" && canteenPhone && normPhone(u.whatsappNumber) === canteenPhone
+        );
       return {
         ...c,
+        email: merchantUser?.email || c.email || "",
         openTime: op.openTime,
         closeTime: op.closeTime,
         manualOverride: op.effectiveMode,

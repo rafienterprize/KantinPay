@@ -29,6 +29,7 @@ export interface Canteen {
   name: string;
   ownerName: string;
   whatsappNumber: string;
+  email?: string; // Email login akun merchant yang terhubung
   merchantUserId?: string;
   description?: string;
   category?: string;
