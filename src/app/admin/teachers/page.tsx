@@ -23,6 +23,9 @@ import {
   EyeOff,
   MessageCircle,
   Phone,
+  Mail,
+  Lock,
+  Save,
   Users,
   ChevronLeft,
   ChevronRight,
@@ -78,6 +81,10 @@ export default function AdminTeachersPage() {
   });
   const [editLoading, setEditLoading] = useState(false);
   const [editError, setEditError] = useState("");
+  const [editSuccess, setEditSuccess] = useState("");
+  const [editConfirmPassword, setEditConfirmPassword] = useState("");
+  const [showEditPass, setShowEditPass] = useState(false);
+  const [showEditConfirmPass, setShowEditConfirmPass] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
 
   // Top-up modal
@@ -171,6 +178,10 @@ export default function AdminTeachersPage() {
   const openEditModal = (t: SafeTeacher) => {
     setEditTarget(t);
     setEditError("");
+    setEditSuccess("");
+    setEditConfirmPassword("");
+    setShowEditPass(false);
+    setShowEditConfirmPass(false);
     setDeleteConfirm(false);
     setEditForm({
       fullName: t.fullName,
@@ -183,10 +194,23 @@ export default function AdminTeachersPage() {
     });
   };
 
-  const handleUpdateTeacher = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleUpdateTeacher = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (!editTarget) return;
     setEditError("");
+    setEditSuccess("");
+
+    if (editForm.password || editConfirmPassword) {
+      if (editForm.password.length < 6) {
+        setEditError("Password minimal 6 karakter.");
+        return;
+      }
+      if (editForm.password !== editConfirmPassword) {
+        setEditError("Password dan konfirmasi tidak cocok.");
+        return;
+      }
+    }
+
     setEditLoading(true);
     try {
       const res = await fetch(`/api/admin/teachers/${editTarget.id}`, {
@@ -199,8 +223,15 @@ export default function AdminTeachersPage() {
         setEditError(data.error || "Gagal memperbarui data guru.");
         return;
       }
-      setEditTarget(null);
-      fetchTeachers();
+      setEditSuccess(
+        editForm.password
+          ? "Data guru dan password berhasil diperbarui!"
+          : "Data guru berhasil diperbarui!"
+      );
+      fetchTeachers(true);
+      setTimeout(() => {
+        setEditTarget(null);
+      }, 1000);
     } catch {
       setEditError("Terjadi gangguan jaringan.");
     } finally {
@@ -796,54 +827,105 @@ export default function AdminTeachersPage() {
         )}
       </Modal>
 
-      {/* EDIT / DELETE TEACHER MODAL */}
+      {/* EDIT / DELETE TEACHER MODAL (Matches StudentDetailModal size & layout 1:1) */}
       <Modal
         isOpen={Boolean(editTarget)}
         onClose={() => !editLoading && setEditTarget(null)}
         title="Ubah Profil Guru"
-        description="Perbarui data guru, jurusan, atau hak akses koordinator top-up"
+        description="Ubah informasi akun, jurusan, dan akses koordinator guru"
+        maxWidth="xl"
+        showCloseButton={false}
       >
         {editTarget && (
-          <form onSubmit={handleUpdateTeacher} className="space-y-3.5 py-1">
-            {editError && (
-              <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{editError}</span>
+          <form onSubmit={handleUpdateTeacher} className="space-y-5 py-3">
+            {/* Teacher Identity Card */}
+            <div className="p-5 rounded-2xl border bg-[#D6EFFF]/50 border-[#5CC0F7]/30">
+              <div className="flex items-start gap-5">
+                <div className="w-16 h-16 rounded-2xl bg-[#5CC0F7] text-white font-heading font-bold text-2xl flex items-center justify-center shrink-0">
+                  {(editForm.fullName || editTarget.fullName).slice(0, 2).toUpperCase()}
+                </div>
+                <div className="flex-1">
+                  <Input
+                    label="Nama Lengkap"
+                    required
+                    value={editForm.fullName}
+                    onChange={(e) => setEditForm({ ...editForm, fullName: e.target.value })}
+                    placeholder="Nama lengkap guru"
+                    className="mb-3"
+                  />
+                  <Select
+                    label="Jurusan / Kelompok"
+                    value={editForm.department}
+                    onChange={(val) => setEditForm({ ...editForm, department: val })}
+                    options={departments.map((d) => ({ value: d, label: d }))}
+                    icon={<Briefcase className="w-4 h-4" />}
+                  />
+                </div>
               </div>
-            )}
-
-            <Input
-              label="Nama Lengkap"
-              required
-              value={editForm.fullName}
-              onChange={(e) => setEditForm({ ...editForm, fullName: e.target.value })}
-            />
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Input
-                label="NIP"
-                value={editForm.nip}
-                onChange={(e) =>
-                  setEditForm({ ...editForm, nip: e.target.value.replace(/\D/g, "").slice(0, 18) })
-                }
-              />
-              <Select
-                label="Jurusan / Kelompok"
-                value={editForm.department}
-                onChange={(val) => setEditForm({ ...editForm, department: val })}
-                options={departments.map((d) => ({ value: d, label: d }))}
-              />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {/* NIP & Jabatan Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm text-slate-500 font-semibold mb-2 flex items-center gap-2">
+                  <Briefcase className="w-4 h-4 text-slate-400" />
+                  NIP (Opsional)
+                </label>
+                <Input
+                  value={editForm.nip}
+                  onChange={(e) =>
+                    setEditForm({
+                      ...editForm,
+                      nip: e.target.value.replace(/\D/g, "").slice(0, 18),
+                    })
+                  }
+                  placeholder="Nomor Induk Pegawai"
+                />
+              </div>
+
+              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 flex flex-col justify-center gap-1.5">
+                <span className="text-xs text-slate-500 font-semibold uppercase tracking-wider">
+                  Jabatan di Jurusan
+                </span>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditForm({ ...editForm, isDepartmentCoordinator: false })
+                    }
+                    className={`py-1.5 px-2 rounded-xl text-xs font-heading font-semibold border transition cursor-pointer ${
+                      !editForm.isDepartmentCoordinator
+                        ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
+                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                    }`}
+                  >
+                    Guru Biasa
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditForm({ ...editForm, isDepartmentCoordinator: true })
+                    }
+                    className={`py-1.5 px-2 rounded-xl text-xs font-heading font-semibold border transition cursor-pointer flex items-center justify-center gap-1 ${
+                      editForm.isDepartmentCoordinator
+                        ? "bg-[#D6EFFF] text-[#0284c7] border-[#5CC0F7]"
+                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                    }`}
+                  >
+                    <Crown className="w-3.5 h-3.5" />
+                    Koordinator
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Contact Information */}
+            <div>
+              <label className="text-sm text-slate-600 font-semibold mb-2 flex items-center gap-2">
+                <Phone className="w-4 h-4 text-slate-400" />
+                Nomor WhatsApp
+              </label>
               <Input
-                label="Email"
-                type="email"
-                value={editForm.email}
-                onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-              />
-              <Input
-                label="Nomor WhatsApp"
                 value={editForm.whatsappNumber}
                 onChange={(e) =>
                   setEditForm({
@@ -851,92 +933,122 @@ export default function AdminTeachersPage() {
                     whatsappNumber: e.target.value.replace(/\D/g, "").slice(0, 15),
                   })
                 }
+                placeholder="08xxxxxxxxxxx"
               />
             </div>
 
-            <Input
-              label="Reset Password (Opsional)"
-              type="password"
-              value={editForm.password}
-              onChange={(e) => setEditForm({ ...editForm, password: e.target.value })}
-              placeholder="Kosongkan jika tidak ingin mengubah"
-            />
-
-            <div className="flex items-center justify-between gap-4 p-3.5 rounded-2xl bg-[#D6EFFF]/45 border border-[#5CC0F7]/35">
-              <div>
-                <span className="text-xs font-heading font-bold text-slate-900 block">
-                  Koordinator Top-Up Jurusan
-                </span>
-                <span className="text-[11px] text-slate-600">
-                  Bisa men-top-up saldo rekan guru dalam jurusan yang sama.
-                </span>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={editForm.isDepartmentCoordinator}
-                onClick={() =>
-                  setEditForm({
-                    ...editForm,
-                    isDepartmentCoordinator: !editForm.isDepartmentCoordinator,
-                  })
-                }
-                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-                  editForm.isDepartmentCoordinator ? "bg-[#5CC0F7]" : "bg-slate-300"
-                }`}
-              >
-                <span
-                  className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform ${
-                    editForm.isDepartmentCoordinator ? "translate-x-6" : "translate-x-1"
-                  }`}
-                />
-              </button>
+            <div>
+              <label className="text-sm text-slate-600 font-semibold mb-2 flex items-center gap-2">
+                <Mail className="w-4 h-4 text-slate-400" />
+                Email
+              </label>
+              <Input
+                type="email"
+                value={editForm.email}
+                onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                placeholder="email@sekolah.sch.id"
+              />
             </div>
 
-            {deleteConfirm ? (
-              <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 space-y-2.5">
-                <p className="text-xs text-rose-800 font-semibold">
-                  Yakin ingin menghapus akun guru {editTarget.fullName} secara permanen?
-                </p>
-                <div className="flex gap-2">
-                  <Button
+            {/* Password Reset Section */}
+            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200">
+              <div className="flex items-center gap-2 mb-2">
+                <Lock className="w-4 h-4 text-[#0284c7]" />
+                <h4 className="text-sm font-heading font-bold text-slate-900">
+                  Reset Password (Opsional)
+                </h4>
+              </div>
+              <p className="text-xs text-slate-500 mb-3">
+                Kosongkan jika tidak ingin mengubah password. Minimal 6 karakter.
+              </p>
+
+              <div className="space-y-3">
+                <div className="relative">
+                  <Input
+                    label="Password Baru"
+                    type={showEditPass ? "text" : "password"}
+                    value={editForm.password}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, password: e.target.value })
+                    }
+                    placeholder="Masukkan password baru"
+                  />
+                  <button
                     type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setDeleteConfirm(false)}
-                    className="flex-1 rounded-xl"
+                    onClick={() => setShowEditPass(!showEditPass)}
+                    className="absolute right-3 top-9 text-slate-400 hover:text-slate-600 cursor-pointer"
                   >
-                    Batal
-                  </Button>
-                  <Button
+                    {showEditPass ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+
+                <div className="relative">
+                  <Input
+                    label="Konfirmasi Password"
+                    type={showEditConfirmPass ? "text" : "password"}
+                    value={editConfirmPassword}
+                    onChange={(e) => setEditConfirmPassword(e.target.value)}
+                    placeholder="Ulangi password baru"
+                  />
+                  <button
                     type="button"
-                    variant="primary"
-                    size="sm"
-                    loading={editLoading}
-                    onClick={handleDeleteTeacher}
-                    className="flex-1 rounded-xl bg-rose-600 hover:bg-rose-700"
+                    onClick={() => setShowEditConfirmPass(!showEditConfirmPass)}
+                    className="absolute right-3 top-9 text-slate-400 hover:text-slate-600 cursor-pointer"
                   >
-                    Ya, Hapus Guru
-                  </Button>
+                    {showEditConfirmPass ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
                 </div>
               </div>
-            ) : (
-              <div className="pt-3 flex items-center gap-3 border-t border-slate-100">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="md"
-                  onClick={() => setDeleteConfirm(true)}
-                  className="rounded-2xl h-11 border-rose-200 text-rose-600 hover:bg-rose-50 px-4"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </Button>
+            </div>
+
+            {/* Balance Information (Read-only) */}
+            <div className="p-5 bg-[#D6EFFF]/50 rounded-2xl border border-[#5CC0F7]/40">
+              <div className="flex items-center gap-2 mb-2">
+                <Wallet className="w-5 h-5 text-[#0284c7]" />
+                <span className="text-sm text-slate-700 font-heading font-semibold">
+                  Saldo Tersedia
+                </span>
+              </div>
+              <span className="font-heading font-bold text-3xl text-slate-900 block">
+                {formatRupiah(editTarget.balance)}
+              </span>
+              <span className="text-xs text-[#0284c7] font-heading font-semibold mt-2 block">
+                Status: {editTarget.balance >= 50000 ? "Aman" : "Perlu Top Up"}
+              </span>
+            </div>
+
+            {/* Feedback Messages */}
+            {editError && (
+              <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{editError}</span>
+              </div>
+            )}
+            {editSuccess && (
+              <div className="p-3 rounded-2xl bg-[#D6EFFF]/60 border border-[#5CC0F7]/40 text-[#0284c7] text-sm flex items-center gap-2 font-medium">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{editSuccess}</span>
+              </div>
+            )}
+
+            {/* Action Buttons */}
+            <div className="pt-4 border-t border-slate-100">
+              <div className="flex gap-3 mb-3">
                 <Button
                   type="button"
                   variant="outline"
                   size="md"
                   onClick={() => setEditTarget(null)}
-                  className="flex-1 rounded-2xl h-11"
+                  disabled={editLoading}
+                  className="flex-1 rounded-xl h-11"
                 >
                   Tutup
                 </Button>
@@ -945,13 +1057,109 @@ export default function AdminTeachersPage() {
                   variant="primary"
                   size="md"
                   loading={editLoading}
-                  className="flex-1 rounded-2xl h-11"
+                  className="flex-1 rounded-xl h-11"
                 >
+                  <Save className="w-4 h-4 mr-2" />
                   Simpan Perubahan
                 </Button>
               </div>
-            )}
+
+              {editForm.whatsappNumber && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const normalized = editForm.whatsappNumber
+                      .replace(/\D/g, "")
+                      .replace(/^0/, "62");
+                    const text = encodeURIComponent(
+                      `Halo Bapak/Ibu ${editForm.fullName}, ini Pengurus Koperasi Sekolah KantinPay.`
+                    );
+                    window.open(
+                      `https://wa.me/${normalized}?text=${text}`,
+                      "_blank",
+                      "noopener,noreferrer"
+                    );
+                  }}
+                  className="w-full mb-2.5 rounded-xl h-10 text-[#0284c7] border-[#5CC0F7]/50 bg-[#D6EFFF]/40 hover:bg-[#D6EFFF]/80"
+                >
+                  <MessageCircle className="w-4 h-4 mr-2" />
+                  Hubungi Guru via WhatsApp ({editForm.whatsappNumber})
+                </Button>
+              )}
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setDeleteConfirm(true)}
+                disabled={editLoading}
+                className="w-full rounded-xl h-10 text-rose-600 border-rose-200 hover:bg-rose-50 hover:border-rose-300"
+              >
+                <Trash2 className="w-4 h-4 mr-2" />
+                Hapus Akun Guru
+              </Button>
+            </div>
           </form>
+        )}
+      </Modal>
+
+      {/* DELETE TEACHER CONFIRMATION MODAL */}
+      <Modal
+        isOpen={deleteConfirm && Boolean(editTarget)}
+        onClose={() => !editLoading && setDeleteConfirm(false)}
+        title="Konfirmasi Hapus Akun Guru"
+        description="Tindakan ini tidak dapat dibatalkan"
+        maxWidth="md"
+      >
+        {editTarget && (
+          <div className="space-y-4 py-2">
+            <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex gap-3">
+              <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+              <div>
+                <p className="text-sm text-rose-900 font-semibold mb-1">
+                  Peringatan! Tindakan Permanen
+                </p>
+                <p className="text-xs text-rose-700 mb-2">
+                  Anda akan menghapus akun guru{" "}
+                  <strong>{editTarget.fullName}</strong> secara permanen.
+                </p>
+                <ul className="text-xs text-rose-700 space-y-1 ml-4 list-disc">
+                  <li>Semua data akun guru akan dihapus</li>
+                  <li>
+                    Saldo sebesar <strong>{formatRupiah(editTarget.balance)}</strong>{" "}
+                    akan hangus
+                  </li>
+                  <li>Tindakan ini tidak dapat dibatalkan</li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="flex gap-3 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="md"
+                onClick={() => setDeleteConfirm(false)}
+                disabled={editLoading}
+                className="flex-1 rounded-xl"
+              >
+                Batal
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                loading={editLoading}
+                onClick={handleDeleteTeacher}
+                className="flex-1 rounded-xl bg-rose-600 hover:bg-rose-700"
+              >
+                <Trash2 className="w-4 h-4 mr-2" />
+                Ya, Hapus Akun
+              </Button>
+            </div>
+          </div>
         )}
       </Modal>
     </AdminLayout>
