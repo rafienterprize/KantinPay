@@ -932,15 +932,15 @@ export default function AdminTeachersPage() {
 
             {/* Password Reset Section (2 columns side-by-side) */}
             <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <div className="mb-2.5">
                 <div className="flex items-center gap-2">
                   <Lock className="w-4 h-4 text-[#0284c7]" />
                   <h4 className="text-xs font-heading font-bold text-slate-900">
                     Reset Password (Opsional)
                   </h4>
                 </div>
-                <p className="text-[11px] text-slate-500">
-                  Kosongkan jika tidak ingin mengubah password (min. 6 karakter)
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Kosongkan jika tidak ingin mengubah password (min. 6 karakter).
                 </p>
               </div>
 
