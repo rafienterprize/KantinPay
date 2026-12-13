@@ -141,10 +141,12 @@ export async function proxy(request: NextRequest) {
     }
 
     // Enforce authentication & role-based access control on private API namespaces
+    // Note: /api/settlement/invoice/ performs its own strict HMAC token OR admin/merchant session check
     const isPublicApi =
       pathname.startsWith("/api/auth/") ||
       pathname.startsWith("/api/bot/") ||
-      pathname.startsWith("/api/public/");
+      pathname.startsWith("/api/public/") ||
+      pathname.startsWith("/api/settlement/invoice/");
 
     if (!isPublicApi) {
       const session = await readVerifiedSession(request);
