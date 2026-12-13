@@ -310,8 +310,8 @@ export async function generateSettlementInvoicePdf(params: {
 
   y -= boxH + 24;
 
-  // 4. Transaction Breakdown Table
-  page.drawText("RINCIAN TRANSAKSI PENJUALAN HARI INI", {
+  // 4. Daily Summary Table (Grouped by WIB date — clean & scalable even with hundreds of buyers)
+  page.drawText("RINGKASAN REKAP PENCAIRAN PER TANGGAL", {
     x: margin,
     y,
     size: 9.5,
@@ -320,7 +320,7 @@ export async function generateSettlementInvoicePdf(params: {
   });
   y -= 12;
 
-  const rowH = 22;
+  const rowH = 24;
   // Table header background
   page.drawRectangle({
     x: margin,
@@ -332,26 +332,30 @@ export async function generateSettlementInvoicePdf(params: {
     borderWidth: 0.75,
   });
 
-  const colNo = margin + 8;
-  const colTime = margin + 36;
-  const colBuyer = margin + 96;
-  const colRef = margin + 290;
-  const colAmtRight = margin + contentWidth - 10;
+  const colNo = margin + 10;
+  const colDate = margin + 48;
+  const colCount = margin + 250;
+  const colAmtRight = margin + contentWidth - 12;
 
-  const headerY = y - 15;
+  const headerY = y - 16;
   page.drawText("No", { x: colNo, y: headerY, size: 8.5, font: fontBold, color: slate600 });
-  page.drawText("Waktu", { x: colTime, y: headerY, size: 8.5, font: fontBold, color: slate600 });
-  page.drawText("Pembeli / Keterangan", {
-    x: colBuyer,
+  page.drawText("Tanggal Operasional", {
+    x: colDate,
     y: headerY,
     size: 8.5,
     font: fontBold,
     color: slate600,
   });
-  page.drawText("Referensi", { x: colRef, y: headerY, size: 8.5, font: fontBold, color: slate600 });
-  const nominalHdrW = fontBold.widthOfTextAtSize("Nominal", 8.5);
-  page.drawText("Nominal", {
-    x: colAmtRight - nominalHdrW,
+  page.drawText("Jumlah Transaksi", {
+    x: colCount,
+    y: headerY,
+    size: 8.5,
+    font: fontBold,
+    color: slate600,
+  });
+  const subtotalHdrW = fontBold.widthOfTextAtSize("Subtotal Penjualan", 8.5);
+  page.drawText("Subtotal Penjualan", {
+    x: colAmtRight - subtotalHdrW,
     y: headerY,
     size: 8.5,
     font: fontBold,
@@ -360,10 +364,33 @@ export async function generateSettlementInvoicePdf(params: {
 
   y -= rowH;
 
-  const maxRows = 18;
-  const shownTxs = transactions.slice(0, maxRows);
+  // Group transactions by WIB date (YYYY-MM-DD)
+  const dailyMap = new Map<string, { label: string; count: number; total: number }>();
+  const monthsShort = [
+    "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+    "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+  ];
+  for (const tx of transactions) {
+    const d = new Date(tx.createdAt);
+    const valid = Number.isNaN(d.getTime()) ? new Date() : d;
+    const wib = new Date(valid.getTime() + WIB_OFFSET_MS);
+    const key = `${wib.getUTCFullYear()}-${String(wib.getUTCMonth() + 1).padStart(2, "0")}-${String(
+      wib.getUTCDate()
+    ).padStart(2, "0")}`;
+    const label = `${String(wib.getUTCDate()).padStart(2, "0")} ${
+      monthsShort[wib.getUTCMonth()] || "Jan"
+    } ${wib.getUTCFullYear()}`;
+    const prev = dailyMap.get(key) || { label, count: 0, total: 0 };
+    prev.count += 1;
+    prev.total += tx.amount;
+    dailyMap.set(key, prev);
+  }
 
-  if (shownTxs.length === 0) {
+  const dailyRows = Array.from(dailyMap.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([, val]) => val);
+
+  if (dailyRows.length === 0) {
     page.drawRectangle({
       x: margin,
       y: y - 28,
@@ -372,7 +399,7 @@ export async function generateSettlementInvoicePdf(params: {
       borderColor: borderGray,
       borderWidth: 0.5,
     });
-    page.drawText("Belum ada transaksi pembayaran pada tanggal rekap ini.", {
+    page.drawText("Belum ada transaksi penjualan pada periode pencairan ini.", {
       x: margin + 12,
       y: y - 18,
       size: 9,
@@ -381,7 +408,9 @@ export async function generateSettlementInvoicePdf(params: {
     });
     y -= 28;
   } else {
-    shownTxs.forEach((tx, idx) => {
+    const maxDays = 14;
+    const shownDays = dailyRows.slice(0, maxDays);
+    shownDays.forEach((row, idx) => {
       const rY = y - rowH;
       if (idx % 2 === 1) {
         page.drawRectangle({
@@ -399,44 +428,35 @@ export async function generateSettlementInvoicePdf(params: {
         color: borderGray,
       });
 
-      const textY = rY + 7;
-      const buyerText = safeAscii(tx.studentName || tx.description || "Pembeli").slice(0, 32);
-      const refText = safeAscii(tx.referenceNumber || tx.id).slice(0, 22);
-      const amtText = fmtRupiah(tx.amount);
-      const amtW = fontBold.widthOfTextAtSize(amtText, 8.5);
+      const textY = rY + 8;
+      const amtText = fmtRupiah(row.total);
+      const amtW = fontBold.widthOfTextAtSize(amtText, 9);
 
       page.drawText(String(idx + 1), {
         x: colNo,
         y: textY,
-        size: 8.5,
+        size: 9,
         font: fontRegular,
         color: slate600,
       });
-      page.drawText(`${fmtWibTime(tx.createdAt)} WIB`, {
-        x: colTime,
+      page.drawText(safeAscii(row.label), {
+        x: colDate,
         y: textY,
-        size: 8.5,
-        font: fontRegular,
-        color: slate600,
-      });
-      page.drawText(buyerText, {
-        x: colBuyer,
-        y: textY,
-        size: 8.5,
-        font: fontRegular,
+        size: 9,
+        font: fontBold,
         color: slate900,
       });
-      page.drawText(refText, {
-        x: colRef,
+      page.drawText(`${row.count} Transaksi`, {
+        x: colCount,
         y: textY,
-        size: 8,
+        size: 9,
         font: fontRegular,
-        color: slate400,
+        color: slate600,
       });
       page.drawText(amtText, {
         x: colAmtRight - amtW,
         y: textY,
-        size: 8.5,
+        size: 9,
         font: fontBold,
         color: slate900,
       });
@@ -444,13 +464,13 @@ export async function generateSettlementInvoicePdf(params: {
       y = rY;
     });
 
-    if (transactions.length > maxRows) {
-      const moreCount = transactions.length - maxRows;
+    if (dailyRows.length > maxDays) {
+      const moreDays = dailyRows.length - maxDays;
       y -= 18;
       page.drawText(
-        `... dan ${moreCount} transaksi lainnya termasuk dalam total pencairan di bawah.`,
+        `... dan ${moreDays} hari lainnya termasuk dalam total pencairan di bawah.`,
         {
-          x: margin + 8,
+          x: margin + 10,
           y: y + 4,
           size: 8.5,
           font: fontRegular,
