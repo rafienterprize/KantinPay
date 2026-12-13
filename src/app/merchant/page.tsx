@@ -23,6 +23,7 @@ import { MerchantLayout } from "@/components/merchant/MerchantLayout";
 import { SkeletonCard } from "@/components/ui/Skeleton";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
+import { TimePicker } from "@/components/ui/TimePicker";
 import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 
 interface MerchantInfo {
@@ -394,28 +395,18 @@ export default function MerchantDashboard() {
 
               {/* Schedule Time Inputs + Save */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 items-end">
-                <div>
-                  <label className="text-[11px] font-heading font-semibold text-slate-500 uppercase tracking-wider block mb-1">
-                    Jam Buka
-                  </label>
-                  <input
-                    type="time"
-                    value={openTimeInput}
-                    onChange={(e) => setOpenTimeInput(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-heading font-semibold text-slate-800 focus:outline-none focus:border-[#5CC0F7] focus:bg-white"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] font-heading font-semibold text-slate-500 uppercase tracking-wider block mb-1">
-                    Jam Tutup
-                  </label>
-                  <input
-                    type="time"
-                    value={closeTimeInput}
-                    onChange={(e) => setCloseTimeInput(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-heading font-semibold text-slate-800 focus:outline-none focus:border-[#5CC0F7] focus:bg-white"
-                  />
-                </div>
+                <TimePicker
+                  label="Jam Buka (WIB)"
+                  value={openTimeInput}
+                  onChange={setOpenTimeInput}
+                  disabled={savingHours}
+                />
+                <TimePicker
+                  label="Jam Tutup (WIB)"
+                  value={closeTimeInput}
+                  onChange={setCloseTimeInput}
+                  disabled={savingHours}
+                />
                 <Button
                   type="button"
                   variant="primary"
