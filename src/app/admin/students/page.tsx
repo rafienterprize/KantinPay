@@ -282,16 +282,8 @@ export default function StudentsPage() {
           />
         </div>
 
-        {/* Student Data Table matching wireframe (10 rows, table header, data siswa row, Sisa Saldo, Top Up) */}
+        {/* Student Data Table (Clean 5-column layout matching Data Guru, full clickable rows) */}
         <div className="rounded-3xl bg-white border border-[#D1D1D1]/60 shadow-xs overflow-hidden">
-          {/* Table Header matching wireframe */}
-          <div className="bg-[#D6EFFF]/40 border-b border-slate-200/80 px-6 py-3.5 grid grid-cols-12 text-xs font-heading font-bold text-slate-700 uppercase tracking-wider">
-            <div className="col-span-6 sm:col-span-6">Data Siswa (Identitas &amp; Kelas)</div>
-            <div className="col-span-3 sm:col-span-3 text-right sm:text-left">Sisa Saldo</div>
-            <div className="col-span-3 sm:col-span-3 text-right">Top Up</div>
-          </div>
-
-          {/* Rows */}
           {loading ? (
             <div className="p-6">
               <SkeletonTable rows={10} />
@@ -301,60 +293,82 @@ export default function StudentsPage() {
               Tidak ada data siswa yang cocok dengan filter atau pencarian.
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
-              {students.map((student) => (
-                <div
-                  key={student.id}
-                  onClick={() => {
-                    setDetailStudent(student);
-                    setDetailModalOpen(true);
-                  }}
-                  className="px-6 py-3.5 grid grid-cols-12 items-center hover:bg-slate-50/80 transition duration-150 cursor-pointer"
-                >
-                  {/* Student Info */}
-                  <div className="col-span-6 sm:col-span-6 flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-[#D6EFFF] text-[#0284c7] font-heading font-bold text-xs flex items-center justify-center shrink-0">
-                      {student.fullName.slice(0, 2).toUpperCase()}
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h4 className="font-heading font-bold text-sm text-slate-900 leading-snug">
-                          {student.fullName}
-                        </h4>
-                        <span className="text-[10px] font-heading px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">
-                          {student.className || "XII SIJA"}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-slate-400 font-medium">
-                        NIS: {student.studentId || "-"} • WA: {student.whatsappNumber}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Sisa Saldo */}
-                  <div className="col-span-3 sm:col-span-3 text-right sm:text-left">
-                    <span className="font-heading font-bold text-sm text-slate-900 block">
-                      {formatRupiah(student.balance)}
-                    </span>
-                  </div>
-
-                  {/* Top Up Action Button */}
-                  <div className="col-span-3 sm:col-span-3 flex justify-end">
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleOpenTopUp(student);
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead>
+                  <tr className="border-b border-slate-100 bg-slate-50/70">
+                    <th className="py-3.5 px-5 text-xs font-heading font-bold text-slate-600">
+                      Nama Siswa
+                    </th>
+                    <th className="py-3.5 px-4 text-xs font-heading font-bold text-slate-600">
+                      Kelas
+                    </th>
+                    <th className="py-3.5 px-4 text-xs font-heading font-bold text-slate-600">
+                      Kontak WA
+                    </th>
+                    <th className="py-3.5 px-4 text-xs font-heading font-bold text-slate-600 text-right">
+                      Sisa Saldo
+                    </th>
+                    <th className="py-3.5 px-5 text-xs font-heading font-bold text-slate-600 text-right">
+                      Top Up
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {students.map((student) => (
+                    <tr
+                      key={student.id}
+                      onClick={() => {
+                        setDetailStudent(student);
+                        setDetailModalOpen(true);
                       }}
-                      className="rounded-2xl px-3.5 py-1.5 h-8 text-xs font-heading shadow-2xs"
+                      className="hover:bg-slate-50/80 transition duration-150 cursor-pointer"
                     >
-                      <ArrowUpCircle className="w-3.5 h-3.5 mr-1" />
-                      <span>Top Up</span>
-                    </Button>
-                  </div>
-                </div>
-              ))}
+                      <td className="py-3.5 px-5">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-2xl bg-[#D6EFFF] text-[#0284c7] font-heading font-bold text-xs flex items-center justify-center shrink-0">
+                            {student.fullName.slice(0, 2).toUpperCase()}
+                          </div>
+                          <div>
+                            <h4 className="font-heading font-bold text-sm text-slate-900 leading-snug">
+                              {student.fullName}
+                            </h4>
+                            <p className="text-[11px] text-slate-500">
+                              NIS: {student.studentId || "-"}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 text-xs font-heading font-semibold text-slate-700">
+                        {student.className || "-"}
+                      </td>
+                      <td className="py-3.5 px-4 text-xs text-slate-600">
+                        <span className="inline-flex items-center gap-1">
+                          <Phone className="w-3 h-3 text-slate-400" />
+                          {student.whatsappNumber}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-heading font-bold text-sm text-slate-900">
+                        {formatRupiah(student.balance)}
+                      </td>
+                      <td className="py-3.5 px-5 text-right">
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleOpenTopUp(student);
+                          }}
+                          className="rounded-xl px-3.5 h-8 text-xs font-heading shadow-2xs"
+                        >
+                          <ArrowUpCircle className="w-3.5 h-3.5 mr-1" />
+                          <span>Top Up</span>
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
 
