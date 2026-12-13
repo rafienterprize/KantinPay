@@ -15,13 +15,14 @@ import {
   Wallet,
   Crown,
   Plus,
-  ArrowUpCircle,
+  Edit2,
   Trash2,
   AlertCircle,
   CheckCircle2,
   Eye,
   EyeOff,
   MessageCircle,
+  Phone,
   Users,
   ChevronLeft,
   ChevronRight,
@@ -373,14 +374,8 @@ export default function AdminTeachersPage() {
           ))}
         </div>
 
-        {/* Teachers Table (Identical layout & clickable-row interaction as Data Siswa) */}
+        {/* Teachers Table */}
         <div className="rounded-3xl bg-white border border-[#D1D1D1]/60 shadow-xs overflow-hidden">
-          <div className="bg-[#D6EFFF]/40 border-b border-slate-200/80 px-6 py-3.5 grid grid-cols-12 text-xs font-heading font-bold text-slate-700 uppercase tracking-wider">
-            <div className="col-span-6 sm:col-span-6">Data Guru (Identitas &amp; Jurusan)</div>
-            <div className="col-span-3 sm:col-span-3 text-right sm:text-left">Sisa Saldo</div>
-            <div className="col-span-3 sm:col-span-3 text-right">Top Up</div>
-          </div>
-
           {loading ? (
             <div className="p-6">
               <SkeletonTable rows={5} />
@@ -396,65 +391,94 @@ export default function AdminTeachersPage() {
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
-              {paginatedTeachers.map((t) => (
-                <div
-                  key={t.id}
-                  onClick={() => openEditModal(t)}
-                  className="px-6 py-3.5 grid grid-cols-12 items-center hover:bg-slate-50/80 transition duration-150 cursor-pointer"
-                >
-                  {/* Teacher Info */}
-                  <div className="col-span-6 sm:col-span-6 flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-2xl bg-[#D6EFFF] text-[#0284c7] font-heading font-bold text-xs flex items-center justify-center shrink-0">
-                      {t.fullName.slice(0, 2).toUpperCase()}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h4 className="font-heading font-bold text-sm text-slate-900 leading-snug truncate">
-                          {t.fullName}
-                        </h4>
-                        <span className="text-[10px] font-heading px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">
-                          {t.department || "Guru"}
-                        </span>
-                        {t.isDepartmentCoordinator && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#D6EFFF] text-[#0284c7] text-[10px] font-heading font-bold">
-                            <Crown className="w-3 h-3" />
-                            Koordinator
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[11px] text-slate-400 font-medium truncate">
-                        {t.nip ? `NIP: ${t.nip}` : t.email} • WA: {t.whatsappNumber}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Sisa Saldo */}
-                  <div className="col-span-3 sm:col-span-3 text-right sm:text-left">
-                    <span className="font-heading font-bold text-sm text-slate-900 block">
-                      {formatRupiah(t.balance)}
-                    </span>
-                  </div>
-
-                  {/* Top Up Button */}
-                  <div className="col-span-3 sm:col-span-3 flex justify-end">
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setTopUpTarget(t);
-                        setTopUpAmount("");
-                        setTopUpError("");
-                      }}
-                      className="rounded-2xl px-3.5 py-1.5 h-8 text-xs font-heading shadow-2xs"
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead>
+                  <tr className="border-b border-slate-100 bg-slate-50/70">
+                    <th className="py-3.5 px-5 text-xs font-heading font-bold text-slate-600">
+                      Nama Guru
+                    </th>
+                    <th className="py-3.5 px-4 text-xs font-heading font-bold text-slate-600">
+                      Jurusan / Kelompok
+                    </th>
+                    <th className="py-3.5 px-4 text-xs font-heading font-bold text-slate-600">
+                      Kontak WA
+                    </th>
+                    <th className="py-3.5 px-4 text-xs font-heading font-bold text-slate-600 text-right">
+                      Saldo
+                    </th>
+                    <th className="py-3.5 px-5 text-xs font-heading font-bold text-slate-600 text-right">
+                      Aksi
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {paginatedTeachers.map((t) => (
+                    <tr
+                      key={t.id}
+                      onClick={() => openEditModal(t)}
+                      className="hover:bg-slate-50/80 transition cursor-pointer"
                     >
-                      <ArrowUpCircle className="w-3.5 h-3.5 mr-1" />
-                      <span>Top Up</span>
-                    </Button>
-                  </div>
-                </div>
-              ))}
+                      <td className="py-3.5 px-5">
+                        <div className="flex items-center gap-2">
+                          <span className="font-heading font-bold text-sm text-slate-900">
+                            {t.fullName}
+                          </span>
+                          {t.isDepartmentCoordinator && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#D6EFFF] text-[#0284c7] text-[10px] font-heading font-bold">
+                              <Crown className="w-3 h-3" />
+                              Koordinator
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-slate-500">
+                          {t.email} {t.nip ? `• NIP ${t.nip}` : ""}
+                        </p>
+                      </td>
+                      <td className="py-3.5 px-4 text-xs font-heading font-semibold text-slate-700">
+                        {t.department || "-"}
+                      </td>
+                      <td className="py-3.5 px-4 text-xs text-slate-600">
+                        <span className="inline-flex items-center gap-1">
+                          <Phone className="w-3 h-3 text-slate-400" />
+                          {t.whatsappNumber}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-heading font-bold text-sm text-slate-900">
+                        {formatRupiah(t.balance)}
+                      </td>
+                      <td className="py-3.5 px-5">
+                        <div className="flex items-center justify-end gap-2">
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setTopUpTarget(t);
+                              setTopUpAmount("");
+                              setTopUpError("");
+                            }}
+                            className="rounded-xl text-xs h-8 px-3"
+                          >
+                            Top Up
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openEditModal(t);
+                            }}
+                            className="rounded-xl text-xs h-8 px-2.5"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
 
