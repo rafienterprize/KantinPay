@@ -1187,6 +1187,24 @@ class DataStore {
     return { ...this.payLaterConfig };
   }
 
+  private getNextMondayWibIso(nowMs: number = Date.now()): string {
+    const WIB_OFFSET = 7 * 60 * 60 * 1000;
+    const wibDate = new Date(nowMs + WIB_OFFSET);
+    const dow = wibDate.getUTCDay(); // 0 = Sun, 1 = Mon, ..., 6 = Sat
+    const daysUntilMonday = dow === 0 ? 1 : 8 - dow;
+    const nextMondayUtcMs =
+      Date.UTC(
+        wibDate.getUTCFullYear(),
+        wibDate.getUTCMonth(),
+        wibDate.getUTCDate() + daysUntilMonday,
+        0,
+        0,
+        0,
+        0
+      ) - WIB_OFFSET;
+    return new Date(nextMondayUtcMs).toISOString();
+  }
+
   getStudentPayLater(studentId: string): StudentPayLaterStatus {
     this.ensurePayLaterState();
     const cfg = this.payLaterConfig;
@@ -1196,6 +1214,7 @@ class DataStore {
       studentId,
       usedAmount: 0,
       cycleUsedAmount: 0,
+      cycleResetAt: null,
       borrowCount: 0,
       currentDueDays: cfg.baseDueDays,
       customBaseDueDays: cfg.baseDueDays,
@@ -1218,11 +1237,27 @@ class DataStore {
       ? Math.max(1, Math.ceil((cooldownEndMs - now) / (24 * 60 * 60 * 1000)))
       : 0;
 
-    // Cycle quota: cumulative usage stays deducted even after partial/full repayment until
-    // the full maxLimit is reached, repaid, and the cooldown period finishes.
-    const cycleUsedAmount = isCooldownExpired
-      ? 0
-      : Math.max(record.usedAmount, record.cycleUsedAmount ?? record.usedAmount);
+    const cycleResetMs = record.cycleResetAt ? new Date(record.cycleResetAt).getTime() : 0;
+    const updatedMs = record.updatedAt ? new Date(record.updatedAt).getTime() : 0;
+    const isWeeklyCycleExpired = Boolean(
+      record.usedAmount === 0 &&
+        !isCooldownActive &&
+        ((cycleResetMs > 0 && now >= cycleResetMs) ||
+          (!cycleResetMs &&
+            (record.cycleUsedAmount ?? 0) > 0 &&
+            updatedMs > 0 &&
+            now >= updatedMs + 7 * 24 * 60 * 60 * 1000))
+    );
+
+    // Cycle quota: stays deducted within the same week (e.g. 15k used & repaid -> 185k left),
+    // and automatically resets back to full 200k next Monday 00:00 WIB (or after full-limit cooldown ends).
+    const cycleUsedAmount =
+      isCooldownExpired || isWeeklyCycleExpired
+        ? 0
+        : Math.max(record.usedAmount, record.cycleUsedAmount ?? record.usedAmount);
+
+    const effectiveCycleResetAt =
+      isCooldownExpired || isWeeklyCycleExpired ? null : record.cycleResetAt ?? null;
 
     // Real balance is frozen whenever PayLater hits max limit (or limit-locked until paid off) OR is overdue
     const isBalanceFrozen = Boolean(
@@ -1246,6 +1281,7 @@ class DataStore {
     return {
       ...record,
       cycleUsedAmount,
+      cycleResetAt: effectiveCycleResetAt,
       maxLimit: cfg.maxLimit,
       remainingLimit,
       isOverdue,
@@ -1352,9 +1388,14 @@ class DataStore {
     const reducedDays = status.customReducedDueDays ?? cfg.reducedDueDays;
     const minDays = status.customMinDueDays ?? cfg.minDueDays;
 
+    const baseCycleUsed = status.cycleUsedAmount ?? status.usedAmount;
     const nextBorrowCount = status.borrowCount + 1;
     const nextUsedAmount = status.usedAmount + amount;
-    const nextCycleUsedAmount = (status.cycleUsedAmount ?? status.usedAmount) + amount;
+    const nextCycleUsedAmount = baseCycleUsed + amount;
+    const nextCycleResetAt =
+      baseCycleUsed === 0 || !status.cycleResetAt
+        ? this.getNextMondayWibIso()
+        : status.cycleResetAt;
 
     // Dynamic deadline using per-student configured days:
     // 1st borrow = baseDays (default 3 hari)
@@ -1377,6 +1418,7 @@ class DataStore {
       studentId: student.id,
       usedAmount: nextUsedAmount,
       cycleUsedAmount: nextCycleUsedAmount,
+      cycleResetAt: nextCycleResetAt,
       borrowCount: nextBorrowCount,
       currentDueDays: nextDueDays,
       customBaseDueDays: baseDays,
@@ -1486,19 +1528,27 @@ class DataStore {
     );
     const shouldTriggerCooldown =
       remaining === 0 && (current.isLimitLocked || effectiveCycleUsed >= cfg.maxLimit);
+    const isWeeklyResetDue = Boolean(
+      current.cycleResetAt && Date.now() >= new Date(current.cycleResetAt).getTime()
+    );
 
     let updatedRecord: StudentPayLaterRecord;
     if (remaining === 0) {
       // Only trigger 1-week cooldown if cumulative cycle usage reached full PayLater max limit (e.g. 200k).
-      // If paid off before reaching maxLimit (e.g. 15k of 200k), keep cycleUsedAmount so remainingLimit stays 185k!
+      // If paid off within the same week before reaching maxLimit (e.g. 15k of 200k), keep cycleUsedAmount so
+      // remainingLimit stays 185k until next Monday 00:00 WIB (when it resets automatically back to 200k).
       const cooldownUntil = shouldTriggerCooldown
         ? new Date(Date.now() + cfg.cooldownDays * 24 * 60 * 60 * 1000).toISOString()
         : null;
+      const shouldResetCycleNow = shouldTriggerCooldown || isWeeklyResetDue;
       updatedRecord = {
         studentId: student.id,
         usedAmount: 0,
-        cycleUsedAmount: shouldTriggerCooldown ? 0 : effectiveCycleUsed,
-        borrowCount: shouldTriggerCooldown ? 0 : current.borrowCount,
+        cycleUsedAmount: shouldResetCycleNow ? 0 : effectiveCycleUsed,
+        cycleResetAt: shouldResetCycleNow
+          ? null
+          : current.cycleResetAt || this.getNextMondayWibIso(),
+        borrowCount: shouldResetCycleNow ? 0 : current.borrowCount,
         currentDueDays: current.customBaseDueDays ?? cfg.baseDueDays,
         customBaseDueDays: current.customBaseDueDays ?? cfg.baseDueDays,
         customReducedDueDays: current.customReducedDueDays ?? cfg.reducedDueDays,
@@ -1513,6 +1563,7 @@ class DataStore {
         studentId: student.id,
         usedAmount: remaining,
         cycleUsedAmount: effectiveCycleUsed,
+        cycleResetAt: current.cycleResetAt || this.getNextMondayWibIso(),
         borrowCount: current.borrowCount,
         currentDueDays: current.currentDueDays,
         customBaseDueDays: current.customBaseDueDays ?? cfg.baseDueDays,
@@ -1808,6 +1859,7 @@ class DataStore {
       studentId: student.id,
       usedAmount: current.usedAmount,
       cycleUsedAmount: current.usedAmount === 0 ? 0 : current.cycleUsedAmount ?? current.usedAmount,
+      cycleResetAt: current.usedAmount === 0 ? null : current.cycleResetAt ?? null,
       borrowCount: current.usedAmount === 0 ? 0 : current.borrowCount,
       currentDueDays: current.currentDueDays,
       customBaseDueDays: current.customBaseDueDays,
