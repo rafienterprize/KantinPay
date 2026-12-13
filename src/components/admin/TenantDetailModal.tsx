@@ -354,7 +354,7 @@ export function TenantDetailModal({
               <span className="text-xs text-slate-500">
                 {editedTenant.whatsappNotifyEnabled !== false
                   ? "ON — Pedagang menerima pesan WA setiap ada pembayaran masuk"
-                  : "OFF — Pesan WA per transaksi dimatikan (bisa diatur via web atau ketik NOTIF ON/OFF di WA)"}
+                  : "OFF — Hanya notif WA pembayaran masuk yang dimatikan (notif pencairan dana tetap dikirim otomatis)"}
               </span>
             </div>
             <button

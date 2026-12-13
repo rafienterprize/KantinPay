@@ -452,7 +452,7 @@ export async function POST(req: NextRequest) {
         }
         replyMessage =
           `Notifikasi pembayaran WhatsApp untuk *${namaKantin}* sekarang *OFF (Nonaktif)* 🔕\n\n` +
-          `Pesan WA per transaksi dimatikan agar tidak mengganggu saat jam ramai. Siswa tetap mendapat bukti bayar WA, dan dashboard web tetap update realtime.\n` +
+          `Hanya pesan WA pembayaran masuk per transaksi yang dimatikan agar tidak mengganggu saat jam ramai. Notifikasi penting seperti *pencairan dana koperasi* tetap masuk ke WhatsApp Anda, dan dashboard web tetap update realtime.\n` +
           `Ketik *2* atau *NOTIF ON* kapan saja untuk menyalakan kembali.`;
         return NextResponse.json({ success: true });
       }

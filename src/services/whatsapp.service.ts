@@ -357,6 +357,57 @@ export const whatsappService = {
     );
   },
 
+  async sendSettlementNoticeToMerchant(params: {
+    ownerName: string;
+    canteenName: string;
+    whatsappNumber: string;
+    totalAmount: number;
+    transactionCount: number;
+    referenceNumber: string;
+    settlementDate: string;
+    status: "processing" | "settled";
+  }): Promise<WhatsAppDispatchResult> {
+    const fmt = (n: number) => `Rp ${Math.round(n).toLocaleString("id-ID")}`;
+    const waktuWib = new Date(Date.now() + 7 * 60 * 60 * 1000).toLocaleTimeString("id-ID", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "UTC",
+    });
+
+    const lines =
+      params.status === "settled"
+        ? [
+            `*Pencairan Dana Selesai — ${params.canteenName}* ✅`,
+            "",
+            `Halo Bapak/Ibu *${params.ownerName}*, dana hasil penjualan harian kantin Anda telah selesai dicairkan oleh Koperasi Sekolah:`,
+            `• Tanggal Rekap: ${params.settlementDate}`,
+            `• Total Dicairkan: *${fmt(params.totalAmount)}*`,
+            `• Jumlah Transaksi: ${params.transactionCount} transaksi`,
+            `• Waktu Pencairan: ${waktuWib} WIB`,
+            `• Ref: ${params.referenceNumber}`,
+            "",
+            `Terima kasih atas kemitraan Anda bersama Koperasi Sekolah — KantinPay.`,
+          ]
+        : [
+            `*Pencairan Dana Sedang Diproses — ${params.canteenName}* ⏳`,
+            "",
+            `Halo Bapak/Ibu *${params.ownerName}*, rekap penjualan harian kantin Anda sedang diproses pencairannya oleh Koperasi Sekolah:`,
+            `• Tanggal Rekap: ${params.settlementDate}`,
+            `• Total Penjualan: *${fmt(params.totalAmount)}*`,
+            `• Jumlah Transaksi: ${params.transactionCount} transaksi`,
+            `• Waktu Proses: ${waktuWib} WIB`,
+            `• Ref: ${params.referenceNumber}`,
+            "",
+            `Anda akan menerima pemberitahuan kembali segera setelah pencairan selesai.`,
+          ];
+
+    return dispatchWhatsAppMessage(
+      params.whatsappNumber,
+      params.ownerName,
+      lines.join("\n")
+    );
+  },
+
   async sendTopUpNotification(params: {
     fullName: string;
     whatsappNumber: string;

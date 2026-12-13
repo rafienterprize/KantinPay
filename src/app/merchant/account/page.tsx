@@ -178,7 +178,7 @@ export default function MerchantAccountPage() {
                 <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
                   {merchantData?.whatsappNotifyEnabled !== false
                     ? "ON — Setiap siswa membayar, bot otomatis mengirim notifikasi ke WhatsApp Anda."
-                    : "OFF — Notifikasi WA dimatikan agar tidak spam saat ramai. Siswa dapat menunjukkan bukti bayar WA, dan dashboard web tetap update realtime."}
+                    : "OFF — Hanya notifikasi pembayaran masuk per transaksi yang dimatikan agar tidak spam saat ramai. Notifikasi penting seperti pencairan dana koperasi tetap dikirim ke WhatsApp Anda."}
                 </p>
               </div>
             </div>
