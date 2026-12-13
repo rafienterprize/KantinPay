@@ -119,6 +119,47 @@ export const whatsappService = {
     return dispatchWhatsAppMessage(phone, phone, message);
   },
 
+  async sendClassLeaderRoleNotice(params: {
+    fullName: string;
+    whatsappNumber: string;
+    className: string;
+    status: "promoted" | "demoted";
+    replacedByName?: string;
+  }): Promise<WhatsAppDispatchResult> {
+    const lines =
+      params.status === "promoted"
+        ? [
+            `*Penetapan Ketua Kelas KantinPay* 👑`,
+            "",
+            `Halo *${params.fullName}*,`,
+            `Selamat! Anda telah resmi ditetapkan oleh Pengurus Koperasi sebagai *Ketua Kelas ${params.className}*.`,
+            "",
+            `Fitur khusus yang sekarang aktif di akun Anda:`,
+            `• Top-Up saldo teman sekelas lewat Website & Bot WhatsApp (ketik *6* atau *TOPUP*)`,
+            `• Memantau & menerima pelunasan PayLater teman sekelas`,
+            "",
+            `Ketik *BANTUAN* untuk melihat menu terbaru Anda di Bot WhatsApp.`,
+          ]
+        : [
+            `*Pembaruan Jabatan Kelas KantinPay* ℹ️`,
+            "",
+            `Halo *${params.fullName}*,`,
+            params.replacedByName
+              ? `Jabatan *Ketua Kelas ${params.className}* Anda telah selesai dan resmi berpindah ke *${params.replacedByName}*.`
+              : `Jabatan *Ketua Kelas ${params.className}* Anda telah dinonaktifkan oleh Pengurus Koperasi.`,
+            "",
+            `Akun Anda kini kembali berstatus *Siswa Biasa*. Saldo dan transaksi pribadi Anda tetap aman dan aktif seperti biasa.`,
+            "",
+            `Terima kasih atas kontribusi Anda sebagai Ketua Kelas!`,
+          ];
+
+    return dispatchWhatsAppMessage(
+      params.whatsappNumber,
+      params.fullName,
+      lines.join("\n")
+    );
+  },
+
   async sendCanteenOnboardingMessage(params: {
     canteenName: string;
     ownerName: string;
