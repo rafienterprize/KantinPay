@@ -125,28 +125,43 @@ export default function TeacherPayPage() {
               <p className="text-xs text-slate-400">Belum ada kantin aktif saat ini.</p>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {canteens.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => setSelectedCanteenId(c.id)}
-                    className={`p-4 rounded-2xl border text-left transition cursor-pointer flex items-center gap-3 ${
-                      selectedCanteenId === c.id
-                        ? "bg-[#D6EFFF]/60 border-[#5CC0F7] shadow-2xs"
-                        : "bg-slate-50 border-slate-200 hover:bg-slate-100"
-                    }`}
-                  >
-                    <div className="w-10 h-10 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center shrink-0">
-                      <Store className="w-5 h-5" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-heading font-bold text-slate-900 truncate">
-                        {c.name}
-                      </p>
-                      <p className="text-[11px] text-slate-500 truncate">{c.ownerName}</p>
-                    </div>
-                  </button>
-                ))}
+                {canteens.map((c) => {
+                  const isClosed = c.status !== "active" || c.isOpenNow === false;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      disabled={isClosed}
+                      onClick={() => setSelectedCanteenId(c.id)}
+                      className={`p-4 rounded-2xl border text-left transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-between gap-3 ${
+                        selectedCanteenId === c.id && !isClosed
+                          ? "bg-[#D6EFFF]/60 border-[#5CC0F7] shadow-2xs"
+                          : "bg-slate-50 border-slate-200 hover:bg-slate-100"
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center shrink-0">
+                          <Store className="w-5 h-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-heading font-bold text-slate-900 truncate">
+                            {c.name}
+                          </p>
+                          <p className="text-[11px] text-slate-500 truncate">{c.ownerName}</p>
+                        </div>
+                      </div>
+                      <span
+                        className={`text-[10px] font-heading font-semibold px-2.5 py-0.5 rounded-full shrink-0 ${
+                          isClosed
+                            ? "bg-rose-50 text-rose-600 border border-rose-200"
+                            : "bg-[#D6EFFF] text-[#0284c7]"
+                        }`}
+                      >
+                        {isClosed ? "Tutup" : "Buka"}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>

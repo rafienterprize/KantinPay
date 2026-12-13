@@ -37,6 +37,12 @@ export interface Canteen {
   dailyCount: number;
   connectionStatus: "online" | "offline";
   whatsappNotifyEnabled?: boolean; // Opsi ON/OFF notifikasi pembayaran WA per kantin (default true)
+  openTime?: string; // Jam buka harian WIB ("HH:MM", default "06:30")
+  closeTime?: string; // Jam tutup harian WIB ("HH:MM", default "15:30")
+  manualOverride?: "auto" | "open" | "closed"; // Default "auto" mengikuti jadwal; "open"/"closed" override manual
+  manualOverrideDate?: string | null; // Tanggal WIB (YYYY-MM-DD) saat override manual aktif; otomatis kembali "auto" besoknya
+  isOpenNow?: boolean; // Status buka/tutup real-time yang dihitung server
+  operatingReason?: string; // Keterangan status buka/tutup real-time
   createdAt: string;
   updatedAt: string;
 }

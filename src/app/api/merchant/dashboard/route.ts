@@ -3,6 +3,7 @@ import { withNeonRead } from "@/lib/db/with-neon";
 import { getSession } from "@/lib/auth/session";
 import { store } from "@/lib/db/store";
 import { Transaction } from "@/types";
+import { evaluateCanteenOperatingStatus } from "@/lib/canteen-hours";
 
 export const dynamic = "force-dynamic";
 
@@ -225,6 +226,10 @@ export async function GET(req: Request) {
         })
       : "-";
 
+    const operatingStatus = canteen
+      ? evaluateCanteenOperatingStatus(canteen)
+      : null;
+
     return NextResponse.json({
       merchant: {
         id: canteen?.id || user.id,
@@ -238,6 +243,11 @@ export async function GET(req: Request) {
         email: user.email,
         status: canteen?.status || "active",
         whatsappNotifyEnabled: canteen?.whatsappNotifyEnabled !== false,
+        openTime: operatingStatus?.openTime || "06:30",
+        closeTime: operatingStatus?.closeTime || "15:30",
+        manualOverride: operatingStatus?.effectiveMode || "auto",
+        isOpenNow: operatingStatus ? operatingStatus.isOpen : true,
+        operatingReason: operatingStatus?.reason || "Buka sesuai jadwal (06:30–15:30 WIB)",
         registeredDate,
         dailyTotal,
         dailyCount,

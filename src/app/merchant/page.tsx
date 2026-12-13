@@ -15,6 +15,8 @@ import {
   Users,
   Bell,
   BellOff,
+  Store,
+  Save,
 } from "lucide-react";
 import { MerchantLayout } from "@/components/merchant/MerchantLayout";
 import { SkeletonCard } from "@/components/ui/Skeleton";
@@ -30,6 +32,11 @@ interface MerchantInfo {
   description: string;
   status: string;
   whatsappNotifyEnabled?: boolean;
+  openTime?: string;
+  closeTime?: string;
+  manualOverride?: "auto" | "open" | "closed";
+  isOpenNow?: boolean;
+  operatingReason?: string;
   dailyTotal: number;
   dailyCount: number;
   weeklyTotal: number;
@@ -58,6 +65,52 @@ export default function MerchantDashboard() {
   const [showFilterModal, setShowFilterModal] = useState(false);
   const [dateFilter, setDateFilter] = useState<"today" | "week" | "month">("today");
   const [togglingNotif, setTogglingNotif] = useState(false);
+  const [openTimeInput, setOpenTimeInput] = useState("06:30");
+  const [closeTimeInput, setCloseTimeInput] = useState("15:30");
+  const [savingHours, setSavingHours] = useState(false);
+  const [hoursFeedback, setHoursFeedback] = useState<string | null>(null);
+
+  const handleUpdateOperatingHours = async (payload: {
+    openTime?: string;
+    closeTime?: string;
+    manualOverride?: "auto" | "open" | "closed";
+  }) => {
+    if (!merchantData || savingHours) return;
+    setSavingHours(true);
+    setHoursFeedback(null);
+    try {
+      const res = await fetch("/api/merchant/operating-hours", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setMerchantData((prev) =>
+          prev
+            ? {
+                ...prev,
+                openTime: data.openTime,
+                closeTime: data.closeTime,
+                manualOverride: data.manualOverride,
+                isOpenNow: data.isOpenNow,
+                operatingReason: data.reason,
+              }
+            : prev
+        );
+        if (data.openTime) setOpenTimeInput(data.openTime);
+        if (data.closeTime) setCloseTimeInput(data.closeTime);
+        setHoursFeedback(data.message || "Pengaturan jam operasional disimpan.");
+        setTimeout(() => setHoursFeedback(null), 3500);
+      } else {
+        setHoursFeedback(data.error || "Gagal menyimpan pengaturan.");
+      }
+    } catch {
+      setHoursFeedback("Terjadi gangguan jaringan.");
+    } finally {
+      setSavingHours(false);
+    }
+  };
 
   const handleToggleWhatsappNotif = async () => {
     if (!merchantData || togglingNotif) return;
@@ -85,7 +138,11 @@ export default function MerchantDashboard() {
       const res = await fetch("/api/merchant/dashboard", { cache: "no-store" });
       if (!res.ok) return;
       const data = await res.json();
-      if (data.merchant) setMerchantData(data.merchant);
+      if (data.merchant) {
+        setMerchantData(data.merchant);
+        if (data.merchant.openTime) setOpenTimeInput(data.merchant.openTime);
+        if (data.merchant.closeTime) setCloseTimeInput(data.merchant.closeTime);
+      }
       if (Array.isArray(data.transactions)) setTransactions(data.transactions);
     } catch (error) {
       console.error("Failed to fetch merchant dashboard:", error);
@@ -322,6 +379,135 @@ export default function MerchantDashboard() {
                 }`}
               />
             </button>
+          </div>
+        )}
+
+        {/* Operating Hours & Manual Open/Close Card */}
+        {merchantData && (
+          <div className="rounded-3xl bg-white p-5 border border-[#D1D1D1]/60 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3.5">
+                <div
+                  className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
+                    merchantData.isOpenNow !== false
+                      ? "bg-[#D6EFFF] text-[#0284c7]"
+                      : "bg-rose-50 text-rose-600"
+                  }`}
+                >
+                  <Store className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-sm font-heading font-bold text-slate-900">
+                      Status & Jam Operasional Kantin
+                    </h3>
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-heading font-bold ${
+                        merchantData.isOpenNow !== false
+                          ? "bg-[#D6EFFF] text-[#0284c7]"
+                          : "bg-rose-50 text-rose-600 border border-rose-200"
+                      }`}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          merchantData.isOpenNow !== false ? "bg-[#0284c7]" : "bg-rose-500"
+                        }`}
+                      />
+                      {merchantData.isOpenNow !== false ? "Buka" : "Tutup"}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {merchantData.operatingReason ||
+                      `Buka sesuai jadwal (${merchantData.openTime || "06:30"}–${
+                        merchantData.closeTime || "15:30"
+                      } WIB)`}
+                  </p>
+                </div>
+              </div>
+
+              {/* 3-way Manual / Auto Mode Switch */}
+              <div className="inline-flex items-center p-1 rounded-2xl bg-slate-100 border border-slate-200/70 gap-1 self-start sm:self-center">
+                {(
+                  [
+                    { key: "auto", label: "Sesuai Jadwal" },
+                    { key: "open", label: "Buka Manual" },
+                    { key: "closed", label: "Tutup Manual" },
+                  ] as const
+                ).map((opt) => {
+                  const active = (merchantData.manualOverride || "auto") === opt.key;
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      disabled={savingHours}
+                      onClick={() =>
+                        handleUpdateOperatingHours({ manualOverride: opt.key })
+                      }
+                      className={`px-3 py-1.5 rounded-xl text-xs font-heading font-semibold transition cursor-pointer disabled:opacity-60 ${
+                        active
+                          ? opt.key === "closed"
+                            ? "bg-rose-500 text-white shadow-2xs"
+                            : "bg-[#5CC0F7] text-white shadow-2xs"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Schedule Time Inputs */}
+            <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+              <div className="grid grid-cols-2 gap-3 flex-1 max-w-md">
+                <div>
+                  <label className="text-[11px] font-heading font-semibold text-slate-500 uppercase tracking-wider block mb-1">
+                    Jam Buka (WIB)
+                  </label>
+                  <input
+                    type="time"
+                    value={openTimeInput}
+                    onChange={(e) => setOpenTimeInput(e.target.value)}
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-heading font-semibold text-slate-800 focus:outline-none focus:border-[#5CC0F7] focus:bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-heading font-semibold text-slate-500 uppercase tracking-wider block mb-1">
+                    Jam Tutup (WIB)
+                  </label>
+                  <input
+                    type="time"
+                    value={closeTimeInput}
+                    onChange={(e) => setCloseTimeInput(e.target.value)}
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-heading font-semibold text-slate-800 focus:outline-none focus:border-[#5CC0F7] focus:bg-white"
+                  />
+                </div>
+              </div>
+
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                loading={savingHours}
+                onClick={() =>
+                  handleUpdateOperatingHours({
+                    openTime: openTimeInput,
+                    closeTime: closeTimeInput,
+                  })
+                }
+                className="rounded-xl h-10 px-4 text-xs font-heading whitespace-nowrap"
+              >
+                <Save className="w-3.5 h-3.5 mr-1.5" />
+                Simpan Jadwal
+              </Button>
+            </div>
+
+            {hoursFeedback && (
+              <div className="px-3.5 py-2 rounded-xl bg-[#D6EFFF]/50 border border-[#5CC0F7]/35 text-[#0284c7] text-xs font-medium">
+                {hoursFeedback}
+              </div>
+            )}
           </div>
         )}
 

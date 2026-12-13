@@ -18,6 +18,7 @@ import {
   loadNeonState,
   saveNeonState,
 } from "@/lib/db/neon-persistence";
+import { evaluateCanteenOperatingStatus } from "@/lib/canteen-hours";
 
 export interface PasswordResetOtpRecord {
   userId: string;
@@ -435,7 +436,17 @@ class DataStore {
 
   // Canteens
   getCanteens(): Canteen[] {
-    return [...this.canteens];
+    return this.canteens.map((c) => {
+      const op = evaluateCanteenOperatingStatus(c);
+      return {
+        ...c,
+        openTime: op.openTime,
+        closeTime: op.closeTime,
+        manualOverride: op.effectiveMode,
+        isOpenNow: op.isOpen,
+        operatingReason: op.reason,
+      };
+    });
   }
 
   getCanteenById(id: string): Canteen | undefined {
@@ -603,6 +614,14 @@ class DataStore {
     const canteen = this.getCanteenById(canteenId);
     if (!canteen) {
       return { success: false, message: "Kantin tujuan tidak ditemukan" };
+    }
+
+    const opStatus = evaluateCanteenOperatingStatus(canteen);
+    if (!opStatus.isOpen) {
+      return {
+        success: false,
+        message: `Maaf, ${canteen.name} sedang tutup (${opStatus.reason}).`,
+      };
     }
 
     if (this.hasRecentDuplicatePayment(student.id, canteen.id, amount)) {
@@ -1391,6 +1410,14 @@ class DataStore {
     const canteen = this.getCanteenById(canteenId);
     if (!canteen) {
       return { success: false, message: "Kantin tujuan tidak ditemukan." };
+    }
+
+    const opStatus = evaluateCanteenOperatingStatus(canteen);
+    if (!opStatus.isOpen) {
+      return {
+        success: false,
+        message: `Maaf, ${canteen.name} sedang tutup (${opStatus.reason}).`,
+      };
     }
 
     if (this.hasRecentDuplicatePayment(student.id, canteen.id, amount)) {

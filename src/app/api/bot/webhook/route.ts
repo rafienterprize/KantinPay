@@ -581,7 +581,12 @@ export async function POST(req: NextRequest) {
         return "Maaf, daftar kantin aktif belum tersedia saat ini.";
       }
       store.setBotSession(phone, { step: "PILIH_KANTIN", paymentMethod: method });
-      const lines = list.map((item) => `${item.no}. ${item.canteen.name} (${item.canteen.ownerName})`);
+      const lines = list.map(
+        (item) =>
+          `${item.no}. ${item.canteen.name} (${item.canteen.ownerName})${
+            item.canteen.isOpenNow === false ? " — *(Tutup)*" : ""
+          }`
+      );
 
       if (method === "paylater" && pl) {
         return (
@@ -916,6 +921,13 @@ export async function POST(req: NextRequest) {
         const picked = list.find((item) => item.no === no);
         if (!picked) {
           replyMessage = `Pilihan tidak valid. Balas angka *1-${list.length}*, atau ketik *BATAL*.`;
+          return NextResponse.json({ success: true });
+        }
+        if (picked.canteen.isOpenNow === false) {
+          replyMessage =
+            `Maaf, *${picked.canteen.name}* sedang tutup (${
+              picked.canteen.operatingReason || "di luar jam operasional"
+            }).\n\nSilakan pilih nomor kantin lain yang sedang buka, atau ketik *BATAL*.`;
           return NextResponse.json({ success: true });
         }
         const paymentMethod = activeSession.paymentMethod === "paylater" ? "paylater" : "balance";
