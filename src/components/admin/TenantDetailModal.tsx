@@ -80,8 +80,7 @@ export function TenantDetailModal({
       editedTenant.ownerName !== originalTenant.ownerName ||
       editedTenant.whatsappNumber !== originalTenant.whatsappNumber ||
       editedTenant.category !== originalTenant.category ||
-      editedTenant.description !== originalTenant.description ||
-      (editedTenant.whatsappNotifyEnabled !== false) !== (originalTenant.whatsappNotifyEnabled !== false)
+      editedTenant.description !== originalTenant.description
     );
   };
 
@@ -137,7 +136,6 @@ export function TenantDetailModal({
         whatsappNumber: editedTenant.whatsappNumber,
         category: editedTenant.category,
         description: editedTenant.description || "",
-        whatsappNotifyEnabled: editedTenant.whatsappNotifyEnabled !== false,
       };
 
       // Tambahkan password jika diisi
@@ -276,12 +274,12 @@ export function TenantDetailModal({
           </div>
 
           {/* Password Reset Section */}
-          <div className="p-4 bg-amber-50/50 rounded-2xl border border-amber-200/60">
-            <div className="flex items-center gap-2 mb-3">
-              <Lock className="w-4 h-4 text-amber-600" />
-              <h4 className="text-sm font-heading font-bold text-amber-900">Reset Password (Opsional)</h4>
+          <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200">
+            <div className="flex items-center gap-2 mb-2">
+              <Lock className="w-4 h-4 text-[#0284c7]" />
+              <h4 className="text-sm font-heading font-bold text-slate-900">Reset Password (Opsional)</h4>
             </div>
-            <p className="text-xs text-amber-700 mb-3">
+            <p className="text-xs text-slate-500 mb-3">
               Kosongkan jika tidak ingin mengubah password. Minimal 6 karakter.
             </p>
             
@@ -324,57 +322,25 @@ export function TenantDetailModal({
 
           {/* Sales Information (Read-only) */}
           <div className="grid grid-cols-2 gap-4">
-            <div className="p-5 bg-emerald-50 rounded-xl border border-emerald-200">
+            <div className="p-5 bg-[#D6EFFF]/50 rounded-xl border border-[#5CC0F7]/30">
               <div className="flex items-center gap-2 mb-2">
-                <TrendingUp className="w-5 h-5 text-emerald-600" />
-                <span className="text-sm text-emerald-700 font-semibold">Penjualan Hari Ini</span>
+                <TrendingUp className="w-5 h-5 text-[#0284c7]" />
+                <span className="text-sm text-slate-700 font-semibold">Penjualan Hari Ini</span>
               </div>
-              <span className="font-heading font-bold text-2xl text-emerald-700 block">
+              <span className="font-heading font-bold text-2xl text-slate-900 block">
                 {formatRupiah(editedTenant.dailyTotal || 0)}
               </span>
             </div>
 
-            <div className="p-5 bg-[#D6EFFF] rounded-xl border border-[#5CC0F7]/30">
+            <div className="p-5 bg-[#D6EFFF]/50 rounded-xl border border-[#5CC0F7]/30">
               <div className="flex items-center gap-2 mb-2">
-                <Receipt className="w-5 h-5 text-cyan-600" />
-                <span className="text-sm text-cyan-700 font-semibold">Jumlah Transaksi</span>
+                <Receipt className="w-5 h-5 text-[#0284c7]" />
+                <span className="text-sm text-slate-700 font-semibold">Jumlah Transaksi</span>
               </div>
-              <span className="font-heading font-bold text-2xl text-cyan-700 block">
+              <span className="font-heading font-bold text-2xl text-slate-900 block">
                 {editedTenant.dailyCount || 0} Transaksi
               </span>
             </div>
-          </div>
-
-          {/* WhatsApp Notification Toggle */}
-          <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between gap-4">
-            <div>
-              <span className="text-sm text-slate-800 font-heading font-semibold block">
-                Notifikasi Pembayaran WhatsApp
-              </span>
-              <span className="text-xs text-slate-500">
-                {editedTenant.whatsappNotifyEnabled !== false
-                  ? "ON — Pedagang menerima pesan WA setiap ada pembayaran masuk"
-                  : "OFF — Hanya notif WA pembayaran masuk yang dimatikan (notif pencairan dana tetap dikirim otomatis)"}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() =>
-                setEditedTenant({
-                  ...editedTenant,
-                  whatsappNotifyEnabled: editedTenant.whatsappNotifyEnabled === false,
-                })
-              }
-              className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-                editedTenant.whatsappNotifyEnabled !== false ? "bg-[#5CC0F7]" : "bg-slate-300"
-              }`}
-            >
-              <span
-                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform ${
-                  editedTenant.whatsappNotifyEnabled !== false ? "translate-x-6" : "translate-x-1"
-                }`}
-              />
-            </button>
           </div>
 
           {/* Connection Status (Read-only) */}
@@ -383,10 +349,10 @@ export function TenantDetailModal({
               <span className="text-sm text-slate-500 font-semibold">Status Koneksi:</span>
               <div className="flex items-center gap-2">
                 <span className={`w-2.5 h-2.5 rounded-full ${
-                  editedTenant.connectionStatus === "online" ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
+                  editedTenant.connectionStatus === "online" ? "bg-[#5CC0F7] animate-pulse" : "bg-slate-400"
                 }`} />
                 <span className={`text-sm font-bold ${
-                  editedTenant.connectionStatus === "online" ? "text-emerald-700" : "text-slate-500"
+                  editedTenant.connectionStatus === "online" ? "text-[#0284c7]" : "text-slate-500"
                 }`}>
                   {editedTenant.connectionStatus === "online" ? "Online" : "Offline"}
                 </span>
@@ -399,7 +365,7 @@ export function TenantDetailModal({
             <div
               className={`p-3 rounded-2xl text-sm flex items-center gap-2 ${
                 message.type === "success"
-                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                  ? "bg-[#D6EFFF]/60 text-[#0284c7] border border-[#5CC0F7]/40"
                   : "bg-rose-50 text-rose-700 border border-rose-200"
               }`}
             >
@@ -413,36 +379,39 @@ export function TenantDetailModal({
           )}
 
           {/* Action Buttons */}
-          <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row gap-3">
+          <div className="pt-4 border-t border-slate-100">
+            <div className="flex gap-3 mb-3">
+              <Button
+                variant="outline"
+                size="md"
+                onClick={handleClose}
+                disabled={saving || deleting}
+                className="flex-1 rounded-xl h-11"
+              >
+                Tutup
+              </Button>
+              <Button
+                variant="primary"
+                size="md"
+                loading={saving}
+                disabled={deleting}
+                onClick={handleSave}
+                className="flex-1 rounded-xl h-11 whitespace-nowrap"
+              >
+                <Save className="w-4 h-4 mr-2" />
+                Simpan Perubahan
+              </Button>
+            </div>
+
             <Button
               variant="outline"
-              size="md"
+              size="sm"
               onClick={() => setShowDeleteConfirm(true)}
               disabled={saving || deleting}
-              className="rounded-xl h-11 border-rose-200 text-rose-600 hover:bg-rose-50 hover:border-rose-300 sm:px-4"
+              className="w-full rounded-xl h-10 text-rose-600 border-rose-200 hover:bg-rose-50 hover:border-rose-300"
             >
-              <Trash2 className="w-4 h-4 mr-1.5" />
+              <Trash2 className="w-4 h-4 mr-2" />
               Hapus Kantin
-            </Button>
-            <Button
-              variant="outline"
-              size="md"
-              onClick={handleClose}
-              disabled={saving || deleting}
-              className="flex-1 rounded-xl h-11"
-            >
-              Tutup
-            </Button>
-            <Button
-              variant="primary"
-              size="md"
-              loading={saving}
-              disabled={deleting}
-              onClick={handleSave}
-              className="flex-1 rounded-xl h-11"
-            >
-              <Save className="w-4 h-4 mr-2" />
-              Simpan Perubahan
             </Button>
           </div>
         </div>
