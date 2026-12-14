@@ -39,7 +39,7 @@ function PhoneScreenContent({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Exact Unchanged KantinPay Screen Content */}
-      <div className="flex-1 flex flex-col overflow-hidden">{children}</div>
+      <div className="flex-1 min-h-0 relative flex flex-col overflow-hidden">{children}</div>
     </div>
   );
 }

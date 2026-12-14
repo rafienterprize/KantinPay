@@ -273,11 +273,12 @@ export default function LandingPage() {
           {/* Right Column: Real 3D Apple iPhone 18 Pro Frame with Unchanged KantinPay UI Screen */}
           <div className="lg:col-span-6 flex justify-center relative">
             <HeroPhone3D>
-              <div className="relative w-full h-full overflow-hidden bg-[#F8FAFC]">
+              <div className="relative flex-1 min-h-0 w-full h-full overflow-hidden bg-white pb-1.5">
                 <img
                   src="/hero-student-preview.webp"
                   alt="Tampilan Dashboard Siswa KantinPay"
-                  className="w-full h-full object-fill select-none pointer-events-none"
+                  style={{ width: "100%", height: "100%" }}
+                  className="block object-fill select-none pointer-events-none"
                 />
               </div>
             </HeroPhone3D>
