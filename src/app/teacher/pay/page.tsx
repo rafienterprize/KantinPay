@@ -427,64 +427,64 @@ export default function TeacherPayPage() {
             </div>
           </div>
 
-          {/* 3. Personal Transaction History */}
+          {/* 3. Personal Transaction History (Identical to Student Pay Page) */}
           <div className="rounded-3xl bg-white p-6 border border-[#D1D1D1]/60 shadow-xs">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="font-heading font-bold text-base text-slate-900">
-                  Riwayat Pembayaran Terbaru Anda
+                  Riwayat Transaksi Saya
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Semua transaksi jajan dari Website maupun WhatsApp Bot
+                  Catatan pembayaran kantin &amp; top-up pribadi Anda
                 </p>
               </div>
-              <Clock className="w-4 h-4 text-slate-400" />
+              <div className="w-8 h-8 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center">
+                <Clock className="w-4 h-4" />
+              </div>
             </div>
 
             {loading ? (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
+                <Skeleton className="h-14 w-full rounded-2xl" />
                 <Skeleton className="h-14 w-full rounded-2xl" />
                 <Skeleton className="h-14 w-full rounded-2xl" />
               </div>
             ) : myTransactions.length === 0 ? (
-              <div className="p-8 rounded-2xl bg-slate-50 border border-slate-200/80 text-center text-xs text-slate-400">
-                Belum ada riwayat transaksi. Lakukan pembayaran pertama Anda di atas!
+              <div className="py-8 text-center text-xs text-slate-400">
+                Belum ada riwayat transaksi.
               </div>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="space-y-2">
                 {myTransactions.map((tx) => (
                   <div
                     key={tx.id}
-                    className="py-3.5 flex items-center justify-between gap-3"
+                    className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-3"
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-9 h-9 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center shrink-0">
-                        <Receipt className="w-4 h-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="font-heading font-bold text-xs sm:text-sm text-slate-900 truncate">
-                          {tx.canteenName || tx.description}
-                        </p>
-                        <p className="text-[11px] text-slate-500 truncate">
-                          {tx.referenceNumber} •{" "}
-                          {new Date(tx.createdAt).toLocaleString("id-ID", {
-                            day: "numeric",
-                            month: "short",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}{" "}
-                          WIB
-                        </p>
-                      </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-heading font-bold text-slate-900 truncate">
+                        {tx.canteenName || (tx.type === "topup" ? "Top Up Saldo" : "Kantin")}
+                      </p>
+                      <p className="text-[11px] text-slate-500 truncate">
+                        {tx.description} • {tx.referenceNumber}
+                      </p>
                     </div>
-                    <span
-                      className={`font-heading font-bold text-xs sm:text-sm shrink-0 ${
-                        tx.type === "topup" ? "text-[#0284c7]" : "text-slate-900"
-                      }`}
-                    >
-                      {tx.type === "topup" ? "+" : "-"}
-                      {formatRupiah(tx.amount)}
-                    </span>
+                    <div className="text-right shrink-0">
+                      <span
+                        className={`text-xs font-heading font-bold block ${
+                          tx.type === "topup" ? "text-emerald-600" : "text-rose-500"
+                        }`}
+                      >
+                        {tx.type === "topup" ? "+" : "-"}
+                        {formatRupiah(tx.amount)}
+                      </span>
+                      <span className="text-[10px] text-slate-400">
+                        {new Date(tx.createdAt).toLocaleTimeString("id-ID", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}{" "}
+                        WIB
+                      </span>
+                    </div>
                   </div>
                 ))}
               </div>
