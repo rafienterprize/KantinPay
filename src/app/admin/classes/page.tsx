@@ -134,15 +134,6 @@ export default function ClassesPage() {
                 Pantau total saldo per kelas, status tagihan top-up ketua kelas, dan daftar siswa tiap rombel.
               </p>
             </div>
-
-            {billingSummary.unpaidClassesCount > 0 && (
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-heading px-3 py-1.5 rounded-2xl bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1.5 font-semibold">
-                  <Clock className="w-3.5 h-3.5" />
-                  {billingSummary.unpaidClassesCount} Kelas Belum Bayar
-                </span>
-              </div>
-            )}
           </div>
         </div>
 
@@ -216,9 +207,7 @@ export default function ClassesPage() {
                   <div
                     className={`w-8 h-8 rounded-xl flex items-center justify-center ${
                       billingSummary.frozenClassesCount > 0
-                        ? "bg-rose-100 text-rose-600"
-                        : billingSummary.unpaidClassesCount > 0
-                        ? "bg-amber-100 text-amber-600"
+                        ? "bg-rose-50 text-rose-600"
                         : "bg-[#D6EFFF] text-[#0284c7]"
                     }`}
                   >
@@ -229,22 +218,12 @@ export default function ClassesPage() {
                   className={`text-2xl font-heading font-bold ${
                     billingSummary.frozenClassesCount > 0
                       ? "text-rose-600"
-                      : billingSummary.unpaidClassesCount > 0
-                      ? "text-amber-700"
                       : "text-slate-900"
                   }`}
                 >
                   {formatRupiah(billingSummary.totalUnpaidAmount)}
                 </h3>
-                <p
-                  className={`text-[11px] font-heading mt-1 ${
-                    billingSummary.frozenClassesCount > 0
-                      ? "text-rose-600 font-semibold"
-                      : billingSummary.unpaidClassesCount > 0
-                      ? "text-[#0284c7] font-semibold"
-                      : "text-slate-500"
-                  }`}
-                >
+                <p className="text-[11px] text-slate-500 font-heading mt-1">
                   {billingSummary.unpaidClassesCount > 0
                     ? `${billingSummary.unpaidClassesCount} Kelas Menunggu Setoran`
                     : "Semua Tagihan Lunas"}
