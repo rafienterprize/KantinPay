@@ -145,7 +145,7 @@ export function VantaCloudsBackground({
           rafId = 0;
         }
       },
-      { rootMargin: "100px 0px" }
+      { rootMargin: "300px 0px" }
     );
     observer.observe(container);
 
@@ -212,6 +212,8 @@ export function VantaCloudsBackground({
             className="w-full h-auto select-none kp-cloud-drift"
             style={{
               animation: `kpCloudDrift ${cloud.driftDuration} ease-in-out ${cloud.driftDelay} infinite`,
+              willChange: "transform",
+              transform: "translateZ(0)",
             }}
           />
         </div>

@@ -106,10 +106,11 @@ export function HeroPhone3D({
 }: HeroPhone3DProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const isNearViewportRef = useRef<boolean>(true);
   const [portalEl, setPortalEl] = useState<HTMLDivElement | null>(null);
   const [modelReady, setModelReady] = useState(false);
   const [useLightweight, setUseLightweight] = useState<boolean>(true);
-  const [isNearViewport, setIsNearViewport] = useState<boolean>(false);
+  const [isNearViewport, setIsNearViewport] = useState<boolean>(true);
 
   // Detect device capability on mount
   useEffect(() => {
@@ -119,24 +120,27 @@ export function HeroPhone3D({
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
-  // Lazy-activate 3D WebGL ONLY when this phone is near/in the viewport
+  // Track visibility ONLY to pause idle float & mouse RAF when off-screen
+  // (NEVER destroy/rebuild the WebGL context on scroll, which causes 200-400ms stutter!)
   useEffect(() => {
     const el = wrapperRef.current;
     if (!el) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
-        setIsNearViewport(entries[0]?.isIntersecting ?? false);
+        const visible = entries[0]?.isIntersecting ?? false;
+        isNearViewportRef.current = visible;
+        setIsNearViewport(visible);
       },
-      { rootMargin: "600px 0px" }
+      { rootMargin: "300px 0px" }
     );
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
-  // Mount Three.js + GLB on-demand when capable desktop AND near viewport
+  // Mount Three.js + GLB ONCE on capable desktops (0ms scroll-back stutter!)
   useEffect(() => {
-    if (useLightweight || !isNearViewport) {
+    if (useLightweight) {
       const frame = window.requestAnimationFrame(() => {
         setModelReady(false);
         setPortalEl(null);
@@ -253,10 +257,10 @@ export function HeroPhone3D({
         cssRenderer.render(cssScene, camera);
       };
 
-      // On-demand RAF loop: ONLY runs while mouse rotation is easing, then sleeps at 0% GPU!
+      // On-demand RAF loop: ONLY runs while mouse rotation is easing AND phone is visible, then sleeps at 0% GPU!
       const animateOnDemand = () => {
         rafId = 0;
-        if (isDisposed || document.hidden) return;
+        if (isDisposed || document.hidden || !isNearViewportRef.current) return;
 
         const dy = targetRotY - currentRotY;
         const dx = targetRotX - currentRotX;
@@ -271,7 +275,7 @@ export function HeroPhone3D({
       };
 
       const scheduleRender = () => {
-        if (!rafId && !isDisposed && !document.hidden) {
+        if (!rafId && !isDisposed && !document.hidden && isNearViewportRef.current) {
           rafId = window.requestAnimationFrame(animateOnDemand);
         }
       };
@@ -321,6 +325,7 @@ export function HeroPhone3D({
         });
 
       const handleMouseMove = (e: MouseEvent) => {
+        if (!isNearViewportRef.current) return;
         const nx = (e.clientX / window.innerWidth - 0.5) * 2;
         const ny = (e.clientY / window.innerHeight - 0.5) * 2;
         targetRotY = nx * 0.36;
@@ -374,7 +379,7 @@ export function HeroPhone3D({
       if (rafId) window.cancelAnimationFrame(rafId);
       if (cleanupFn) cleanupFn();
     };
-  }, [useLightweight, isNearViewport, restAngle]);
+  }, [useLightweight, restAngle]);
 
   return (
     <div ref={wrapperRef} className="relative w-full flex flex-col items-center justify-center">
