@@ -222,15 +222,16 @@ export const whatsappService = {
     remainingBalance: number;
     ref: string;
     channel: "Website" | "WhatsApp" | "PayLater Website";
+    balanceUsed?: number;
+    payLaterAmount?: number;
     payLaterUsedAmount?: number;
     payLaterRemainingLimit?: number;
     payLaterDueAt?: string | null;
     payLaterDueDays?: number;
   }): Promise<WhatsAppDispatchResult> {
-    const fmt = (n: number) => `Rp ${Math.round(n).toLocaleString("id-ID")}`;
-    const formatWibDate = (iso: string) =>
+    const fmt = (n: number) => `Rp${Math.round(n).toLocaleString("id-ID")}`;
+    const formatWibDateShort = (iso: string) =>
       new Date(new Date(iso).getTime() + 7 * 60 * 60 * 1000).toLocaleDateString("id-ID", {
-        weekday: "long",
         day: "numeric",
         month: "long",
         year: "numeric",
@@ -238,35 +239,55 @@ export const whatsappService = {
       });
 
     const isPayLater = params.channel === "PayLater Website";
+
+    if (isPayLater) {
+      const balanceUsed = params.balanceUsed ?? 0;
+      const payLaterAdded = params.payLaterAmount ?? params.amount;
+      const totalTagihan = params.payLaterUsedAmount ?? payLaterAdded;
+      const dueStr = params.payLaterDueAt ? formatWibDateShort(params.payLaterDueAt) : "-";
+
+      const plLines = [
+        `*TRANSAKSI BERHASIL*`,
+        `*Kantin: ${params.canteenName}*`,
+        `*${fmt(params.amount)}*`,
+        "",
+        `*Rincian Pembayaran*`,
+        `Saldo utama: ${fmt(balanceUsed)}`,
+        `PayLater: ${fmt(payLaterAdded)}`,
+        `Total belanja: ${fmt(params.amount)}`,
+        `Sisa saldo: ${fmt(params.remainingBalance)}`,
+        "",
+        `*TAGIHAN PAYLATER*`,
+        `${fmt(totalTagihan)}`,
+        ...(typeof params.payLaterRemainingLimit === "number"
+          ? [`Sisa limit: ${fmt(params.payLaterRemainingLimit)}`]
+          : []),
+        `Jatuh tempo: ${dueStr}`,
+        `Status: BELUM LUNAS`,
+        `Ref: ${params.ref}`,
+        "",
+        `Mohon lakukan pelunasan tagihan PayLater kepada Ketua Kelas atau Loket Koperasi sebelum tanggal jatuh tempo.`,
+      ];
+
+      return dispatchWhatsAppMessage(
+        params.whatsappNumber,
+        params.fullName,
+        plLines.join("\n")
+      );
+    }
+
     const lines = [
-      isPayLater ? `*Pembayaran PayLater Berhasil* ✅` : `*Pembayaran Berhasil* ✅`,
+      `*TRANSAKSI BERHASIL*`,
+      `*Kantin: ${params.canteenName}*`,
+      `*${fmt(params.amount)}*`,
       "",
-      `Halo *${params.fullName}*, transaksi kamu lewat *${params.channel}* berhasil diproses:`,
-      `• Kantin: ${params.canteenName}`,
-      `• Nominal: *${fmt(params.amount)}*`,
-      ...(isPayLater
-        ? [
-            `• Total Tagihan PayLater: *${fmt(params.payLaterUsedAmount ?? params.amount)}*`,
-            ...(typeof params.payLaterRemainingLimit === "number"
-              ? [`• Sisa Limit PayLater: *${fmt(params.payLaterRemainingLimit)}*`]
-              : []),
-            ...(params.payLaterDueAt
-              ? [
-                  `• Bayar Sebelum: *${formatWibDate(params.payLaterDueAt)}*${
-                    params.payLaterDueDays ? ` (${params.payLaterDueDays} hari)` : ""
-                  }`,
-                ]
-              : []),
-            `• Saldo Asli: ${fmt(params.remainingBalance)}`,
-          ]
-        : [`• Sisa Saldo: *${fmt(params.remainingBalance)}*`]),
-      `• Ref: ${params.ref}`,
+      `*Rincian Pembayaran*`,
+      `Metode: ${params.channel}`,
+      `Total belanja: ${fmt(params.amount)}`,
+      `Sisa saldo: ${fmt(params.remainingBalance)}`,
+      `Ref: ${params.ref}`,
       "",
-      ...(isPayLater
-        ? [
-            `Mohon lunasi tagihan PayLater ke Ketua Kelas atau Loket Koperasi sebelum tanggal jatuh tempo agar saldo asli tidak dibekukan.`,
-          ]
-        : [`Terima kasih telah bertransaksi dengan KantinPay.`]),
+      `Terima kasih telah bertransaksi dengan KantinPay.`,
     ];
     return dispatchWhatsAppMessage(
       params.whatsappNumber,

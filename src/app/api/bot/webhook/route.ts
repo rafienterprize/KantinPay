@@ -1130,31 +1130,46 @@ export async function POST(req: NextRequest) {
             };
           }
 
+          const fmtCompact = (n: number) => `Rp${Math.round(n).toLocaleString("id-ID")}`;
+          const dueDateShort = latestPl?.dueAt
+            ? new Date(new Date(latestPl.dueAt).getTime() + 7 * 60 * 60 * 1000).toLocaleDateString(
+                "id-ID",
+                {
+                  day: "numeric",
+                  month: "long",
+                  year: "numeric",
+                  timeZone: "UTC",
+                }
+              )
+            : "-";
+
           if (isPayLater && latestPl) {
             replyMessage =
-              `*Pembayaran PayLater berhasil* ✅\n\n` +
-              `Kantin : ${canteen.name}\n` +
-              `Total Belanja: *${fmtNominal}*\n` +
-              (balanceUsed > 0
-                ? `• Saldo Utama Terpakai: *${rupiah(balanceUsed)}*\n` +
-                  `• Masuk Tagihan PayLater: *+${rupiah(payLaterAmount)}*\n`
-                : `• Masuk Tagihan PayLater: *+${rupiah(payLaterAmount)}*\n`) +
-              `Total Tagihan PayLater: *${rupiah(latestPl.usedAmount)}*\n` +
-              `Sisa Limit PayLater: *${rupiah(latestPl.remainingLimit)}*\n` +
-              (dueLabel
-                ? `Bayar Sebelum: *${dueLabel}*${latestPl.currentDueDays ? ` (${latestPl.currentDueDays} hari)` : ""}\n`
-                : "") +
-              `Sisa Saldo Utama: *${fmtSaldo}*\n` +
+              `*TRANSAKSI BERHASIL*\n` +
+              `*Kantin: ${canteen.name}*\n` +
+              `*${fmtCompact(nominal)}*\n\n` +
+              `*Rincian Pembayaran*\n` +
+              `Saldo utama: ${fmtCompact(balanceUsed)}\n` +
+              `PayLater: ${fmtCompact(payLaterAmount)}\n` +
+              `Total belanja: ${fmtCompact(nominal)}\n` +
+              `Sisa saldo: ${fmtCompact(finalBalance)}\n\n` +
+              `*TAGIHAN PAYLATER*\n` +
+              `${fmtCompact(latestPl.usedAmount)}\n` +
+              `Sisa limit: ${fmtCompact(latestPl.remainingLimit)}\n` +
+              `Jatuh tempo: ${dueDateShort}\n` +
+              `Status: BELUM LUNAS\n` +
               `Ref: ${refId}\n\n` +
               (latestPl.isBalanceFrozen
-                ? `⚠️ *Limit PayLater kamu sudah mencapai batas maksimal (${rupiah(latestPl.maxLimit)}).* Saldo utama dibekukan sementara sampai tagihan dilunasi penuh di Ketua Kelas atau Loket Koperasi (setelah lunas penuh akan berlaku jeda 7 hari).`
-                : `Mohon lunasi tagihan PayLater ke Ketua Kelas atau Loket Koperasi sebelum jatuh tempo.`);
+                ? `Limit PayLater mencapai batas maksimal (${fmtCompact(latestPl.maxLimit)}). Saldo utama dibekukan sementara sampai tagihan dilunasi penuh kepada Ketua Kelas atau Loket Koperasi.`
+                : `Mohon lakukan pelunasan tagihan PayLater kepada Ketua Kelas atau Loket Koperasi sebelum tanggal jatuh tempo.`);
           } else {
             replyMessage =
-              `*Pembayaran berhasil* ✅\n\n` +
-              `Kantin : ${canteen.name}\n` +
-              `Nominal: ${fmtNominal}\n` +
-              `Sisa saldo: *${fmtSaldo}*\n` +
+              `*TRANSAKSI BERHASIL*\n` +
+              `*Kantin: ${canteen.name}*\n` +
+              `*${fmtCompact(nominal)}*\n\n` +
+              `*Rincian Pembayaran*\n` +
+              `Saldo utama: ${fmtCompact(nominal)}\n` +
+              `Sisa saldo: ${fmtCompact(finalBalance)}\n` +
               `Ref: ${refId}`;
           }
 

@@ -172,6 +172,8 @@ export async function POST(req: NextRequest) {
             remainingBalance: finalBalance,
             ref: refId,
             channel: channelLabel,
+            balanceUsed,
+            payLaterAmount,
             payLaterUsedAmount: latestPayLater?.usedAmount,
             payLaterRemainingLimit: latestPayLater?.remainingLimit,
             payLaterDueAt: latestPayLater?.dueAt,
