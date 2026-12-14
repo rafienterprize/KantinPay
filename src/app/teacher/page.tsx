@@ -15,6 +15,8 @@ import {
   Clock,
   Sparkles,
   TrendingUp,
+  Lock,
+  CheckCircle2,
 } from "lucide-react";
 
 interface TeacherDashboardData {
@@ -26,6 +28,7 @@ interface TeacherDashboardData {
     nip?: string;
     department?: string;
     isDepartmentCoordinator?: boolean;
+    privacyMode?: boolean;
     whatsappNumber?: string;
     balance: number;
   };
@@ -56,6 +59,8 @@ export default function TeacherDashboardPage() {
   const [data, setData] = useState<TeacherDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [todayString, setTodayString] = useState("");
+  const [privacyLoading, setPrivacyLoading] = useState(false);
+  const [privacyNotice, setPrivacyNotice] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
     try {
@@ -85,6 +90,37 @@ export default function TeacherDashboardPage() {
   useRealtimeSync(fetchData);
 
   const user = data?.user;
+
+  const handleTogglePrivacy = async () => {
+    if (!user || privacyLoading) return;
+    const nextVal = !Boolean(user.privacyMode);
+    setPrivacyLoading(true);
+    setPrivacyNotice(null);
+    try {
+      const res = await fetch("/api/teacher/privacy", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ privacyMode: nextVal }),
+      });
+      const resData = await res.json();
+      if (res.ok) {
+        setData((prev) =>
+          prev
+            ? {
+                ...prev,
+                user: { ...prev.user, privacyMode: Boolean(resData.privacyMode) },
+              }
+            : prev
+        );
+        setPrivacyNotice(resData.message || null);
+        fetchData();
+      }
+    } catch {
+      // ignore
+    } finally {
+      setPrivacyLoading(false);
+    }
+  };
 
   return (
     <TeacherLayout user={user}>
@@ -283,6 +319,74 @@ export default function TeacherDashboardPage() {
                     : "Lihat Daftar Rekan Guru"}
                 </Link>
               </div>
+            </div>
+
+            {/* Mode Privasi Saldo & Transaksi Card (Matching Student Dashboard 1:1) */}
+            <div className="rounded-3xl bg-white p-6 border border-[#D1D1D1]/60 shadow-xs space-y-3.5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <span className="text-xs font-heading font-bold text-[#0284c7] uppercase tracking-wider">
+                    Pengaturan Privasi
+                  </span>
+                  <h4 className="font-heading font-bold text-base text-slate-900 mt-0.5 flex items-center gap-2">
+                    <span>Privasi Saldo &amp; Transaksi</span>
+                    <span
+                      className={`text-[10px] px-2 py-0.5 rounded-full font-heading font-bold ${
+                        user?.privacyMode
+                          ? "bg-[#D6EFFF] text-[#0284c7]"
+                          : "bg-slate-100 text-slate-500"
+                      }`}
+                    >
+                      {user?.privacyMode ? "ON" : "OFF"}
+                    </span>
+                  </h4>
+                </div>
+
+                {/* ON / OFF Switch */}
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={Boolean(user?.privacyMode)}
+                  aria-label="Aktifkan Mode Privasi Saldo dan Transaksi"
+                  disabled={privacyLoading || !user}
+                  onClick={handleTogglePrivacy}
+                  className={`relative inline-flex h-7 w-13 shrink-0 items-center rounded-full transition-colors cursor-pointer mt-1 ${
+                    user?.privacyMode ? "bg-[#5CC0F7]" : "bg-slate-300"
+                  } ${privacyLoading ? "opacity-60" : ""}`}
+                >
+                  <span
+                    className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform ${
+                      user?.privacyMode ? "translate-x-7" : "translate-x-1"
+                    }`}
+                  />
+                </button>
+              </div>
+
+              <p className="text-xs text-slate-600 leading-relaxed">
+                {user?.privacyMode ? (
+                  <>
+                    <strong className="text-slate-800">Mode Privasi Aktif:</strong> Saldo Anda disembunyikan (<span className="font-heading font-bold text-slate-700">Rp ••••••</span>) dari rekan guru, dan Anda juga tidak dapat melihat saldo rekan guru lainnya.
+                  </>
+                ) : (
+                  <>
+                    Aktifkan untuk menjaga kerahasiaan nominal saldo &amp; riwayat transaksi Anda dari rekan guru. Berlaku <strong>timbal balik</strong>: jika Anda menyembunyikan milik sendiri, Anda juga tidak dapat melihat milik rekan guru.
+                  </>
+                )}
+              </p>
+
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-2.5 text-[11px] text-slate-600 leading-relaxed">
+                <Lock className="w-3.5 h-3.5 text-[#0284c7] shrink-0 mt-0.5" />
+                <span>
+                  <strong className="text-slate-800">Catatan:</strong> Pengaturan privasi ini <strong className="text-slate-800">tidak berlaku bagi Koordinator Guru</strong> &amp; Admin Koperasi. Koordinator tetap dapat melihat saldo Anda untuk kebutuhan top-up kelompok.
+                </span>
+              </div>
+
+              {privacyNotice && (
+                <p className="text-xs text-slate-600 leading-relaxed flex items-start gap-2">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#5CC0F7] shrink-0 mt-0.5" />
+                  <span>{privacyNotice}</span>
+                </p>
+              )}
             </div>
           </div>
 

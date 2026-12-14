@@ -21,19 +21,32 @@ export async function GET(req: NextRequest) {
     }
 
     const department = teacher.department || "Guru";
-    const colleagues = store
-      .getTeachersByDepartment(department)
-      .map(({ passwordHash: _pw, ...safe }) => safe);
+    const viewerIsCoordinator = Boolean(teacher.isDepartmentCoordinator);
+    const viewerHasPrivacy = Boolean(teacher.privacyMode);
+    const rawColleagues = store.getTeachersByDepartment(department);
+
+    const colleagues = rawColleagues.map(({ passwordHash: _pw, ...safe }) => {
+      const isSelf = safe.id === teacher.id;
+      const targetHasPrivacy = Boolean(safe.privacyMode);
+      const isPrivateMasked =
+        !viewerIsCoordinator && !isSelf && (viewerHasPrivacy || targetHasPrivacy);
+
+      return {
+        ...safe,
+        balance: isPrivateMasked ? null : safe.balance,
+        isPrivateMasked,
+      };
+    });
 
     const myTransactions = store
       .getTransactionsByStudent(teacher.id)
       .slice(0, 15);
 
-    const totalDepartmentBalance = colleagues.reduce((s, c) => s + c.balance, 0);
+    const totalDepartmentBalance = rawColleagues.reduce((s, c) => s + c.balance, 0);
     const myPayments = myTransactions.filter((t) => t.type === "payment" && t.status === "success");
     const myTotalSpending = myPayments.reduce((s, t) => s + t.amount, 0);
 
-    const coordinator = colleagues.find((c) => c.isDepartmentCoordinator) || null;
+    const coordinator = rawColleagues.find((c) => c.isDepartmentCoordinator) || null;
     const { passwordHash: _pw, ...safeUser } = teacher;
 
     return NextResponse.json({

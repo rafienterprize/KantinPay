@@ -16,6 +16,7 @@ import {
   CheckCircle2,
   Wallet,
   User as UserIcon,
+  EyeOff,
 } from "lucide-react";
 
 interface Colleague {
@@ -25,8 +26,10 @@ interface Colleague {
   nip?: string;
   department?: string;
   isDepartmentCoordinator?: boolean;
+  privacyMode?: boolean;
+  isPrivateMasked?: boolean;
   whatsappNumber?: string;
-  balance: number;
+  balance: number | null;
 }
 
 export default function TeacherColleaguesPage() {
@@ -203,6 +206,14 @@ export default function TeacherColleaguesPage() {
 
         {/* 3. Colleagues Table (Matching Student Classmates Sky-Blue Header Table) */}
         <div className="rounded-3xl bg-white border border-[#D1D1D1]/60 shadow-xs overflow-hidden">
+          {!isCoordinator && user?.privacyMode && (
+            <div className="px-6 py-3 bg-[#D6EFFF]/50 border-b border-[#5CC0F7]/30 flex items-center gap-2 text-xs text-slate-700">
+              <EyeOff className="w-4 h-4 text-[#0284c7] shrink-0" />
+              <span>
+                <strong>Mode Privasi Anda sedang AKTIF:</strong> Karena bersifat timbal balik, saldo rekan guru lainnya disembunyikan sampai Anda menonaktifkan Mode Privasi di Beranda.
+              </span>
+            </div>
+          )}
           {/* Table Header */}
           <div className="bg-[#D6EFFF] border-b border-[#5CC0F7]/30 px-6 py-3.5 grid grid-cols-12 text-xs font-heading font-bold text-slate-700 uppercase tracking-wider">
             <div className={isCoordinator ? "col-span-5" : "col-span-6"}>
@@ -263,6 +274,15 @@ export default function TeacherColleaguesPage() {
                             ANDA
                           </span>
                         )}
+                        {colleague.privacyMode && (
+                          <span
+                            title="Guru ini mengaktifkan Mode Privasi"
+                            className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold"
+                          >
+                            <EyeOff className="w-3 h-3 text-[#0284c7]" />
+                            Privasi
+                          </span>
+                        )}
                       </div>
                       <p className="text-xs text-slate-500 truncate">
                         {colleague.nip ? `NIP: ${colleague.nip}` : colleague.email}
@@ -290,9 +310,20 @@ export default function TeacherColleaguesPage() {
                         : "col-span-6 sm:col-span-3 text-right"
                     }
                   >
-                    <span className="font-heading font-bold text-sm text-slate-900">
-                      {formatRupiah(colleague.balance)}
-                    </span>
+                    {colleague.isPrivateMasked || colleague.balance === null ? (
+                      <>
+                        <span className="font-heading font-bold text-sm text-slate-400 tracking-wider block">
+                          Rp ••••••
+                        </span>
+                        <span className="text-[10px] text-[#0284c7] font-medium">
+                          Disembunyikan
+                        </span>
+                      </>
+                    ) : (
+                      <span className="font-heading font-bold text-sm text-slate-900">
+                        {formatRupiah(colleague.balance)}
+                      </span>
+                    )}
                   </div>
 
                   {/* Coordinator Action */}
@@ -350,7 +381,7 @@ export default function TeacherColleaguesPage() {
             <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 flex justify-between items-center text-xs">
               <span className="text-slate-500">Saldo Saat Ini</span>
               <span className="font-heading font-bold text-slate-900">
-                {formatRupiah(topUpTarget.balance)}
+                {formatRupiah(topUpTarget.balance ?? 0)}
               </span>
             </div>
 
