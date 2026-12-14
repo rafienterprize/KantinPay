@@ -273,114 +273,13 @@ export default function LandingPage() {
           {/* Right Column: Real 3D Apple iPhone 18 Pro Frame with Unchanged KantinPay UI Screen */}
           <div className="lg:col-span-6 flex justify-center relative">
             <HeroPhone3D>
-                {/* App Screen Content inside Frame */}
-                <div className="flex-1 p-3.5 bg-[#F8FAFC] overflow-y-auto space-y-3">
-                  {/* Top Bar inside app */}
-                  <div className="flex items-center justify-between pt-1">
-                    <div>
-                      <p className="text-[9px] text-slate-400 font-heading">Selamat Pagi,</p>
-                      <h4 className="font-heading font-bold text-xs text-slate-900">Ahmad Rifai</h4>
-                    </div>
-                    <span className="text-[9px] font-heading px-2 py-0.5 rounded-full bg-[#D6EFFF] text-[#0284c7] font-bold">
-                      XII SIJA 1
-                    </span>
-                  </div>
-
-                  {/* Saldo Digital Card */}
-                  <div className="rounded-2xl bg-gradient-to-br from-[#5CC0F7] to-[#38bdf8] p-3.5 text-white shadow-2xs space-y-1.5">
-                    <div className="flex items-center justify-between text-[11px] text-white/90">
-                      <span>Saldo KantinPay</span>
-                      <Coins className="w-3.5 h-3.5 text-white/90" />
-                    </div>
-                    <h3 className="font-heading font-bold text-xl sm:text-2xl">Rp 85.000</h3>
-                    <div className="pt-1.5 border-t border-white/20 flex items-center justify-between text-[9px] text-white/90 font-medium">
-                      <span>NIS: 20241001</span>
-                      <span className="font-bold">Koperasi Aktif</span>
-                    </div>
-                  </div>
-
-                  {/* Quick Canteen Selection */}
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-[10px] font-heading font-bold text-slate-800">
-                        Pilih {canteenLabel}
-                      </span>
-                      <span className="text-[9px] text-[#0284c7] font-heading font-semibold">
-                        Lihat Semua
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-4 gap-1.5 text-center">
-                      {[
-                        { name: "Kantin 1", icon: "🍛" },
-                        { name: "Kantin 2", icon: "🍜" },
-                        { name: "Kantin 3", icon: "🍗" },
-                        { name: "Kantin 4", icon: "🥟" },
-                      ].map((k) => (
-                        <div
-                          key={k.name}
-                          className="p-1.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs"
-                        >
-                          <span className="text-sm block">{k.icon}</span>
-                          <span className="text-[8px] font-heading font-semibold text-slate-700 block mt-0.5">
-                            {k.name}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Recent Transactions List */}
-                  <div>
-                    <span className="text-[10px] font-heading font-bold text-slate-800 block mb-1.5">
-                      Transaksi Terakhir
-                    </span>
-                    <div className="space-y-1.5">
-                      <div className="p-2 rounded-xl bg-white border border-slate-200/80 flex items-center justify-between text-[10px]">
-                        <div>
-                          <p className="font-heading font-bold text-slate-800 text-[10px]">
-                            Kantin 1 (Bu Nur)
-                          </p>
-                          <p className="text-[8px] text-slate-400">Nasi Rames Ayam • 09:30</p>
-                        </div>
-                        <span className="font-heading font-bold text-rose-500 text-[10px]">
-                          -Rp 15.000
-                        </span>
-                      </div>
-
-                      <div className="p-2 rounded-xl bg-white border border-slate-200/80 flex items-center justify-between text-[10px]">
-                        <div>
-                          <p className="font-heading font-bold text-slate-800 text-[10px]">
-                            Top Up Koperasi
-                          </p>
-                          <p className="text-[8px] text-slate-400">Kasir Koperasi • 08:15</p>
-                        </div>
-                        <span className="font-heading font-bold text-emerald-600 text-[10px]">
-                          +Rp 50.000
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Bottom App Nav */}
-                <div className="h-10 bg-white border-t border-slate-100 grid grid-cols-4 items-center px-2 text-center shrink-0">
-                  <div className="text-[#5CC0F7] text-[9px] font-heading font-bold flex flex-col items-center">
-                    <Utensils className="w-3 h-3" />
-                    <span>Home</span>
-                  </div>
-                  <div className="text-slate-400 text-[9px] font-heading flex flex-col items-center">
-                    <Store className="w-3 h-3" />
-                    <span>Kantin</span>
-                  </div>
-                  <div className="text-slate-400 text-[9px] font-heading flex flex-col items-center">
-                    <Clock className="w-3 h-3" />
-                    <span>Riwayat</span>
-                  </div>
-                  <div className="text-slate-400 text-[9px] font-heading flex flex-col items-center">
-                    <Wallet className="w-3 h-3" />
-                    <span>Saldo</span>
-                  </div>
-                </div>
+              <div className="relative w-full h-full overflow-hidden bg-[#F8FAFC]">
+                <img
+                  src="/hero-student-preview.webp"
+                  alt="Tampilan Dashboard Siswa KantinPay"
+                  className="w-full h-full object-cover object-top select-none pointer-events-none"
+                />
+              </div>
             </HeroPhone3D>
           </div>
           </div>
