@@ -577,48 +577,13 @@ export default function LandingPage() {
           {/* Phone Left: 3D Easy Payment Screen */}
           <div className="flex justify-center relative order-2 lg:order-1">
             <PhoneMockup>
-                <div className="p-4 flex-1 flex flex-col justify-between bg-white text-center">
-                  <div className="space-y-3 pt-2">
-                    <div className="w-11 h-11 rounded-2xl bg-[#D6EFFF] text-[#0284c7] mx-auto flex items-center justify-center font-bold text-base font-heading">
-                      1
-                    </div>
-                    <div>
-                      <h4 className="font-heading font-bold text-sm text-slate-900">
-                        Kantin 1 (Bu Nur)
-                      </h4>
-                      <p className="text-[10px] text-slate-400">Nasi Rames &amp; Sayur Asem</p>
-                    </div>
-
-                    <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
-                      <span className="text-[9px] text-slate-400 font-heading block">
-                        Nominal Pembayaran
-                      </span>
-                      <h3 className="font-heading font-bold text-xl text-slate-900 mt-0.5">
-                        Rp 12.000
-                      </h3>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {["Rp 5.000", "Rp 10.000", "Rp 15.000"].map((nominal) => (
-                        <div
-                          key={nominal}
-                          className="py-1.5 px-0.5 rounded-xl bg-slate-50 border border-slate-200 text-[9px] font-heading font-semibold text-slate-700"
-                        >
-                          {nominal}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5 pt-2">
-                    <div className="w-full py-2.5 rounded-xl bg-[#5CC0F7] text-white font-heading font-bold text-[11px] shadow-2xs">
-                      Bayar Sekarang
-                    </div>
-                    <p className="text-[9px] text-slate-400 font-heading">
-                      Sisa Saldo: Rp 85.000
-                    </p>
-                  </div>
-                </div>
+              <div className="relative w-full h-full overflow-hidden bg-[#ffff]">
+                <img
+                  src="/detail-pembayaran.webp"
+                  alt="Contoh Transaksi Bot WhatsApp KantinPay"
+                  className="w-full h-full object-cover object-top select-none pointer-events-none"
+                />
+              </div>
             </PhoneMockup>
           </div>
 
@@ -696,63 +661,13 @@ export default function LandingPage() {
           {/* Right: 3D Phone History View */}
           <div className="flex justify-center relative">
             <PhoneMockup>
-                <div className="p-3.5 bg-slate-50 flex-1 space-y-2.5 overflow-y-auto">
-                  <div className="flex items-center justify-between pt-1">
-                    <h4 className="font-heading font-bold text-xs text-slate-900">
-                      Riwayat Transaksi
-                    </h4>
-                    <span className="text-[9px] text-slate-400 font-heading">Semua</span>
-                  </div>
-
-                  {/* List of items */}
-                  <div className="space-y-1.5">
-                    {[
-                      {
-                        title: "Kantin 2 (Pak Joko)",
-                        sub: "Mie Ayam Pangsit • Hari Ini",
-                        amount: "-Rp 14.000",
-                        type: "payment",
-                      },
-                      {
-                        title: "Top Up Kasir Koperasi",
-                        sub: "Setoran Tunai • Hari Ini",
-                        amount: "+Rp 50.000",
-                        type: "topup",
-                      },
-                      {
-                        title: "Kantin 5 (Bu Maya)",
-                        sub: "Jus Alpukat Segar • Kemarin",
-                        amount: "-Rp 8.000",
-                        type: "payment",
-                      },
-                      {
-                        title: "Kantin 4 (Pak Budi)",
-                        sub: "Risol Mayo & Tahu • Kemarin",
-                        amount: "-Rp 6.000",
-                        type: "payment",
-                      },
-                    ].map((item, idx) => (
-                      <div
-                        key={idx}
-                        className="p-2.5 bg-white rounded-xl border border-slate-200/70 flex items-center justify-between text-[10px]"
-                      >
-                        <div>
-                          <p className="font-heading font-bold text-slate-800 text-[10px]">
-                            {item.title}
-                          </p>
-                          <p className="text-[8px] text-slate-400">{item.sub}</p>
-                        </div>
-                        <span
-                          className={`font-heading font-bold text-[10px] ${
-                            item.type === "topup" ? "text-emerald-600" : "text-slate-800"
-                          }`}
-                        >
-                          {item.amount}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+              <div className="relative w-full h-full overflow-hidden bg-[#ffff]">
+                <img
+                  src="/riwayat-transaksi.webp"
+                  alt="Contoh Transaksi Bot WhatsApp KantinPay"
+                  className="w-full h-full object-cover object-top select-none pointer-events-none"
+                />
+              </div>
             </PhoneMockup>
           </div>
         </div>
