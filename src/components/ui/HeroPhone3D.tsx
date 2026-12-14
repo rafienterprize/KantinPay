@@ -40,6 +40,11 @@ function PhoneScreenContent({ children }: { children: React.ReactNode }) {
 
       {/* Exact Unchanged KantinPay Screen Content */}
       <div className="flex-1 min-h-0 relative flex flex-col overflow-hidden">{children}</div>
+
+      {/* iPhone Bottom Gesture Home Indicator Bar */}
+      <div className="h-[18px] bg-[#F8FAFC] flex items-center justify-center shrink-0">
+        <div className="w-[96px] h-[4px] rounded-full bg-slate-900/80" />
+      </div>
     </div>
   );
 }
@@ -56,7 +61,7 @@ function LightweightPhoneFrame({
   return (
     <div className="relative w-full flex flex-col items-center justify-center py-2">
       <div
-        className="kp-phone-float relative rounded-[44px] p-[9px] bg-gradient-to-b from-slate-700 via-slate-900 to-slate-800 shadow-[0_24px_48px_-14px_rgba(15,23,42,0.35)] ring-1 ring-white/20"
+        className="kp-phone-float relative rounded-[48px] p-[9px] bg-gradient-to-b from-slate-700 via-slate-900 to-slate-800 shadow-[0_24px_48px_-14px_rgba(15,23,42,0.35)] ring-1 ring-white/20"
         style={{
           width: `${SCREEN_PX_W + 18}px`,
           height: `${SCREEN_PX_H + 18}px`,
@@ -68,7 +73,7 @@ function LightweightPhoneFrame({
         <div className="absolute -left-[2.5px] top-40 w-[3px] h-11 rounded-l bg-slate-700" />
         <div className="absolute -right-[2.5px] top-36 w-[3px] h-14 rounded-r bg-slate-700" />
 
-        <div className="w-full h-full rounded-[36px] overflow-hidden bg-[#F8FAFC] ring-1 ring-black/60">
+        <div className="w-full h-full rounded-[40px] overflow-hidden bg-[#F8FAFC] ring-1 ring-black/60">
           <PhoneScreenContent>{children}</PhoneScreenContent>
         </div>
       </div>
@@ -200,7 +205,7 @@ export function HeroPhone3D({
       const screenDiv = document.createElement("div");
       screenDiv.style.width = `${SCREEN_PX_W}px`;
       screenDiv.style.height = `${SCREEN_PX_H}px`;
-      screenDiv.style.borderRadius = "36px";
+      screenDiv.style.borderRadius = "43px";
       screenDiv.style.overflow = "hidden";
       screenDiv.style.backgroundColor = "#F8FAFC";
       screenDiv.style.backfaceVisibility = "hidden";
