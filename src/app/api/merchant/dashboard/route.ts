@@ -203,9 +203,14 @@ export async function GET(req: Request) {
     const pctChange = (curr: number, prev: number) =>
       prev > 0 ? Math.round(((curr - prev) / prev) * 100) : null;
 
-    // Enrich transactions with student name & class from Neon store
+    // Enrich transactions with student/teacher name & class/department from Neon store
+    const payLaterLogs = store.getPayLaterLogs();
     const transactions = rawTxs.map((tx) => {
-      const student = tx.studentId ? store.getUserById(tx.studentId) : undefined;
+      const buyer = tx.studentId ? store.getUserById(tx.studentId) : undefined;
+      const plLog =
+        !buyer && tx.studentId
+          ? payLaterLogs.find((l) => l.studentId === tx.studentId)
+          : undefined;
       const d = new Date(tx.createdAt);
       const w = Number.isNaN(d.getTime()) ? nowWib : toWib(d);
       return {
@@ -213,8 +218,13 @@ export async function GET(req: Request) {
         date: formatWibDateKey(w),
         time: formatWibTime(w),
         createdAt: tx.createdAt,
-        studentName: student?.fullName || "Siswa KantinPay",
-        studentClass: student?.className || "-",
+        studentName: buyer?.fullName || tx.studentName || plLog?.studentName || "Pengguna",
+        studentClass:
+          buyer?.className ||
+          buyer?.department ||
+          tx.studentClass ||
+          plLog?.className ||
+          "-",
         amount: tx.amount,
         status: tx.status,
         timeSlot: classifyTimeSlot(w),

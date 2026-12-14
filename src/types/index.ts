@@ -62,6 +62,7 @@ export interface Transaction {
   studentId?: string;
   studentName?: string;
   studentNis?: string;
+  studentClass?: string;
   canteenId?: string;
   canteenName?: string;
   type: TransactionType;
