@@ -265,12 +265,12 @@ export default function AdminDashboardPage() {
 
               {/* Live Unpaid Class Billing Summary */}
               {data?.unpaidSummary && data.unpaidSummary.unpaidClassesCount > 0 ? (
-                <div className="mt-3 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-2">
+                <div className="mt-3 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 space-y-2">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-heading font-bold text-amber-800">
+                    <span className="font-heading font-bold text-rose-700">
                       {data.unpaidSummary.unpaidClassesCount} Kelas Belum Bayar
                     </span>
-                    <span className="font-heading font-bold text-amber-900">
+                    <span className="font-heading font-bold text-rose-800">
                       {formatRupiah(data.unpaidSummary.totalUnpaidAmount)}
                     </span>
                   </div>
@@ -279,7 +279,7 @@ export default function AdminDashboardPage() {
                       <Link
                         key={cls.className}
                         href={`/admin/classes/${encodeURIComponent(cls.className)}`}
-                        className="flex items-center justify-between text-[11px] bg-white/80 hover:bg-white px-2.5 py-1.5 rounded-xl border border-amber-200/70 transition"
+                        className="flex items-center justify-between text-[11px] bg-white/90 hover:bg-white px-2.5 py-1.5 rounded-xl border border-rose-200/70 transition"
                       >
                         <span className="font-heading font-semibold text-slate-800">
                           {cls.className}{" "}
@@ -287,7 +287,7 @@ export default function AdminDashboardPage() {
                             <span className="text-rose-600 font-bold">(Dibekukan)</span>
                           )}
                         </span>
-                        <span className="font-heading font-bold text-amber-700">
+                        <span className="font-heading font-bold text-rose-600">
                           {formatRupiah(cls.remainingAmount)}
                         </span>
                       </Link>
