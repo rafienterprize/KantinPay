@@ -144,8 +144,6 @@ export function AdminLayout({
         searchTerm={searchTerm}
         onSearchChange={onSearchChange}
         onFilterClick={onFilterClick}
-        onOpenMobileMenu={() => setMobileMenuOpen(true)}
-        notificationCount={unreadNotificationCount}
         actionButton={actionButton}
       />
 
@@ -181,7 +179,11 @@ export function AdminLayout({
       </div>
 
       {/* Mobile Native Bottom Tab Bar */}
-      <BottomTabBar role="admin" />
+      <BottomTabBar
+        role="admin"
+        onOpenAccount={() => setMobileMenuOpen(true)}
+        notificationCount={unreadNotificationCount}
+      />
 
       {/* Notification Modal */}
       <Modal
@@ -307,10 +309,10 @@ export function AdminLayout({
         </div>
       </Modal>
 
-      {/* Mobile Full Navigation Drawer (includes Data Guru, PayLater, Notifikasi, Akun & Keluar Portal) */}
+      {/* Mobile Bottom Sheet Menu (opened from BottomTabBar Akun tab — no hamburger needed) */}
       <AnimatePresence>
         {mobileMenuOpen && (
-          <div className="md:hidden fixed inset-0 z-50 flex">
+          <div className="md:hidden fixed inset-0 z-50 flex items-end justify-center">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -318,17 +320,24 @@ export function AdminLayout({
               onClick={() => setMobileMenuOpen(false)}
               className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
             />
-            <motion.aside
-              initial={{ x: "-100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "-100%" }}
+            <motion.div
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
               transition={{ type: "spring", stiffness: 360, damping: 34 }}
-              className="relative w-72 max-w-[82vw] h-dvh bg-white border-r border-slate-200 shadow-2xl flex flex-col justify-between p-4 z-10 overflow-hidden"
+              className="relative w-full max-w-md bg-white rounded-t-3xl border-t border-slate-200 shadow-2xl p-5 pb-7 z-10 max-h-[82dvh] overflow-y-auto no-scrollbar"
             >
-              <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100 shrink-0">
-                <span className="font-heading font-bold text-base text-slate-900">
-                  Menu <span className="text-[#5CC0F7]">Admin</span>
-                </span>
+              <div className="w-10 h-1 rounded-full bg-slate-200 mx-auto mb-4" />
+
+              <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
+                <div>
+                  <h3 className="font-heading font-bold text-sm text-slate-900">
+                    {currentUser?.fullName || "Admin Koperasi"}
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    Menu Lainnya &amp; Pengaturan Akun
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
@@ -339,42 +348,44 @@ export function AdminLayout({
                 </button>
               </div>
 
-              <div className="space-y-1.5 overflow-y-auto no-scrollbar flex-1 min-h-0">
-                <p className="px-3 py-1 text-[10px] font-heading font-semibold text-slate-400 uppercase tracking-wider">
-                  Menu Utama Koperasi
+              <div className="space-y-1.5 mb-4">
+                <p className="px-2 py-1 text-[10px] font-heading font-semibold text-slate-400 uppercase tracking-wider">
+                  Menu Koperasi Lainnya
                 </p>
-                {mobileNavItems.map((item) => {
-                  const isActive =
-                    pathname === item.href ||
-                    (item.href !== "/admin" && pathname.startsWith(item.href));
-                  const Icon = item.icon;
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setMobileMenuOpen(false)}
-                      className={cn(
-                        "flex items-center gap-3 px-3.5 py-3 rounded-2xl text-xs font-heading font-semibold transition-all duration-150",
-                        isActive
-                          ? "bg-[#D6EFFF] text-slate-900 shadow-2xs border border-[#5CC0F7]/40 font-bold"
-                          : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                      )}
-                    >
-                      <Icon
+                {mobileNavItems
+                  .filter((item) =>
+                    ["/admin/classes", "/admin/teachers", "/admin/paylater"].includes(item.href)
+                  )
+                  .map((item) => {
+                    const isActive = pathname.startsWith(item.href);
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setMobileMenuOpen(false)}
                         className={cn(
-                          "w-4 h-4",
-                          isActive ? "text-[#0284c7]" : "text-slate-400"
+                          "flex items-center gap-3 px-3.5 py-3 rounded-2xl text-xs font-heading font-semibold transition-all duration-150",
+                          isActive
+                            ? "bg-[#D6EFFF] text-slate-900 border border-[#5CC0F7]/40 font-bold"
+                            : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                         )}
-                      />
-                      <span>{item.label}</span>
-                    </Link>
-                  );
-                })}
+                      >
+                        <Icon
+                          className={cn(
+                            "w-4 h-4",
+                            isActive ? "text-[#0284c7]" : "text-slate-400"
+                          )}
+                        />
+                        <span>{item.label}</span>
+                      </Link>
+                    );
+                  })}
               </div>
 
-              <div className="pt-4 border-t border-slate-100 space-y-1.5 mt-auto shrink-0">
-                <p className="px-3 py-1 text-[10px] font-heading font-semibold text-slate-400 uppercase tracking-wider">
-                  Pengaturan
+              <div className="pt-3 border-t border-slate-100 space-y-1.5">
+                <p className="px-2 py-1 text-[10px] font-heading font-semibold text-slate-400 uppercase tracking-wider">
+                  Pengaturan &amp; Akun
                 </p>
                 <button
                   type="button"
@@ -404,7 +415,7 @@ export function AdminLayout({
                 >
                   <span className="flex items-center gap-3">
                     <User className="w-4 h-4 text-slate-400" />
-                    Akun
+                    Profil Admin
                   </span>
                   <span className="text-[10px] text-slate-400">Admin</span>
                 </button>
@@ -414,13 +425,13 @@ export function AdminLayout({
                     setMobileMenuOpen(false);
                     setShowLogoutModal(true);
                   }}
-                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-heading font-semibold text-rose-600 hover:bg-rose-50 transition text-left cursor-pointer"
+                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-heading font-semibold text-rose-600 bg-rose-50/70 hover:bg-rose-100/70 transition text-left cursor-pointer mt-2"
                 >
                   <LogOut className="w-4 h-4 text-rose-500" />
                   <span>Keluar Portal</span>
                 </button>
               </div>
-            </motion.aside>
+            </motion.div>
           </div>
         )}
       </AnimatePresence>

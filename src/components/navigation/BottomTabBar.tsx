@@ -33,9 +33,19 @@ export function BottomTabBar({
   const adminTabs: CurvedNavItem[] = [
     { id: "admin-home", label: "Beranda", href: "/admin", icon: LayoutDashboard },
     { id: "admin-students", label: "Siswa", href: "/admin/students", icon: Users },
-    { id: "admin-classes", label: "Kelas", href: "/admin/classes", icon: GraduationCap },
     { id: "admin-tenants", label: "Kantin", href: "/admin/tenants", icon: Store },
     { id: "admin-settlement", label: "Rekap", href: "/admin/settlement", icon: Receipt },
+    ...(onOpenAccount
+      ? [
+          {
+            id: "admin-account",
+            label: "Akun",
+            onClick: onOpenAccount,
+            icon: User,
+            badgeCount: notificationCount,
+          },
+        ]
+      : [{ id: "admin-classes", label: "Kelas", href: "/admin/classes", icon: GraduationCap }]),
   ];
 
   const studentTabs: CurvedNavItem[] = [
@@ -98,13 +108,20 @@ export function BottomTabBar({
       ? merchantTabs
       : adminTabs;
 
-  const activeTab = tabs.find((tab) => {
-    if (!tab.href) return false;
-    if (tab.href === "/admin" || tab.href === "/student" || tab.href === "/merchant") {
-      return pathname === tab.href;
-    }
-    return pathname === tab.href || pathname.startsWith(`${tab.href}/`);
-  });
+  const activeTab =
+    tabs.find((tab) => {
+      if (!tab.href) return false;
+      if (tab.href === "/admin" || tab.href === "/student" || tab.href === "/merchant") {
+        return pathname === tab.href;
+      }
+      return pathname === tab.href || pathname.startsWith(`${tab.href}/`);
+    }) ||
+    (role === "admin" &&
+    (pathname.startsWith("/admin/classes") ||
+      pathname.startsWith("/admin/teachers") ||
+      pathname.startsWith("/admin/paylater"))
+      ? tabs.find((tab) => tab.id === "admin-account")
+      : undefined);
 
   return (
     <CurvedMobileNav
