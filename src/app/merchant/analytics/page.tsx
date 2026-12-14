@@ -174,39 +174,59 @@ export default function MerchantAnalyticsPage() {
       return;
     }
 
-    // Prepare data for Excel
-    const excelData = filteredHistory.map((row, index) => ({
-      "No": index + 1,
-      "ID Transaksi": row.id,
-      "Tanggal": formatIndonesianDate(row.date),
-      "Waktu": `${row.time} WIB`,
-      "Nama Siswa": row.studentName,
-      "Kelas": row.studentClass,
-      "Nominal": row.amount,
-      "Sesi": row.timeSlot === "istirahat1" 
+    const totalPenjualan = filteredHistory.reduce((sum, row) => sum + row.amount, 0);
+    const exportDate = new Date().toLocaleString("id-ID", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+
+    // Header section with KantinPay branding
+    const header = [
+      ["Rekap Laporan Penjualan"],
+      [`KantinPay  ·  ${merchant?.canteenName || "Kantin"}`],
+      [],
+      ["Kantin", "", merchant?.canteenName || "N/A"],
+      ["Tanggal Export", "", exportDate],
+      ["Filter Periode", "", periodFilter === "perhari" ? "Per Hari" : periodFilter === "perminggu" ? "Per Minggu" : "Per Bulan"],
+      ["Filter Sesi", "", timeSlot === "all" ? "Semua Sesi" : timeSlot === "istirahat1" ? "Istirahat I" : timeSlot === "istirahat2" ? "Istirahat II" : "Lainnya"],
+      ["Total Transaksi", "", filteredHistory.length],
+      ["Total Penjualan", "", `Rp ${totalPenjualan.toLocaleString("id-ID")}`],
+      [],
+      ["Detail Transaksi"],
+      ["No", "ID Transaksi", "Tanggal", "Waktu", "Nama Siswa", "Kelas", "Nominal", "Sesi", "Status"],
+    ];
+
+    // Data rows
+    const dataRows = filteredHistory.map((row, index) => [
+      index + 1,
+      row.id,
+      formatIndonesianDate(row.date),
+      `${row.time} WIB`,
+      row.studentName,
+      row.studentClass || "-",
+      `Rp ${row.amount.toLocaleString("id-ID")}`,
+      row.timeSlot === "istirahat1" 
         ? "Istirahat I (09:40-10:00)" 
         : row.timeSlot === "istirahat2" 
         ? "Istirahat II (11:20-12:50)" 
         : "Lainnya",
-      "Status": row.status,
-    }));
+      row.status,
+    ]);
 
-    // Add summary at the top
-    const summary = [
-      ["REKAP LAPORAN PENJUALAN"],
-      [`Kantin: ${merchant?.canteenName || "N/A"}`],
-      [`Tanggal Export: ${new Date().toLocaleString("id-ID")}`],
-      [`Total Transaksi: ${filteredHistory.length}`],
-      [`Total Penjualan: Rp ${filteredHistory.reduce((sum, row) => sum + row.amount, 0).toLocaleString("id-ID")}`],
-      [`Filter Periode: ${periodFilter === "perhari" ? "Per Hari" : periodFilter === "perminggu" ? "Per Minggu" : "Per Bulan"}`],
-      [`Filter Sesi: ${timeSlot === "all" ? "Semua Sesi" : timeSlot === "istirahat1" ? "Istirahat I" : timeSlot === "istirahat2" ? "Istirahat II" : "Lainnya"}`],
-      [], // Empty row
-      ["DETAIL TRANSAKSI"],
+    // Footer with total
+    const footer = [
+      ["Total", "", "", "", "", "", `Rp ${totalPenjualan.toLocaleString("id-ID")}`],
     ];
 
+    // Combine all sections
+    const allData = [...header, ...dataRows, ...footer];
+
     // Create worksheet
-    const ws = XLSX.utils.aoa_to_sheet(summary);
-    XLSX.utils.sheet_add_json(ws, excelData, { origin: -1 });
+    const ws = XLSX.utils.aoa_to_sheet(allData);
 
     // Set column widths
     ws["!cols"] = [
@@ -215,19 +235,27 @@ export default function MerchantAnalyticsPage() {
       { wch: 20 }, // Tanggal
       { wch: 15 }, // Waktu
       { wch: 25 }, // Nama Siswa
-      { wch: 12 }, // Kelas
+      { wch: 15 }, // Kelas
       { wch: 15 }, // Nominal
-      { wch: 25 }, // Sesi
+      { wch: 30 }, // Sesi
       { wch: 12 }, // Status
     ];
 
+    // Merge cells for header
+    if (!ws["!merges"]) ws["!merges"] = [];
+    ws["!merges"].push(
+      { s: { r: 0, c: 0 }, e: { r: 0, c: 8 } }, // Rekap Laporan Penjualan
+      { s: { r: 1, c: 0 }, e: { r: 1, c: 8 } }, // KantinPay · Kantin Name
+      { s: { r: 10, c: 0 }, e: { r: 10, c: 8 } }, // Detail Transaksi
+    );
+
     // Create workbook
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Rekap Transaksi");
+    XLSX.utils.book_append_sheet(wb, ws, "Rekap Penjualan");
 
-    // Generate filename with timestamp
-    const timestamp = new Date().toISOString().slice(0, 10);
-    const filename = `Rekap_Penjualan_${merchant?.canteenName || "Kantin"}_${timestamp}.xlsx`;
+    // Generate filename with custom format
+    const canteenName = (merchant?.canteenName || "Kantin").replace(/\s+/g, "-");
+    const filename = `Rekap-Penjualan-${canteenName}-v1.xlsx`;
 
     // Download
     XLSX.writeFile(wb, filename);
