@@ -18,11 +18,22 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Akun guru tidak ditemukan." }, { status: 404 });
     }
 
-    const canteens = store.getCanteens().filter((c) => c.status === "active");
-    return NextResponse.json({
-      balance: teacher.balance,
-      canteens,
-    });
+    const canteens = store.getCanteens();
+    const myTransactions = store.getTransactionsByStudent(teacher.id).slice(0, 15);
+    const freezeStatus = store.getUserBalanceFreezeStatus(teacher.id);
+
+    return NextResponse.json(
+      {
+        balance: teacher.balance,
+        department: teacher.department || "Guru",
+        fullName: teacher.fullName,
+        isBalanceFrozen: freezeStatus.isFrozen,
+        balanceFreezeReason: freezeStatus.reason,
+        canteens,
+        myTransactions,
+      },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   });
 }
 
