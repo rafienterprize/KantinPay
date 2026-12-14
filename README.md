@@ -3,7 +3,7 @@
 [![Performance LCP](https://img.shields.io/badge/LCP-2.1s-green)](https://web.dev/lcp)
 [![License MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-# KantinPay — School Digital Payment Ecosystem
+# KantinPay
 
 > [!IMPORTANT]
 > **v1.1 Update**: Navbar animation synchronization fixed with assertion-based state management. Eliminates intermediate stops and bouncing during scroll. See [Recent Updates](#recent-updates-v11) below.
@@ -223,6 +223,8 @@ Anda dapat langsung menguji aplikasi menggunakan kredensial bawaan berikut:
 
 ## License
 
+> Build by SIJA SMK Negeri 7 Semarang
+
 This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
 
-Copyright (c) 2024 KantinPay. All rights reserved.
+Copyright (c) 2026 KantinPay. All rights reserved.
