@@ -304,7 +304,7 @@ export function TeacherLayout({
                 <User className="w-4 h-4 text-slate-400" />
                 Akun
               </span>
-              <span className="text-[10px] text-slate-400">
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 font-medium">
                 {currentUser?.isDepartmentCoordinator ? "Koordinator" : "Guru"}
               </span>
             </button>
