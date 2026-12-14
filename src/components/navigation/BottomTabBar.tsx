@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   Users,
   GraduationCap,
+  Briefcase,
   Store,
   Receipt,
   User,
@@ -30,23 +31,39 @@ export function BottomTabBar({
 }: BottomTabBarProps) {
   const pathname = usePathname();
 
-  const adminTabs: CurvedNavItem[] = [
-    { id: "admin-home", label: "Beranda", href: "/admin", icon: LayoutDashboard },
-    { id: "admin-students", label: "Siswa", href: "/admin/students", icon: Users },
-    { id: "admin-tenants", label: "Kantin", href: "/admin/tenants", icon: Store },
-    { id: "admin-settlement", label: "Rekap", href: "/admin/settlement", icon: Receipt },
-    ...(onOpenAccount
-      ? [
-          {
-            id: "admin-account",
-            label: "Akun",
-            onClick: onOpenAccount,
-            icon: User,
-            badgeCount: notificationCount,
-          },
-        ]
-      : [{ id: "admin-classes", label: "Kelas", href: "/admin/classes", icon: GraduationCap }]),
-  ];
+  const isAdminUserContext =
+    pathname.startsWith("/admin/students") ||
+    pathname.startsWith("/admin/classes") ||
+    pathname.startsWith("/admin/teachers") ||
+    pathname.startsWith("/admin/paylater");
+
+  const adminAccountTab: CurvedNavItem[] = onOpenAccount
+    ? [
+        {
+          id: "admin-account",
+          label: "Akun",
+          onClick: onOpenAccount,
+          icon: User,
+          badgeCount: notificationCount,
+        },
+      ]
+    : [{ id: "admin-classes", label: "Kelas", href: "/admin/classes", icon: GraduationCap }];
+
+  const adminTabs: CurvedNavItem[] = isAdminUserContext
+    ? [
+        { id: "admin-home", label: "Beranda", href: "/admin", icon: LayoutDashboard },
+        { id: "admin-classes", label: "Kelas", href: "/admin/classes", icon: GraduationCap },
+        { id: "admin-teachers", label: "Guru", href: "/admin/teachers", icon: Briefcase },
+        { id: "admin-paylater", label: "PayLater", href: "/admin/paylater", icon: CreditCard },
+        ...adminAccountTab,
+      ]
+    : [
+        { id: "admin-home", label: "Beranda", href: "/admin", icon: LayoutDashboard },
+        { id: "admin-students", label: "Siswa", href: "/admin/students", icon: Users },
+        { id: "admin-tenants", label: "Kantin", href: "/admin/tenants", icon: Store },
+        { id: "admin-settlement", label: "Rekap", href: "/admin/settlement", icon: Receipt },
+        ...adminAccountTab,
+      ];
 
   const studentTabs: CurvedNavItem[] = [
     { id: "stu-home", label: "Beranda", href: "/student", icon: LayoutDashboard },
@@ -108,25 +125,18 @@ export function BottomTabBar({
       ? merchantTabs
       : adminTabs;
 
-  const activeTab =
-    tabs.find((tab) => {
-      if (!tab.href) return false;
-      if (tab.href === "/admin" || tab.href === "/student" || tab.href === "/merchant") {
-        return pathname === tab.href;
-      }
-      return pathname === tab.href || pathname.startsWith(`${tab.href}/`);
-    }) ||
-    (role === "admin" &&
-    (pathname.startsWith("/admin/classes") ||
-      pathname.startsWith("/admin/teachers") ||
-      pathname.startsWith("/admin/paylater"))
-      ? tabs.find((tab) => tab.id === "admin-account")
-      : undefined);
+  const activeTab = tabs.find((tab) => {
+    if (!tab.href) return false;
+    if (tab.href === "/admin" || tab.href === "/student" || tab.href === "/merchant") {
+      return pathname === tab.href;
+    }
+    return pathname === tab.href || pathname.startsWith(`${tab.href}/`);
+  });
 
   return (
     <CurvedMobileNav
       items={tabs}
-      activeId={activeTab?.id || tabs[0]?.id || ""}
+      activeId={activeTab?.id ?? ""}
       zIndexClass="z-40"
     />
   );

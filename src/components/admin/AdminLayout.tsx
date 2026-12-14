@@ -348,45 +348,19 @@ export function AdminLayout({
                 </button>
               </div>
 
-              <div className="space-y-1.5 mb-4">
-                <p className="px-2 py-1 text-[10px] font-heading font-semibold text-slate-400 uppercase tracking-wider">
-                  Menu Koperasi Lainnya
-                </p>
-                {mobileNavItems
-                  .filter((item) =>
-                    ["/admin/classes", "/admin/teachers", "/admin/paylater"].includes(item.href)
-                  )
-                  .map((item) => {
-                    const isActive = pathname.startsWith(item.href);
-                    const Icon = item.icon;
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        onClick={() => setMobileMenuOpen(false)}
-                        className={cn(
-                          "flex items-center gap-3 px-3.5 py-3 rounded-2xl text-xs font-heading font-semibold transition-all duration-150",
-                          isActive
-                            ? "bg-[#D6EFFF] text-slate-900 border border-[#5CC0F7]/40 font-bold"
-                            : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                        )}
-                      >
-                        <Icon
-                          className={cn(
-                            "w-4 h-4",
-                            isActive ? "text-[#0284c7]" : "text-slate-400"
-                          )}
-                        />
-                        <span>{item.label}</span>
-                      </Link>
-                    );
-                  })}
-              </div>
-
-              <div className="pt-3 border-t border-slate-100 space-y-1.5">
-                <p className="px-2 py-1 text-[10px] font-heading font-semibold text-slate-400 uppercase tracking-wider">
-                  Pengaturan &amp; Akun
-                </p>
+              <div className="space-y-1.5">
+                {pathname.startsWith("/admin/classes") ||
+                pathname.startsWith("/admin/teachers") ||
+                pathname.startsWith("/admin/paylater") ? (
+                  <Link
+                    href="/admin/students"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-heading font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition"
+                  >
+                    <Users className="w-4 h-4 text-slate-400" />
+                    <span>Kembali ke Data Siswa</span>
+                  </Link>
+                ) : null}
                 <button
                   type="button"
                   onClick={() => {

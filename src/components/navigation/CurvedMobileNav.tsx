@@ -31,6 +31,23 @@ const CIRCLE_SIZE = 44; // radius = 22px, centered right at y = 0 (top: -22px)
 const NOTCH_R = 27.5;   // exact concentric circular cradle (5.5px uniform gap)
 const FILLET_R = 11;    // tangent shoulder fillet radius
 
+function buildFlatPath(width: number): string {
+  if (width <= 0) return "";
+  const r = CORNER_R;
+  const h = BAR_HEIGHT;
+  return [
+    `M 0 ${r}`,
+    `Q 0 0 ${r} 0`,
+    `L ${(width - r).toFixed(2)} 0`,
+    `Q ${width} 0 ${width} ${r}`,
+    `L ${width} ${h - r}`,
+    `Q ${width} ${h} ${width - r} ${h}`,
+    `L ${r} ${h}`,
+    `Q 0 ${h} 0 ${h - r}`,
+    "Z",
+  ].join(" ");
+}
+
 function buildNotchPath(width: number, cx: number): string {
   if (width <= 0) return "";
   const r = CORNER_R;
@@ -81,10 +98,11 @@ export function CurvedMobileNav({
   const pathRef = useRef<SVGPathElement>(null);
   const [barWidth, setBarWidth] = useState(360);
 
-  const activeIndex = Math.max(
-    0,
-    items.findIndex((item) => item.id === activeId)
-  );
+  const rawActiveIndex = activeId
+    ? items.findIndex((item) => item.id === activeId)
+    : -1;
+  const hasActive = rawActiveIndex >= 0;
+  const activeIndex = hasActive ? rawActiveIndex : 0;
 
   const usableWidth = Math.max(0, barWidth - INNER_PAD * 2);
   const targetCx =
@@ -132,21 +150,27 @@ export function CurvedMobileNav({
   // Update SVG path directly at 60fps without React re-renders
   useMotionValueEvent(springCx, "change", (latestCx) => {
     if (pathRef.current && barWidth > 0) {
-      pathRef.current.setAttribute("d", buildNotchPath(barWidth, latestCx));
+      pathRef.current.setAttribute(
+        "d",
+        hasActive ? buildNotchPath(barWidth, latestCx) : buildFlatPath(barWidth)
+      );
     }
   });
 
-  // Ensure initial path matches after width changes
+  // Ensure initial path matches after width or active state changes
   useEffect(() => {
     if (pathRef.current && barWidth > 0) {
-      pathRef.current.setAttribute("d", buildNotchPath(barWidth, springCx.get()));
+      pathRef.current.setAttribute(
+        "d",
+        hasActive ? buildNotchPath(barWidth, springCx.get()) : buildFlatPath(barWidth)
+      );
     }
-  }, [barWidth, springCx]);
+  }, [barWidth, springCx, hasActive]);
 
   if (!mounted || items.length === 0) return null;
 
-  const activeItem = items[activeIndex] || items[0];
-  const ActiveIcon = activeItem.icon;
+  const activeItem = hasActive ? items[activeIndex] : null;
+  const ActiveIcon = activeItem?.icon ?? null;
 
   const navContent = (
     <nav
@@ -178,7 +202,7 @@ export function CurvedMobileNav({
         >
           <path
             ref={pathRef}
-            d={buildNotchPath(barWidth, targetCx)}
+            d={hasActive ? buildNotchPath(barWidth, targetCx) : buildFlatPath(barWidth)}
             fill="#FFFFFF"
             stroke="rgba(209, 209, 209, 0.55)"
             strokeWidth="1"
@@ -186,25 +210,27 @@ export function CurvedMobileNav({
         </svg>
 
         {/* Floating Active Circle Inside the Notch */}
-        <motion.div
-          style={{
-            x: springCx,
-            width: `${CIRCLE_SIZE}px`,
-            height: `${CIRCLE_SIZE}px`,
-            marginLeft: `-${CIRCLE_SIZE / 2}px`,
-            top: `-${CIRCLE_SIZE / 2}px`,
-          }}
-          className="absolute left-0 rounded-full bg-gradient-to-br from-[#5CC0F7] to-[#38bdf8] text-white flex items-center justify-center shadow-[0_8px_20px_rgba(92,192,247,0.5)] border-2 border-white/85 pointer-events-none z-20"
-        >
+        {hasActive && activeItem && ActiveIcon && (
           <motion.div
-            key={activeItem.id}
-            initial={{ scale: 0.65, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: "spring", stiffness: 400, damping: 32, mass: 0.8 }}
+            style={{
+              x: springCx,
+              width: `${CIRCLE_SIZE}px`,
+              height: `${CIRCLE_SIZE}px`,
+              marginLeft: `-${CIRCLE_SIZE / 2}px`,
+              top: `-${CIRCLE_SIZE / 2}px`,
+            }}
+            className="absolute left-0 rounded-full bg-gradient-to-br from-[#5CC0F7] to-[#38bdf8] text-white flex items-center justify-center shadow-[0_8px_20px_rgba(92,192,247,0.5)] border-2 border-white/85 pointer-events-none z-20"
           >
-            <ActiveIcon className="w-[19px] h-[19px]" />
+            <motion.div
+              key={activeItem.id}
+              initial={{ scale: 0.65, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: "spring", stiffness: 400, damping: 32, mass: 0.8 }}
+            >
+              <ActiveIcon className="w-[19px] h-[19px]" />
+            </motion.div>
           </motion.div>
-        </motion.div>
+        )}
 
         {/* Interactive Tab Buttons */}
         <div
@@ -216,7 +242,7 @@ export function CurvedMobileNav({
           }}
         >
           {items.map((item) => {
-            const isActive = item.id === activeItem.id;
+            const isActive = Boolean(activeItem && item.id === activeItem.id);
             const Icon = item.icon;
 
             const inner = (
