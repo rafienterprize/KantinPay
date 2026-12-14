@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { formatRupiah } from "@/lib/utils";
+import { formatRupiah, formatNominalInput, parseNominalInput } from "@/lib/utils";
 import { CreditCard, CheckCircle2, AlertCircle, Info } from "lucide-react";
 
 export interface ClassLeaderPayLaterTarget {
@@ -127,13 +127,11 @@ export function ClassLeaderPayLaterRepayModal({
         {/* Amount Input */}
         <Input
           label="Nominal Diterima (Rp)"
-          type="number"
-          min={1000}
-          max={maxAllowed}
-          step={1000}
-          value={amount}
+          type="text"
+          inputMode="numeric"
+          value={formatNominalInput(amount)}
           onChange={(e) => {
-            const digits = e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+            const digits = parseNominalInput(e.target.value);
             if (digits === "") {
               setAmount("");
               return;
@@ -142,7 +140,7 @@ export function ClassLeaderPayLaterRepayModal({
             setAmount(digits);
             setFeedback(null);
           }}
-          placeholder="Masukkan Nominal"
+          placeholder="Contoh: 50.000"
         />
 
         {/* Quick Presets */}

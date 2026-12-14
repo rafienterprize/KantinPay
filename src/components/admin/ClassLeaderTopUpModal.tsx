@@ -5,7 +5,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { User } from "@/types";
-import { formatRupiah } from "@/lib/utils";
+import { formatRupiah, formatNominalInput, parseNominalInput } from "@/lib/utils";
 import {
   Crown,
   Wallet,
@@ -164,13 +164,11 @@ export function ClassLeaderTopUpModal({
         <div>
           <Input
             label="Nominal Top-Up (Rp)"
-            type="number"
-            min={1000}
-            max={10000000}
-            step={1000}
-            value={amount}
+            type="text"
+            inputMode="numeric"
+            value={formatNominalInput(amount)}
             onChange={(e) => {
-              const digits = e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+              const digits = parseNominalInput(e.target.value);
               if (digits === "") {
                 setAmount("");
                 return;
@@ -178,7 +176,7 @@ export function ClassLeaderTopUpModal({
               if (Number(digits) > 10000000) return;
               setAmount(digits);
             }}
-            placeholder="Masukkan Nominal"
+            placeholder="Contoh: 50.000"
             icon={<ArrowUpCircle className="w-4 h-4 text-slate-400" />}
           />
         </div>

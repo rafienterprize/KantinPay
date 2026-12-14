@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { SkeletonCard, SkeletonTable } from "@/components/ui/Skeleton";
-import { formatRupiah } from "@/lib/utils";
+import { formatRupiah, formatNominalInput, parseNominalInput } from "@/lib/utils";
 import { User, ClassBilling, ClassLeaderTopUpLog } from "@/types";
 import { StudentDetailModal } from "@/components/admin/StudentDetailModal";
 import { ClassLeaderTopUpModal } from "@/components/admin/ClassLeaderTopUpModal";
@@ -671,10 +671,15 @@ export default function ClassDetailPage({
 
           <Input
             label="Nominal Dibayar (Rp)"
-            type="number"
-            value={partialAmount}
-            onChange={(e) => setPartialAmount(e.target.value)}
-            placeholder="Contoh: 20000"
+            type="text"
+            inputMode="numeric"
+            value={formatNominalInput(partialAmount)}
+            onChange={(e) => {
+              const digits = parseNominalInput(e.target.value);
+              if (digits && billing && Number(digits) > billing.remainingAmount) return;
+              setPartialAmount(digits);
+            }}
+            placeholder="Contoh: 20.000"
           />
 
           {partialAmount && Number(partialAmount) > 0 && billing && (

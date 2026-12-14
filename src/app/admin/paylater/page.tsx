@@ -19,7 +19,7 @@ import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { SkeletonCard, SkeletonTable } from "@/components/ui/Skeleton";
 import { useRealtimeSync } from "@/hooks/useRealtimeSync";
-import { formatRupiah } from "@/lib/utils";
+import { formatRupiah, formatNominalInput, parseNominalInput } from "@/lib/utils";
 import { PayLaterConfig, StudentPayLaterStatus, PayLaterLog, User } from "@/types";
 
 interface AdminPayLaterRow {
@@ -430,17 +430,18 @@ export default function AdminPayLaterPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
               label="Limit Maksimal PayLater (Rp)"
-              type="number"
-              min={10000}
-              step={10000}
-              value={configForm.maxLimit}
-              onChange={(e) =>
+              type="text"
+              inputMode="numeric"
+              value={formatNominalInput(configForm.maxLimit)}
+              onChange={(e) => {
+                const digits = parseNominalInput(e.target.value);
+                if (digits && Number(digits) > 10000000) return;
                 setConfigForm({
                   ...configForm,
-                  maxLimit: e.target.value.replace(/^0+(?=\d)/, ""),
-                })
-              }
-              placeholder="200000"
+                  maxLimit: digits,
+                });
+              }}
+              placeholder="200.000"
             />
             <Input
               label="Jeda Cooldown Setelah Lunas (Hari)"
@@ -685,16 +686,16 @@ export default function AdminPayLaterPage() {
 
             <Input
               label="Nominal Pembayaran Diterima (Rp)"
-              type="number"
-              min={1000}
-              max={repayTarget.payLater.usedAmount}
-              step={1000}
-              value={repayAmount}
+              type="text"
+              inputMode="numeric"
+              value={formatNominalInput(repayAmount)}
               onChange={(e) => {
-                setRepayAmount(e.target.value);
+                const digits = parseNominalInput(e.target.value);
+                if (digits && Number(digits) > repayTarget.payLater.usedAmount) return;
+                setRepayAmount(digits);
                 setRepayError("");
               }}
-              placeholder="Contoh: 100000"
+              placeholder="Contoh: 100.000"
             />
 
             {/* Quick Partial Presets */}

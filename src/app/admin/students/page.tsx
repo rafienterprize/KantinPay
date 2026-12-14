@@ -30,7 +30,7 @@ import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import { Badge } from "@/components/ui/Badge";
 import { SkeletonTable } from "@/components/ui/Skeleton";
 import { Select } from "@/components/ui/Select";
-import { formatRupiah } from "@/lib/utils";
+import { formatRupiah, formatNominalInput, parseNominalInput } from "@/lib/utils";
 import { User } from "@/types";
 import { StudentDetailModal } from "@/components/admin/StudentDetailModal";
 
@@ -442,13 +442,11 @@ export default function StudentsPage() {
             {/* Custom Input (Hard-clamped to Rp 10.000.000, no stuck 0) */}
             <Input
               label="Nominal Top Up (Rp)"
-              type="number"
-              min={1000}
-              max={MAX_TOPUP_AMOUNT}
-              step={1000}
-              value={topUpAmount}
+              type="text"
+              inputMode="numeric"
+              value={formatNominalInput(topUpAmount)}
               onChange={(e) => {
-                const digits = e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+                const digits = parseNominalInput(e.target.value);
                 if (digits === "") {
                   setTopUpAmount("");
                   return;
@@ -456,7 +454,7 @@ export default function StudentsPage() {
                 if (Number(digits) > MAX_TOPUP_AMOUNT) return;
                 setTopUpAmount(digits);
               }}
-              placeholder="Masukkan Nominal"
+              placeholder="Contoh: 50.000"
               icon={<Wallet className="w-4 h-4" />}
             />
 
@@ -648,9 +646,9 @@ export default function StudentsPage() {
             label="Saldo Awal Setoran (Opsional)"
             type="text"
             inputMode="numeric"
-            value={newStudent.initialBalance > 0 ? String(newStudent.initialBalance) : ""}
+            value={newStudent.initialBalance > 0 ? formatNominalInput(newStudent.initialBalance) : ""}
             onChange={(e) => {
-              const digits = e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+              const digits = parseNominalInput(e.target.value);
               if (digits === "") {
                 setNewStudent({ ...newStudent, initialBalance: 0 });
                 return;
@@ -659,7 +657,7 @@ export default function StudentsPage() {
               if (parsed > MAX_TOPUP_AMOUNT) return;
               setNewStudent({ ...newStudent, initialBalance: parsed });
             }}
-            placeholder="Masukkan Nominal"
+            placeholder="Contoh: 50.000"
             icon={<Wallet className="w-4 h-4" />}
           />
 

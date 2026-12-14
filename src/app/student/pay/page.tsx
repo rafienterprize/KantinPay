@@ -14,7 +14,7 @@ import {
   CreditCard,
   Utensils,
 } from "lucide-react";
-import { formatRupiah } from "@/lib/utils";
+import { formatRupiah, formatNominalInput, parseNominalInput } from "@/lib/utils";
 import { Canteen, Transaction, ClassBilling, StudentPayLaterStatus, PayLaterConfig } from "@/types";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -465,15 +465,16 @@ export default function StudentPayPage() {
                 <div className="space-y-2.5">
                   <Input
                     label="Nominal Pembayaran (Rp)"
-                    type="number"
-                    min={500}
-                    step={500}
-                    value={amount}
+                    type="text"
+                    inputMode="numeric"
+                    value={formatNominalInput(amount)}
                     onChange={(e) => {
-                      setAmount(e.target.value);
+                      const digits = parseNominalInput(e.target.value);
+                      if (digits && Number(digits) > 10000000) return;
+                      setAmount(digits);
                       setErrorMessage("");
                     }}
-                    placeholder="Contoh: 12000"
+                    placeholder="Contoh: 12.000"
                     disabled={submitting || isFrozen}
                   />
 

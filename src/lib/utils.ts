@@ -27,9 +27,26 @@ export function formatDate(date: string | Date): string {
 
 export function formatDateOnly(date: string | Date): string {
   const d = typeof date === "string" ? new Date(date) : date;
-  return new Intl.DateTimeFormat("id-ID", {
+  return new Intl.NumberFormat ? new Intl.DateTimeFormat("id-ID", {
     day: "numeric",
     month: "long",
     year: "numeric",
-  }).format(d);
+  }).format(d) : String(d);
+}
+
+/**
+ * Format raw numeric string/number into Indonesian thousand-separated string (e.g. "100000" -> "100.000").
+ */
+export function formatNominalInput(value: string | number | null | undefined): string {
+  if (value === null || value === undefined || value === "") return "";
+  const digits = String(value).replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+  if (!digits) return "";
+  return Number(digits).toLocaleString("id-ID");
+}
+
+/**
+ * Strip dots/non-digits from a formatted currency input back into raw digits (e.g. "100.000" -> "100000").
+ */
+export function parseNominalInput(raw: string): string {
+  return raw.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
 }
