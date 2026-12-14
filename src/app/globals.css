@@ -112,6 +112,14 @@ html {
   height: 0;
 }
 
+@media (max-width: 1024px) {
+  html,
+  body {
+    touch-action: pan-x pan-y;
+    -webkit-text-size-adjust: 100%;
+  }
+}
+
 @media (max-width: 767px) {
   html,
   body,
@@ -125,6 +133,11 @@ html {
     display: none !important;
     width: 0 !important;
     height: 0 !important;
+  }
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
   }
 }
 
