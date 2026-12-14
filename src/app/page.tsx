@@ -22,7 +22,7 @@ import { AnimatedHeading } from "@/components/ui/AnimatedHeading";
 import { AnimatedCard, AnimatedFadeIn } from "@/components/ui/AnimatedCard";
 import { PhoneMockup } from "@/components/ui/PhoneMockup";
 import { useLenisScroll } from "@/components/providers/SmoothScrollProvider";
-import { useCanteenCount } from "@/hooks/useCanteenCount";
+import { usePublicCanteenStats } from "@/hooks/useCanteenCount";
 
 // Hero components: DON'T lazy load - they're immediately visible (above the fold)
 import { VantaCloudsBackground } from "@/components/ui/VantaCloudsBackground";
@@ -37,7 +37,7 @@ const Footer = dynamic(
 export default function LandingPage() {
   const { scrollTo } = useLenisScroll();
   const decorativeBackgroundRef = useRef<HTMLDivElement>(null);
-  const canteenCount = useCanteenCount();
+  const { canteenCount, canteens: publicCanteens, totalOmset } = usePublicCanteenStats();
   const canteenLabel = canteenCount > 0 ? `${canteenCount} Kantin` : "Kantin";
   const canteenLower = canteenCount > 0 ? `${canteenCount} kantin` : "kantin";
   
@@ -343,47 +343,61 @@ export default function LandingPage() {
                     <p className="text-[10px] text-slate-400">Status Pembukuan Harian</p>
                   </div>
                 </div>
-                <span className="text-[10px] font-heading font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span className="text-[10px] font-heading font-semibold px-2.5 py-0.5 rounded-full bg-[#D6EFFF] text-[#0284c7] border border-[#5CC0F7]/40">
                   Sinkron Realtime
                 </span>
               </div>
 
-              {/* Mini ledger rows */}
+              {/* Mini ledger rows — live synced from actual canteens */}
               <div className="space-y-2 text-xs">
-                <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
-                  <div>
-                    <span className="font-heading font-bold text-slate-800 block text-xs">
-                      Kantin 1 (Bu Nurhasanah)
-                    </span>
-                    <span className="text-[11px] text-slate-500">28 transaksi siswa • Nasi Rames</span>
-                  </div>
-                  <span className="font-heading font-bold text-slate-900">Rp 345.000</span>
-                </div>
-
-                <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
-                  <div>
-                    <span className="font-heading font-bold text-slate-800 block text-xs">
-                      Kantin 2 (Pak Joko Susilo)
-                    </span>
-                    <span className="text-[11px] text-slate-500">22 transaksi siswa • Mie Ayam &amp; Bakso</span>
-                  </div>
-                  <span className="font-heading font-bold text-slate-900">Rp 290.000</span>
-                </div>
-
-                <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
-                  <div>
-                    <span className="font-heading font-bold text-slate-800 block text-xs">
-                      Kantin 3 (Ibu Siti Fatimah)
-                    </span>
-                    <span className="text-[11px] text-slate-500">31 transaksi siswa • Ayam Geprek</span>
-                  </div>
-                  <span className="font-heading font-bold text-slate-900">Rp 420.000</span>
-                </div>
+                {publicCanteens.length > 0 ? (
+                  publicCanteens.slice(0, 4).map((canteen) => (
+                    <div
+                      key={canteen.id}
+                      className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <span className="font-heading font-bold text-slate-800 block text-xs truncate">
+                          {canteen.name}
+                        </span>
+                        <span className="text-[11px] text-slate-500 truncate block">
+                          {canteen.dailyCount} transaksi • {canteen.ownerName}
+                        </span>
+                      </div>
+                      <span className="font-heading font-bold text-slate-900 shrink-0">
+                        Rp {canteen.dailyTotal.toLocaleString("id-ID")}
+                      </span>
+                    </div>
+                  ))
+                ) : (
+                  <>
+                    <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
+                      <div>
+                        <span className="font-heading font-bold text-slate-800 block text-xs">
+                          Kantin 1
+                        </span>
+                        <span className="text-[11px] text-slate-500">Memuat data transaksi...</span>
+                      </div>
+                      <span className="font-heading font-bold text-slate-900">Rp 0</span>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
+                      <div>
+                        <span className="font-heading font-bold text-slate-800 block text-xs">
+                          Kantin 2
+                        </span>
+                        <span className="text-[11px] text-slate-500">Memuat data transaksi...</span>
+                      </div>
+                      <span className="font-heading font-bold text-slate-900">Rp 0</span>
+                    </div>
+                  </>
+                )}
               </div>
 
               <div className="pt-2 flex items-center justify-between text-xs text-slate-500 font-heading">
                 <span>Total Omset {canteenLabel}:</span>
-                <span className="font-bold text-slate-900 text-sm">Rp 2.200.000</span>
+                <span className="font-bold text-slate-900 text-sm">
+                  Rp {totalOmset.toLocaleString("id-ID")}
+                </span>
               </div>
             </div>
           </AnimatedCard>
