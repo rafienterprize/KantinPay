@@ -225,9 +225,9 @@ export function StudentLayout({
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col selection:bg-[#D6EFFF]">
+    <div className="min-h-screen md:h-dvh md:overflow-hidden bg-[#F8FAFC] flex flex-col selection:bg-[#D6EFFF]">
       {/* Top Navbar matching AdminNavbar */}
-      <header className="sticky top-0 z-30 h-16 bg-white border-b border-[#D1D1D1]/60 px-4 sm:px-6 flex items-center justify-between gap-4">
+      <header className="sticky top-0 md:static z-30 h-16 shrink-0 bg-white border-b border-[#D1D1D1]/60 px-4 sm:px-6 flex items-center justify-between gap-4">
         {/* Brand Logo & Brand Name */}
         <div className="flex items-center gap-3 shrink-0">
           <Link href="/student" className="flex items-center gap-2.5 group">
@@ -285,16 +285,15 @@ export function StudentLayout({
         </div>
       </header>
 
-      {/* Main Container with Sidebar + Content (Identical to AdminLayout) */}
-      <div className="flex flex-1">
-        {/* Desktop Sidebar Spacer */}
-        <div className="hidden md:block w-64 shrink-0" aria-hidden="true" />
-
-        {/* Desktop Fixed Sidebar (Identical to AdminSidebar) */}
-        <div className="hidden md:block">
-          <aside className="fixed top-16 left-0 bottom-0 w-64 border-r border-[#D1D1D1]/60 bg-white flex flex-col justify-between shrink-0 p-4 select-none z-20">
-            {/* Top Navigation Items */}
-            <div className="space-y-1.5 overflow-y-auto">
+      {/* Main Container with Locked Sidebar + Scrollable Content (Identical to AdminLayout) */}
+      <div className="flex flex-1 md:min-h-0 md:overflow-hidden">
+        {/* Desktop & Tablet Locked Sidebar (Identical to AdminSidebar) */}
+        <aside
+          data-lenis-prevent
+          className="hidden md:flex w-64 h-full border-r border-[#D1D1D1]/60 bg-white flex-col justify-between shrink-0 p-4 select-none z-20 overflow-hidden"
+        >
+          {/* Top Navigation Items */}
+          <div className="space-y-1.5 overflow-y-auto no-scrollbar overscroll-contain flex-1 min-h-0">
               <p className="px-3 py-1 text-[10px] font-heading font-semibold text-slate-400 uppercase tracking-wider">
                 {activeUser?.isClassLeader ? "Menu Ketua Kelas" : "Menu Utama Siswa"}
               </p>
@@ -389,11 +388,13 @@ export function StudentLayout({
                 <span>Keluar Portal</span>
               </button>
             </div>
-          </aside>
-        </div>
+        </aside>
 
-        {/* Dynamic Content Area — full fluid width matching AdminLayout */}
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-24 md:pb-8 w-full min-w-0 overflow-x-hidden min-h-[calc(100vh-4rem)]">
+        {/* Dynamic Content Area — independent scroll container on tablet/desktop */}
+        <main
+          data-lenis-prevent
+          className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-24 md:pb-8 w-full min-w-0 overflow-x-hidden md:h-full md:overflow-y-auto md:overscroll-contain"
+        >
           <motion.div
             key={pageTitle}
             initial={{ opacity: 0, y: 12 }}

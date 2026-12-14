@@ -104,9 +104,12 @@ export function AdminSidebar({
   };
 
   return (
-    <aside className="fixed top-16 left-0 bottom-0 w-64 border-r border-[#D1D1D1]/60 bg-white flex flex-col justify-between shrink-0 p-4 select-none z-20">
+    <aside
+      data-lenis-prevent
+      className="w-64 h-full border-r border-[#D1D1D1]/60 bg-white flex flex-col justify-between shrink-0 p-4 select-none z-20 overflow-hidden"
+    >
       {/* Top Navigation Items */}
-      <div className="space-y-1.5 overflow-y-auto">
+      <div className="space-y-1.5 overflow-y-auto no-scrollbar overscroll-contain flex-1 min-h-0">
         <p className="px-3 py-1 text-[10px] font-heading font-semibold text-slate-400 uppercase tracking-wider">
           Menu Utama Koperasi
         </p>

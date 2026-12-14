@@ -40,23 +40,34 @@ export function SmoothScrollProvider({
   const [lenisInstance, setLenisInstance] = useState<Lenis | null>(null);
   const pathname = usePathname();
 
+  const isDashboardRoute =
+    pathname?.startsWith("/admin") ||
+    pathname?.startsWith("/student") ||
+    pathname?.startsWith("/teacher") ||
+    pathname?.startsWith("/merchant");
+
   useEffect(() => {
     // Register GSAP ScrollTrigger
     gsap.registerPlugin(ScrollTrigger);
 
-    // Use native scrolling on mobile / touch / reduced-motion devices for best battery & FPS
+    // Disable Lenis on dashboard routes (they use locked app-shell scrolling)
+    // and on mobile / touch / reduced-motion devices for best battery & FPS
     const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
     const isSmallScreen = window.innerWidth < 768;
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (isCoarsePointer || isSmallScreen || prefersReducedMotion) {
+    if (isDashboardRoute || isCoarsePointer || isSmallScreen || prefersReducedMotion) {
+      setLenisInstance(null);
       return;
     }
+
+    let lenis: Lenis | null = null;
+    let frame = 0;
 
     // Delay Lenis initialization until after hydration is complete
     // This prevents scroll hijacking during page load and reduces layout thrashing
     const timeoutId = setTimeout(() => {
-      // Initialize Lenis smooth scrolling on desktop only
-      const lenis = new Lenis({
+      // Initialize Lenis smooth scrolling on desktop landing pages only
+      lenis = new Lenis({
         autoRaf: true,
         anchors: true,
         duration: 1.1,
@@ -68,24 +79,25 @@ export function SmoothScrollProvider({
         touchMultiplier: 1.5,
       });
 
-      const frame = window.requestAnimationFrame(() => setLenisInstance(lenis));
+      frame = window.requestAnimationFrame(() => setLenisInstance(lenis));
 
       // @ts-expect-error global window lenis attachment
       window.__lenis = lenis;
 
       // Sync Lenis scroll with GSAP ScrollTrigger
       lenis.on("scroll", ScrollTrigger.update);
+    }, 0); // Use setTimeout to defer to next frame, after React hydration
 
-      return () => {
-        window.cancelAnimationFrame(frame);
+    return () => {
+      clearTimeout(timeoutId);
+      if (frame) window.cancelAnimationFrame(frame);
+      if (lenis) {
         lenis.destroy();
         // @ts-expect-error global window lenis cleanup
         window.__lenis = null;
-      };
-    }, 0); // Use setTimeout to defer to next frame, after React hydration
-
-    return () => clearTimeout(timeoutId);
-  }, []);
+      }
+    };
+  }, [isDashboardRoute]);
 
   // Scroll to top smoothly on page transition
   useEffect(() => {

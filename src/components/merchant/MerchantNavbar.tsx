@@ -21,7 +21,7 @@ export function MerchantNavbar({
   showSearch = true,
 }: MerchantNavbarProps) {
   return (
-    <header className="sticky top-0 z-30 h-16 bg-white border-b border-[#D1D1D1]/60 px-4 sm:px-6 flex items-center justify-between gap-4">
+    <header className="sticky top-0 md:static z-30 h-16 shrink-0 bg-white border-b border-[#D1D1D1]/60 px-4 sm:px-6 flex items-center justify-between gap-4">
       {/* Brand Logo & Brand Name */}
       <div className="flex items-center gap-3 shrink-0">
         <Link href="/merchant" className="flex items-center gap-2.5 group">

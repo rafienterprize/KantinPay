@@ -92,7 +92,7 @@ export function MerchantLayout({
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col selection:bg-[#D6EFFF]">
+    <div className="min-h-screen md:h-dvh md:overflow-hidden bg-[#F8FAFC] flex flex-col selection:bg-[#D6EFFF]">
       {/* Top Navbar matching wireframe header */}
       <MerchantNavbar
         searchTerm={searchTerm}
@@ -101,13 +101,10 @@ export function MerchantLayout({
         showSearch={showSearch}
       />
 
-      {/* Main Container with Sidebar + Content */}
-      <div className="flex flex-1">
-        {/* Desktop Sidebar Spacer (reserves 16rem space for the fixed sidebar) */}
-        <div className="hidden md:block w-64 shrink-0" aria-hidden="true" />
-        
-        {/* Desktop Fixed Sidebar */}
-        <div className="hidden md:block">
+      {/* Main Container with Locked Sidebar + Scrollable Content */}
+      <div className="flex flex-1 md:min-h-0 md:overflow-hidden">
+        {/* Desktop & Tablet Locked Sidebar */}
+        <div className="hidden md:flex md:h-full shrink-0">
           <MerchantSidebar
             onOpenNotification={openNotifications}
             onOpenAccount={() => setAccountOpen(true)}
@@ -115,8 +112,11 @@ export function MerchantLayout({
           />
         </div>
 
-        {/* Dynamic Content Area — full fluid width filling the workspace */}
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-24 md:pb-8 w-full min-w-0 overflow-x-hidden min-h-[calc(100vh-4rem)]">
+        {/* Dynamic Content Area — independent scroll container on tablet/desktop */}
+        <main
+          data-lenis-prevent
+          className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-24 md:pb-8 w-full min-w-0 overflow-x-hidden md:h-full md:overflow-y-auto md:overscroll-contain"
+        >
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}

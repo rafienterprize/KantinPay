@@ -142,9 +142,9 @@ export function TeacherLayout({
   ];
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col selection:bg-[#D6EFFF]">
+    <div className="min-h-screen md:h-dvh md:overflow-hidden bg-[#F8FAFC] flex flex-col selection:bg-[#D6EFFF]">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-[#D1D1D1]/60 px-4 sm:px-6 flex items-center justify-between gap-4">
+      <header className="sticky top-0 md:static z-30 h-16 shrink-0 bg-white/95 backdrop-blur-md border-b border-[#D1D1D1]/60 px-4 sm:px-6 flex items-center justify-between gap-4">
         <Link href="/teacher" className="flex items-center gap-2.5 group shrink-0">
           <div className="w-10 h-10 rounded-xl overflow-hidden shadow-2xs group-hover:scale-105 transition-transform">
             <Image
@@ -177,12 +177,13 @@ export function TeacherLayout({
       </header>
 
       {/* Main Container */}
-      <div className="flex flex-1">
-        <div className="hidden md:block w-64 shrink-0" aria-hidden="true" />
-
-        {/* Desktop Sidebar */}
-        <aside className="hidden md:flex fixed top-16 left-0 bottom-0 w-64 bg-white border-r border-[#D1D1D1]/60 flex-col justify-between py-6 px-4 z-20 overflow-y-auto">
-          <div className="space-y-6">
+      <div className="flex flex-1 md:min-h-0 md:overflow-hidden">
+        {/* Desktop & Tablet Locked Sidebar */}
+        <aside
+          data-lenis-prevent
+          className="hidden md:flex w-64 h-full bg-white border-r border-[#D1D1D1]/60 flex-col justify-between shrink-0 py-6 px-4 select-none z-20 overflow-hidden"
+        >
+          <div className="space-y-6 overflow-y-auto no-scrollbar overscroll-contain flex-1 min-h-0">
             <div>
               <p className="px-3.5 mb-2 text-[10px] font-heading font-bold text-slate-400 uppercase tracking-wider">
                 Menu Utama Guru
@@ -225,7 +226,7 @@ export function TeacherLayout({
             )}
           </div>
 
-          <div className="space-y-1 pt-4 border-t border-slate-100">
+          <div className="space-y-1 pt-4 border-t border-slate-100 mt-auto shrink-0">
             <p className="px-3.5 mb-2 text-[10px] font-heading font-bold text-slate-400 uppercase tracking-wider">
               Pengaturan
             </p>
@@ -271,7 +272,10 @@ export function TeacherLayout({
         </aside>
 
         {/* Main Content */}
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-24 md:pb-8 w-full min-w-0 overflow-x-hidden">
+        <main
+          data-lenis-prevent
+          className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-24 md:pb-8 w-full min-w-0 overflow-x-hidden md:h-full md:overflow-y-auto md:overscroll-contain"
+        >
           <motion.div
             key={pathname}
             initial={{ opacity: 0, y: 8 }}
