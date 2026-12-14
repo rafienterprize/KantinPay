@@ -15,7 +15,9 @@ import {
   ChevronRight,
   Sparkles,
   Clock,
+  FileDown,
 } from "lucide-react";
+import * as XLSX from "xlsx";
 
 interface WeeklyDay {
   day: string;
@@ -165,6 +167,71 @@ export default function MerchantAnalyticsPage() {
     if (!best || curr.amount > best.amount) return curr;
     return best;
   }, null);
+
+  const handleExportExcel = () => {
+    if (filteredHistory.length === 0) {
+      alert("Tidak ada data untuk diekspor");
+      return;
+    }
+
+    // Prepare data for Excel
+    const excelData = filteredHistory.map((row, index) => ({
+      "No": index + 1,
+      "ID Transaksi": row.id,
+      "Tanggal": formatIndonesianDate(row.date),
+      "Waktu": `${row.time} WIB`,
+      "Nama Siswa": row.studentName,
+      "Kelas": row.studentClass,
+      "Nominal": row.amount,
+      "Sesi": row.timeSlot === "istirahat1" 
+        ? "Istirahat I (09:40-10:00)" 
+        : row.timeSlot === "istirahat2" 
+        ? "Istirahat II (11:20-12:50)" 
+        : "Lainnya",
+      "Status": row.status,
+    }));
+
+    // Add summary at the top
+    const summary = [
+      ["REKAP LAPORAN PENJUALAN"],
+      [`Kantin: ${merchant?.canteenName || "N/A"}`],
+      [`Tanggal Export: ${new Date().toLocaleString("id-ID")}`],
+      [`Total Transaksi: ${filteredHistory.length}`],
+      [`Total Penjualan: Rp ${filteredHistory.reduce((sum, row) => sum + row.amount, 0).toLocaleString("id-ID")}`],
+      [`Filter Periode: ${periodFilter === "perhari" ? "Per Hari" : periodFilter === "perminggu" ? "Per Minggu" : "Per Bulan"}`],
+      [`Filter Sesi: ${timeSlot === "all" ? "Semua Sesi" : timeSlot === "istirahat1" ? "Istirahat I" : timeSlot === "istirahat2" ? "Istirahat II" : "Lainnya"}`],
+      [], // Empty row
+      ["DETAIL TRANSAKSI"],
+    ];
+
+    // Create worksheet
+    const ws = XLSX.utils.aoa_to_sheet(summary);
+    XLSX.utils.sheet_add_json(ws, excelData, { origin: -1 });
+
+    // Set column widths
+    ws["!cols"] = [
+      { wch: 5 },  // No
+      { wch: 20 }, // ID Transaksi
+      { wch: 20 }, // Tanggal
+      { wch: 15 }, // Waktu
+      { wch: 25 }, // Nama Siswa
+      { wch: 12 }, // Kelas
+      { wch: 15 }, // Nominal
+      { wch: 25 }, // Sesi
+      { wch: 12 }, // Status
+    ];
+
+    // Create workbook
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Rekap Transaksi");
+
+    // Generate filename with timestamp
+    const timestamp = new Date().toISOString().slice(0, 10);
+    const filename = `Rekap_Penjualan_${merchant?.canteenName || "Kantin"}_${timestamp}.xlsx`;
+
+    // Download
+    XLSX.writeFile(wb, filename);
+  };
 
   return (
     <MerchantLayout
@@ -423,6 +490,16 @@ export default function MerchantAnalyticsPage() {
               <h2 className="text-lg font-heading font-bold text-slate-900">Riwayat Transaksi</h2>
               <p className="text-xs text-slate-500 mt-0.5">Riwayat transaksi lengkap dari database</p>
             </div>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleExportExcel}
+              disabled={filteredHistory.length === 0}
+              className="rounded-2xl h-9 px-4 text-xs font-heading font-semibold flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <FileDown className="w-4 h-4" />
+              Export Excel
+            </Button>
           </div>
 
           <div className="flex items-center gap-2">
