@@ -20,9 +20,12 @@ import {
   Phone,
   Briefcase,
   Search,
+  Wallet,
+  Calendar,
+  CheckCircle2,
 } from "lucide-react";
 import { NotificationItem } from "@/types";
-import { cn } from "@/lib/utils";
+import { cn, formatRupiah } from "@/lib/utils";
 import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import { CurvedMobileNav, CurvedNavItem } from "@/components/navigation/CurvedMobileNav";
 
@@ -380,61 +383,104 @@ export function TeacherLayout({
         </div>
       </Modal>
 
-      {/* Account Modal */}
+      {/* Account Modal (Identical to StudentLayout Account Modal) */}
       <Modal
         isOpen={accountOpen}
         onClose={() => setAccountOpen(false)}
-        title="Informasi Akun Guru"
-        description="Profil akun portal KantinPay Anda"
-        maxWidth="md"
+        title={`Profil ${currentUser?.fullName || "Guru"}`}
+        description="Informasi akun guru pada ekosistem KantinPay"
       >
-        <div className="space-y-4 py-2">
-          <div className="p-4 rounded-2xl bg-[#D6EFFF]/50 border border-[#5CC0F7]/30 flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-[#5CC0F7] text-white flex items-center justify-center font-heading font-bold text-lg shrink-0">
-              {currentUser?.fullName?.charAt(0)?.toUpperCase() || "G"}
+        <div className="py-2 space-y-4">
+          <div className="flex items-center gap-4 p-4 rounded-2xl bg-[#D6EFFF]/40 border border-[#5CC0F7]/30">
+            <div className="w-12 h-12 rounded-2xl bg-[#5CC0F7] text-white flex items-center justify-center font-bold text-lg font-heading shrink-0">
+              {currentUser?.fullName?.slice(0, 2).toUpperCase() || "GR"}
             </div>
             <div className="min-w-0">
-              <h4 className="font-heading font-bold text-sm text-slate-900 truncate">
-                {currentUser?.fullName || "Guru"}
-              </h4>
-              <p className="text-xs text-[#0284c7] font-heading font-semibold flex items-center gap-1">
-                {currentUser?.isDepartmentCoordinator && <Crown className="w-3.5 h-3.5" />}
-                {currentUser?.isDepartmentCoordinator ? "Koordinator Guru" : "Guru"} •{" "}
-                {currentUser?.department || "-"}
+              <div className="flex items-center gap-2 flex-wrap">
+                <h4 className="font-heading font-bold text-slate-900 text-sm truncate">
+                  {currentUser?.fullName || "Guru"}
+                </h4>
+                {currentUser?.isDepartmentCoordinator && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#D6EFFF] text-[#0284c7] text-[10px] font-heading font-semibold border border-[#5CC0F7]/40">
+                    <Crown className="w-3 h-3" />
+                    Koordinator
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-500">
+                {currentUser?.isDepartmentCoordinator ? "Koordinator" : "Guru"} •{" "}
+                {currentUser?.department || "Staf Sekolah"}
               </p>
             </div>
           </div>
 
           <div className="space-y-2 text-xs">
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center gap-2.5">
-              <Mail className="w-4 h-4 text-slate-400" />
-              <span className="text-slate-700">{currentUser?.email || "-"}</span>
+            <div className="flex items-center justify-between py-2 border-b border-slate-100">
+              <span className="text-slate-500 flex items-center gap-2">
+                <Wallet className="w-3.5 h-3.5 text-slate-400" />
+                Saldo Pribadi
+              </span>
+              <span className="font-heading font-bold text-[#0284c7]">
+                {formatRupiah(currentUser?.balance ?? 0)}
+              </span>
             </div>
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center gap-2.5">
-              <Phone className="w-4 h-4 text-slate-400" />
-              <span className="text-slate-700">{currentUser?.whatsappNumber || "-"}</span>
+
+            <div className="flex items-center justify-between py-2 border-b border-slate-100">
+              <span className="text-slate-500 flex items-center gap-2">
+                <Briefcase className="w-3.5 h-3.5 text-slate-400" />
+                Kelompok &amp; NIP
+              </span>
+              <span className="font-semibold text-slate-800">
+                {currentUser?.department || "-"}
+                {currentUser?.nip ? ` • ${currentUser.nip}` : ""}
+              </span>
             </div>
-            {currentUser?.nip && (
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center gap-2.5">
-                <Briefcase className="w-4 h-4 text-slate-400" />
-                <span className="text-slate-700">NIP: {currentUser.nip}</span>
-              </div>
-            )}
+
+            <div className="flex items-center justify-between py-2 border-b border-slate-100">
+              <span className="text-slate-500 flex items-center gap-2">
+                <Mail className="w-3.5 h-3.5 text-slate-400" />
+                Email
+              </span>
+              <span className="font-semibold text-slate-800">
+                {currentUser?.email || "-"}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between py-2 border-b border-slate-100">
+              <span className="text-slate-500 flex items-center gap-2">
+                <Phone className="w-3.5 h-3.5 text-slate-400" />
+                Nomor WhatsApp
+              </span>
+              <span className="font-semibold text-slate-800">
+                {currentUser?.whatsappNumber || "-"}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between py-2">
+              <span className="text-slate-500 flex items-center gap-2">
+                <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                Status Akun
+              </span>
+              <span className="font-semibold text-[#0284c7] flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                Aktif &amp; Terverifikasi
+              </span>
+            </div>
           </div>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="md"
-            onClick={() => {
-              setAccountOpen(false);
-              setLogoutOpen(true);
-            }}
-            className="w-full rounded-2xl border-rose-200 text-rose-600 hover:bg-rose-50"
-          >
-            <LogOut className="w-4 h-4 mr-1.5" />
-            Keluar Portal
-          </Button>
+          <div className="pt-2 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={() => {
+                setAccountOpen(false);
+                setLogoutOpen(true);
+              }}
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-heading font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200/70 transition cursor-pointer"
+            >
+              <LogOut className="w-4 h-4 text-rose-500" />
+              <span>Keluar Portal</span>
+            </button>
+          </div>
         </div>
       </Modal>
 
