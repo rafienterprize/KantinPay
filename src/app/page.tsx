@@ -501,9 +501,9 @@ export default function LandingPage() {
             <PhoneMockup>
               <div className="relative w-full h-full overflow-hidden bg-[#ECE5DD]">
                 <img
-                  src="/contohwa.webp"
+                  src="/contohwa.webp?v=2"
                   alt="Contoh Transaksi Bot WhatsApp KantinPay"
-                  className="w-full h-[108%] -mt-[5.5%] object-cover object-top select-none pointer-events-none"
+                  className="w-full h-full object-cover object-top select-none pointer-events-none"
                 />
               </div>
             </PhoneMockup>
