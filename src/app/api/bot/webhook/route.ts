@@ -657,29 +657,38 @@ export async function POST(req: NextRequest) {
     };
 
     const handleInputNominal = (sess: BotSessionRecord): string => {
-      if (/^(PAYLATER|BAYAR\s+PAYLATER|PL)$/.test(upper) && sess.pendingPayLaterNominal) {
-        const switchNominal = sess.pendingPayLaterNominal;
-        const usedBefore = pl?.usedAmount || 0;
-        const balanceUsed = Math.max(0, Math.min(user.balance, switchNominal));
-        const shortfall = Math.max(0, switchNominal - balanceUsed);
-        store.setBotSession(phone, {
-          ...sess,
-          step: "KONFIRMASI",
-          paymentMethod: "paylater",
-          nominal: switchNominal,
-          pendingPayLaterNominal: undefined,
-        });
-        return (
-          `*Konfirmasi pembayaran PayLater* 💳\n\n` +
-          `Kantin : ${sess.kantinNama}\n` +
-          `Total Belanja: *${rupiah(switchNominal)}*\n` +
-          (balanceUsed > 0
-            ? `• Saldo Utama Terpakai: *${rupiah(balanceUsed)}* (sisa Rp 0)\n` +
-              `• Kekurangan via PayLater: *+${rupiah(shortfall)}*\n`
-            : `• Metode: *PayLater Penuh*\n`) +
-          `• Total Tagihan PayLater Nanti: *${rupiah(usedBefore + shortfall)}*\n\n` +
-          `Ketik *YA* untuk bayar sekarang, atau *BATAL* untuk membatalkan.`
-        );
+      if (sess.pendingPayLaterNominal) {
+        if (/^(1|PAYLATER|BAYAR\s+PAYLATER|PL)$/.test(upper)) {
+          const switchNominal = sess.pendingPayLaterNominal;
+          const usedBefore = pl?.usedAmount || 0;
+          const balanceUsed = Math.max(0, Math.min(user.balance, switchNominal));
+          const shortfall = Math.max(0, switchNominal - balanceUsed);
+          store.setBotSession(phone, {
+            ...sess,
+            step: "KONFIRMASI",
+            paymentMethod: "paylater",
+            nominal: switchNominal,
+            pendingPayLaterNominal: undefined,
+          });
+          return (
+            `*Konfirmasi pembayaran PayLater* 💳\n\n` +
+            `Kantin : ${sess.kantinNama}\n` +
+            `Total Belanja: *${rupiah(switchNominal)}*\n` +
+            (balanceUsed > 0
+              ? `• Saldo Utama Terpakai: *${rupiah(balanceUsed)}* (sisa Rp 0)\n` +
+                `• Kekurangan via PayLater: *+${rupiah(shortfall)}*\n`
+              : `• Metode: *PayLater Penuh*\n`) +
+            `• Total Tagihan PayLater Nanti: *${rupiah(usedBefore + shortfall)}*\n\n` +
+            `Balas *1* (*YA*) untuk bayar sekarang, atau *2* (*BATAL*) untuk membatalkan.`
+          );
+        }
+        if (/^(2|BATAL|TOPUP|TOP\s*UP|TIDAK|TDK|NO|N)$/.test(upper)) {
+          store.clearBotSession(phone);
+          return (
+            `Transaksi dibatalkan.\n\n` +
+            `Silakan *Top Up* saldo ke *Ketua Kelas* atau *Loket Koperasi Sekolah*, lalu ketik *1* (*BAYAR*) lagi.`
+          );
+        }
       }
 
       const nominal = parseNominal(text);
@@ -711,7 +720,7 @@ export async function POST(req: NextRequest) {
             `Kantin : ${sess.kantinNama}\n` +
             `Nominal: *${rupiah(nominal)}*\n` +
             `Sisa saldo: *${rupiah(user.balance - nominal)}*\n\n` +
-            `Ketik *YA* untuk bayar pakai saldo utama, atau *BATAL* untuk membatalkan.`
+            `Balas *1* (*YA*) untuk bayar pakai saldo utama, atau *2* (*BATAL*) untuk membatalkan.`
           );
         }
 
@@ -733,7 +742,7 @@ export async function POST(req: NextRequest) {
               `• Kekurangan via PayLater: *+${rupiah(shortfall)}*\n`
             : `• Metode: *PayLater Penuh*\n`) +
           `• Total Tagihan PayLater Nanti: *${rupiah(pl.usedAmount + shortfall)}*\n\n` +
-          `Ketik *YA* untuk bayar sekarang, atau *BATAL* untuk membatalkan.`
+          `Balas *1* (*YA*) untuk bayar sekarang, atau *2* (*BATAL*) untuk membatalkan.`
         );
       }
 
@@ -755,9 +764,9 @@ export async function POST(req: NextRequest) {
                 `• Kekurangan via PayLater: *+${rupiah(shortfall)}*\n`
               : `• Saldo utama: *Rp 0*\n• Nominal PayLater: *${rupiah(shortfall)}*\n`) +
             `• Sisa limit PayLater: *${rupiah(pl.remainingLimit)}*\n\n` +
-            `Pilih opsi:\n` +
-            `1. Ketik *PAYLATER* untuk lanjut bayar\n` +
-            `2. Ketik *BATAL* jika ingin *Top Up* dulu ke Ketua Kelas / Loket Koperasi`
+            `Pilih opsi (ketik *angka* atau *kata*):\n` +
+            `1. *PAYLATER* — Lanjut bayar sekarang\n` +
+            `2. *BATAL* — Batalkan & Top Up dulu ke Ketua Kelas / Koperasi`
           );
         }
         return `Saldo tidak cukup.\nSaldo kamu: *${rupiah(user.balance)}*\n\nSilakan Top Up ke Ketua Kelas / Loket Koperasi, masukkan nominal lain, atau ketik *BATAL*.`;
@@ -774,7 +783,7 @@ export async function POST(req: NextRequest) {
         `Kantin : ${sess.kantinNama}\n` +
         `Nominal: *${rupiah(nominal)}*\n` +
         `Sisa saldo: ${rupiah(user.balance - nominal)}\n\n` +
-        `Ketik *YA* untuk bayar, atau *BATAL* untuk membatalkan.`
+        `Balas *1* (*YA*) untuk bayar, atau *2* (*BATAL*) untuk membatalkan.`
       );
     };
 
@@ -890,12 +899,12 @@ export async function POST(req: NextRequest) {
           `• Nominal: *${rupiah(nominal)}*\n` +
           `• Saldo Akhir: *${rupiah(targetUser.balance + nominal)}*\n` +
           (isClassLeader ? `• Catatan: Nominal otomatis masuk Tagihan Kelas ke Koperasi (tenggat 1x24 jam).\n` : "") +
-          `\nKetik *YA* untuk memproses top-up, atau *BATAL* untuk membatalkan.`;
+          `\nBalas *1* (*YA*) untuk memproses top-up, atau *2* (*BATAL*) untuk membatalkan.`;
         return NextResponse.json({ success: true });
       }
 
       if (activeSession.step === "TOPUP_KONFIRMASI") {
-        if (/^(YA|Y|OK|OKE|YES)$/.test(upper)) {
+        if (/^(1|YA|Y|OK|OKE|YES)$/.test(upper)) {
           const targetId = activeSession.topUpTargetId;
           const nominal = activeSession.nominal || 0;
           store.clearBotSession(phone);
@@ -994,13 +1003,13 @@ export async function POST(req: NextRequest) {
           }
         }
 
-        if (/^(TIDAK|TDK|NO|N)$/.test(upper)) {
+        if (/^(2|BATAL|TIDAK|TDK|NO|N)$/.test(upper)) {
           store.clearBotSession(phone);
           replyMessage = cancelText();
           return NextResponse.json({ success: true });
         }
 
-        replyMessage = "Ketik *YA* untuk memproses top-up, atau *BATAL* untuk membatalkan.";
+        replyMessage = "Balas *1* (*YA*) untuk memproses top-up, atau *2* (*BATAL*) untuk membatalkan.";
         return NextResponse.json({ success: true });
       }
 
@@ -1040,7 +1049,7 @@ export async function POST(req: NextRequest) {
       }
 
       if (activeSession.step === "KONFIRMASI") {
-        if (/^(YA|Y|OK|OKE|YES)$/.test(upper)) {
+        if (/^(1|YA|Y|OK|OKE|YES)$/.test(upper)) {
           const isPayLater = activeSession.paymentMethod === "paylater";
           const nominal = activeSession.nominal || 0;
           const activeList = getActiveCanteensList();
@@ -1176,13 +1185,13 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({ success: true });
         }
 
-        if (/^(TIDAK|TDK|NO|N)$/.test(upper)) {
+        if (/^(2|BATAL|TIDAK|TDK|NO|N)$/.test(upper)) {
           store.clearBotSession(phone);
           replyMessage = cancelText();
           return NextResponse.json({ success: true });
         }
 
-        replyMessage = "Ketik *YA* untuk melanjutkan atau *BATAL* untuk membatalkan.";
+        replyMessage = "Balas *1* (*YA*) untuk melanjutkan atau *2* (*BATAL*) untuk membatalkan.";
         return NextResponse.json({ success: true });
       }
     }
