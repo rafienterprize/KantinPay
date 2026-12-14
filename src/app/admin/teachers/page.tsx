@@ -770,67 +770,116 @@ export default function AdminTeachersPage() {
         )}
       </Modal>
 
-      {/* TOP UP TEACHER MODAL */}
+      {/* TOP UP TEACHER MODAL - Matches screenshot exactly */}
       <Modal
         isOpen={Boolean(topUpTarget)}
         onClose={() => !topUpLoading && setTopUpTarget(null)}
         title="Top Up Saldo Guru"
-        description={topUpTarget ? `${topUpTarget.fullName} • ${topUpTarget.department}` : ""}
-        maxWidth="sm"
+        description="Terima setoran tunai guru di loket koperasi sekolah"
+        maxWidth="md"
+        showCloseButton={true}
       >
         {topUpTarget && (
-          <form onSubmit={handleTopUp} className="space-y-4 py-2">
+          <form onSubmit={handleTopUp} className="space-y-4">
+            {/* Teacher Info Card - Single card with balance */}
+            <div className="p-4 rounded-2xl bg-[#D6EFFF]/30 border border-[#5CC0F7]/20">
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <h4 className="font-heading font-bold text-base text-slate-900 mb-0.5">
+                    {topUpTarget.fullName}
+                  </h4>
+                  <p className="text-xs text-slate-600">
+                    {topUpTarget.nip ? `NIP: ${topUpTarget.nip}` : topUpTarget.department}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <span className="text-[10px] text-slate-500 font-medium block mb-0.5">
+                    Saldo Sekarang
+                  </span>
+                  <span className="font-heading font-bold text-base text-slate-900">
+                    {formatRupiah(topUpTarget.balance)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Quick Amount Buttons */}
+            <div>
+              <label className="text-xs text-slate-700 font-bold mb-2.5 block uppercase tracking-wide">
+                Pilih Nominal Cepat
+              </label>
+              <div className="grid grid-cols-4 gap-2">
+                {[10000, 20000, 50000, 100000].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setTopUpAmount(String(preset))}
+                    disabled={topUpLoading}
+                    className="px-3 py-2.5 rounded-xl text-xs font-heading font-bold text-slate-700 bg-white hover:bg-[#D6EFFF] hover:text-[#0284c7] border border-slate-200 transition disabled:opacity-50 cursor-pointer"
+                  >
+                    {formatRupiah(preset)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Amount Input */}
+            <div>
+              <label className="text-xs text-slate-700 font-bold mb-2 block uppercase tracking-wide">
+                Nominal Top Up (Rp)
+              </label>
+              <div className="relative">
+                <div className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
+                  <Wallet className="w-4 h-4 text-slate-400" />
+                </div>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={topUpAmount ? Number(topUpAmount).toLocaleString("id-ID") : ""}
+                  onChange={(e) => {
+                    const digits = e.target.value.replace(/\D/g, "");
+                    if (!digits) {
+                      setTopUpAmount("");
+                      return;
+                    }
+                    const capped = Math.min(Number(digits), 10000000);
+                    setTopUpAmount(String(capped));
+                  }}
+                  placeholder="Contoh: 50.000"
+                  className="w-full h-12 pl-10 pr-4 rounded-xl border border-slate-200 text-sm font-heading text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#5CC0F7] focus:border-transparent transition"
+                />
+              </div>
+            </div>
+
+            {/* Preview Total Balance - Always shown */}
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/60">
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-slate-600 font-medium">
+                  Total Saldo Setelah Top-Up:
+                </span>
+                <span className="font-heading font-bold text-base text-teal-600">
+                  {formatRupiah(topUpTarget.balance + (Number(topUpAmount) || 0))}
+                </span>
+              </div>
+            </div>
+
+            {/* Error Message */}
             {topUpError && (
-              <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{topUpError}</span>
               </div>
             )}
 
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 flex justify-between items-center text-xs">
-              <span className="text-slate-500">Saldo Saat Ini</span>
-              <span className="font-heading font-bold text-slate-900">
-                {formatRupiah(topUpTarget.balance)}
-              </span>
-            </div>
-
-            <Input
-              label="Nominal Top Up"
-              type="text"
-              inputMode="numeric"
-              value={topUpAmount ? Number(topUpAmount).toLocaleString("id-ID") : ""}
-              onChange={(e) => {
-                const digits = e.target.value.replace(/\D/g, "");
-                if (!digits) {
-                  setTopUpAmount("");
-                  return;
-                }
-                const capped = Math.min(Number(digits), 10000000);
-                setTopUpAmount(String(capped));
-              }}
-              placeholder="Masukan Nominal"
-            />
-
-            <div className="grid grid-cols-3 gap-2">
-              {[20000, 50000, 100000].map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => setTopUpAmount(String(preset))}
-                  className="py-2 rounded-xl text-xs font-heading font-semibold bg-slate-50 hover:bg-[#D6EFFF] hover:text-[#0284c7] border border-slate-200 transition cursor-pointer"
-                >
-                  {formatRupiah(preset)}
-                </button>
-              ))}
-            </div>
-
+            {/* Action Buttons */}
             <div className="flex gap-3 pt-2">
               <Button
                 type="button"
                 variant="outline"
                 size="md"
                 onClick={() => setTopUpTarget(null)}
-                className="flex-1 rounded-2xl h-11"
+                disabled={topUpLoading}
+                className="px-6 rounded-full h-11 font-heading font-semibold"
               >
                 Batal
               </Button>
@@ -839,9 +888,10 @@ export default function AdminTeachersPage() {
                 variant="primary"
                 size="md"
                 loading={topUpLoading}
-                className="flex-1 rounded-2xl h-11"
+                disabled={!topUpAmount || Number(topUpAmount) <= 0}
+                className="flex-1 rounded-full h-11 font-heading font-semibold"
               >
-                Konfirmasi Top Up
+                Konfirmasi & Tambah Saldo
               </Button>
             </div>
           </form>
