@@ -499,63 +499,13 @@ export default function LandingPage() {
           {/* Left: Static CSS Phone showing WhatsApp Bot (no animations!) */}
           <div className="flex justify-center relative order-2 lg:order-1">
             <PhoneMockup>
-                {/* WhatsApp Chat Header */}
-                <div className="bg-emerald-600 text-white p-3 flex items-center gap-2 shrink-0">
-                  <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center font-bold text-xs font-heading">
-                    KP
-                  </div>
-                  <div>
-                    <h4 className="font-heading font-bold text-[11px]">KantinPay Bot Official</h4>
-                    <p className="text-[8px] text-emerald-100">Akun WhatsApp Sekolah</p>
-                  </div>
-                </div>
-
-                {/* WhatsApp Chat Messages */}
-                <div className="flex-1 p-2.5 bg-[#ECE5DD]/40 overflow-y-auto space-y-2 text-[10px]">
-                  {/* User message */}
-                  <div className="flex justify-end">
-                    <div className="bg-[#DCF8C6] p-2 rounded-xl rounded-tr-xs shadow-2xs max-w-[190px] text-slate-800">
-                      <p className="font-bold">BAYAR</p>
-                      <span className="text-[8px] text-slate-400 block text-right">09:40</span>
-                    </div>
-                  </div>
-
-                  {/* Bot reply: Canteen menu */}
-                  <div className="flex justify-start">
-                    <div className="bg-white p-2 rounded-xl rounded-tl-xs shadow-2xs max-w-[210px] text-slate-800 space-y-0.5">
-                      <p className="font-bold text-emerald-700 text-[10px]">Silakan pilih kantin:</p>
-                      <p className="text-[9px] text-slate-600 leading-tight">
-                        1. Kantin 1 (Bu Nur)<br />
-                        2. Kantin 2 (Pak Joko)<br />
-                        3. Kantin 3 (Ibu Siti)<br />
-                        {canteenCount > 0 ? `...s/d Kantin ${canteenCount}` : "...semua kantin"}
-                      </p>
-                      <span className="text-[8px] text-slate-400 block text-right">09:40</span>
-                    </div>
-                  </div>
-
-                  {/* User reply */}
-                  <div className="flex justify-end">
-                    <div className="bg-[#DCF8C6] p-1.5 rounded-xl rounded-tr-xs shadow-2xs text-slate-800">
-                      <p className="font-bold">1</p>
-                      <span className="text-[8px] text-slate-400 block text-right">09:41</span>
-                    </div>
-                  </div>
-
-                  {/* Bot reply: Success */}
-                  <div className="flex justify-start">
-                    <div className="bg-white p-2 rounded-xl rounded-tl-xs shadow-2xs max-w-[210px] text-slate-800 space-y-0.5 border-l-3 border-emerald-500">
-                      <p className="font-bold text-emerald-700 text-[10px]">Pembayaran Berhasil!</p>
-                      <p className="text-[9px] text-slate-600">
-                        Kantin: <strong>Kantin 1</strong><br />
-                        Nominal: <strong>Rp 10.000</strong><br />
-                        Sisa saldo: <strong>Rp 75.000</strong>
-                      </p>
-                      <p className="text-[8px] text-slate-400">Terima kasih telah jajan di kantin.</p>
-                      <span className="text-[8px] text-slate-400 block text-right">09:41</span>
-                    </div>
-                  </div>
-                </div>
+              <div className="relative w-full h-full overflow-hidden bg-[#ECE5DD]">
+                <img
+                  src="/contohwa.webp"
+                  alt="Contoh Transaksi Bot WhatsApp KantinPay"
+                  className="w-full h-[108%] -mt-[5.5%] object-cover object-top select-none pointer-events-none"
+                />
+              </div>
             </PhoneMockup>
           </div>
 
