@@ -9,6 +9,10 @@ import { cn } from "@/lib/utils";
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
+// Persist last horizontal notch position across page mounts so the curved
+// cutout & floating circle glide smoothly between App Router navigations.
+let lastNotchCx: number | null = null;
+
 export interface CurvedNavItem {
   id: string;
   label: string;
@@ -110,10 +114,10 @@ export function CurvedMobileNav({
       ? INNER_PAD + ((activeIndex + 0.5) / items.length) * usableWidth
       : barWidth / 2;
 
-  const springCx = useSpring(targetCx, {
-    stiffness: 400,  // ✅ Increased for faster response
-    damping: 32,     // ✅ Increased damping to prevent overshoot
-    mass: 0.8,       // ✅ Lighter mass for quicker settlement
+  const springCx = useSpring(lastNotchCx ?? targetCx, {
+    stiffness: 380,
+    damping: 30,
+    mass: 0.8,
   });
 
   useEffect(() => {
@@ -144,8 +148,12 @@ export function CurvedMobileNav({
   }, [mounted]);
 
   useEffect(() => {
+    if (!mounted) return;
     springCx.set(targetCx);
-  }, [targetCx, springCx]);
+    if (hasActive && barWidth > 0) {
+      lastNotchCx = targetCx;
+    }
+  }, [targetCx, springCx, mounted, hasActive, barWidth]);
 
   // Update SVG path directly at 60fps without React re-renders
   useMotionValueEvent(springCx, "change", (latestCx) => {

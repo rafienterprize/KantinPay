@@ -16,6 +16,10 @@ import {
 } from "lucide-react";
 import { CurvedMobileNav, CurvedNavItem } from "@/components/navigation/CurvedMobileNav";
 
+// Persist the admin sliding-window start across route transitions so the bubble
+// glides naturally across slots 0 -> 1 -> 2 -> 3 and only shifts at edges.
+let lastAdminWindowStart = 0;
+
 interface BottomTabBarProps {
   role?: "student" | "admin" | "merchant";
   onOpenNotification?: () => void;
@@ -50,12 +54,25 @@ export function BottomTabBar({
     )
   );
 
-  // Sliding 4-item window across all 7 admin pages so the active page ALWAYS has the floating bubble
-  // and clicking adjacent tabs smoothly reveals the remaining pages, while Akun stays pinned on the right.
-  const adminWindowStart = Math.max(
-    0,
-    Math.min(currentAdminIdx - 1, allAdminPages.length - 4)
-  );
+  // Edge-triggered sticky 4-item window across all 7 admin pages:
+  // Keeps the active tab moving across slots (including center slot 2) so the
+  // curved bubble slides visibly, and shifts the window only when hitting an edge.
+  const maxStart = allAdminPages.length - 4; // 3
+  let adminWindowStart = lastAdminWindowStart;
+
+  if (currentAdminIdx <= 0) {
+    adminWindowStart = 0;
+  } else if (currentAdminIdx >= allAdminPages.length - 1) {
+    adminWindowStart = maxStart;
+  } else if (currentAdminIdx <= adminWindowStart) {
+    // Hit left edge -> reveal previous neighbors, placing active tab toward center
+    adminWindowStart = Math.max(0, currentAdminIdx - 2);
+  } else if (currentAdminIdx >= adminWindowStart + 3) {
+    // Hit right edge -> reveal next neighbors, placing active tab toward center
+    adminWindowStart = Math.min(maxStart, currentAdminIdx - 1);
+  }
+  lastAdminWindowStart = adminWindowStart;
+
   const visibleAdminPages = allAdminPages.slice(adminWindowStart, adminWindowStart + 4);
 
   const adminAccountTab: CurvedNavItem[] = onOpenAccount
