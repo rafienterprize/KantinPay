@@ -116,6 +116,12 @@ export async function POST(req: NextRequest) {
     }
 
     const finalBalance = result.remainingBalance ?? currentUser.balance;
+    const balanceUsed: number =
+      "balanceUsed" in result && typeof result.balanceUsed === "number" ? result.balanceUsed : 0;
+    const payLaterAmount: number =
+      "payLaterAmount" in result && typeof result.payLaterAmount === "number"
+        ? result.payLaterAmount
+        : 0;
     const refId = result.transaction?.id || "KP-WEB";
     const channelLabel = paymentMethod === "paylater" ? "PayLater Website" : "Website";
     const fmtNominal = `Rp ${numericAmount.toLocaleString("id-ID")}`;
@@ -125,7 +131,10 @@ export async function POST(req: NextRequest) {
     store.addNotification({
       userId: currentUser.id,
       title: `Pembayaran Berhasil (${channelLabel})`,
-      message: `Pembayaran ${fmtNominal} di ${canteen.name} berhasil. Sisa saldo: ${fmtSaldo}.`,
+      message:
+        paymentMethod === "paylater" && balanceUsed > 0
+          ? `Pembayaran ${fmtNominal} di ${canteen.name} berhasil (Saldo utama Rp ${balanceUsed.toLocaleString("id-ID")} + PayLater Rp ${payLaterAmount.toLocaleString("id-ID")}). Sisa saldo: ${fmtSaldo}.`
+          : `Pembayaran ${fmtNominal} di ${canteen.name} berhasil. Sisa saldo: ${fmtSaldo}.`,
       type: "success",
     });
 
@@ -188,6 +197,8 @@ export async function POST(req: NextRequest) {
       message: result.message,
       transaction: result.transaction,
       remainingBalance: finalBalance,
+      balanceUsed,
+      payLaterAmount,
       payLater: store.getStudentPayLater(currentUser.id),
       paymentMethod: paymentMethod || "balance",
     });

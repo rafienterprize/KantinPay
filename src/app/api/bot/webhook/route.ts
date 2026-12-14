@@ -636,9 +636,14 @@ export async function POST(req: NextRequest) {
       );
 
       if (method === "paylater" && pl) {
+        const balanceNote =
+          user.balance > 0
+            ? `\nℹ️ _Saldo utama kamu masih *${rupiah(user.balance)}*. Saldo utama akan terpakai lebih dulu, dan kekurangannya otomatis masuk PayLater._\n`
+            : "";
         return (
           `*Pilih kantin (Metode: PayLater)* 💳\n` +
-          `Sisa limit PayLater: *${rupiah(pl.remainingLimit)}*\n\n` +
+          `Sisa limit PayLater: *${rupiah(pl.remainingLimit)}*\n` +
+          `${balanceNote}\n` +
           `${lines.join("\n")}\n\n` +
           `Balas dengan angka *1-${list.length}*\nKetik *BATAL* untuk membatalkan.`
         );
@@ -655,6 +660,8 @@ export async function POST(req: NextRequest) {
       if (/^(PAYLATER|BAYAR\s+PAYLATER|PL)$/.test(upper) && sess.pendingPayLaterNominal) {
         const switchNominal = sess.pendingPayLaterNominal;
         const usedBefore = pl?.usedAmount || 0;
+        const balanceUsed = Math.max(0, Math.min(user.balance, switchNominal));
+        const shortfall = Math.max(0, switchNominal - balanceUsed);
         store.setBotSession(phone, {
           ...sess,
           step: "KONFIRMASI",
@@ -665,10 +672,13 @@ export async function POST(req: NextRequest) {
         return (
           `*Konfirmasi pembayaran PayLater* 💳\n\n` +
           `Kantin : ${sess.kantinNama}\n` +
-          `Metode : *PayLater*\n` +
-          `Nominal: *${rupiah(switchNominal)}*\n` +
-          `Total Tagihan PayLater: ${rupiah(usedBefore + switchNominal)}\n\n` +
-          `Ketik *YA* untuk bayar pakai PayLater, atau *BATAL* untuk membatalkan.`
+          `Total Belanja: *${rupiah(switchNominal)}*\n` +
+          (balanceUsed > 0
+            ? `• Saldo Utama Terpakai: *${rupiah(balanceUsed)}* (sisa Rp 0)\n` +
+              `• Kekurangan via PayLater: *+${rupiah(shortfall)}*\n`
+            : `• Metode: *PayLater Penuh*\n`) +
+          `• Total Tagihan PayLater Nanti: *${rupiah(usedBefore + shortfall)}*\n\n` +
+          `Ketik *YA* untuk bayar sekarang, atau *BATAL* untuk membatalkan.`
         );
       }
 
@@ -685,40 +695,72 @@ export async function POST(req: NextRequest) {
 
       const isPayLater = sess.paymentMethod === "paylater";
       if (isPayLater && pl) {
-        if (nominal > pl.remainingLimit) {
+        // PayLater cannot be used if main balance already covers the purchase
+        if (user.balance >= nominal) {
+          store.setBotSession(phone, {
+            ...sess,
+            step: "KONFIRMASI",
+            paymentMethod: "balance",
+            nominal,
+            pendingPayLaterNominal: undefined,
+          });
           return (
-            `Sisa limit PayLater tidak cukup.\nSisa limit kamu: *${rupiah(pl.remainingLimit)}*\n\n` +
-            `Masukkan nominal lain, atau ketik *BATAL*.`
+            `ℹ️ Saldo utama kamu (*${rupiah(user.balance)}*) masih mencukupi untuk transaksi ini.\n` +
+            `PayLater hanya digunakan saat saldo utama habis atau kurang.\n\n` +
+            `*Konfirmasi pembayaran (Saldo Utama)*\n` +
+            `Kantin : ${sess.kantinNama}\n` +
+            `Nominal: *${rupiah(nominal)}*\n` +
+            `Sisa saldo: *${rupiah(user.balance - nominal)}*\n\n` +
+            `Ketik *YA* untuk bayar pakai saldo utama, atau *BATAL* untuk membatalkan.`
+          );
+        }
+
+        const balanceUsed = Math.max(0, Math.min(user.balance, nominal));
+        const shortfall = nominal - balanceUsed;
+        if (shortfall > pl.remainingLimit) {
+          return (
+            `Kekurangan pembayaran (*${rupiah(shortfall)}*) melebihi sisa limit PayLater kamu (*${rupiah(pl.remainingLimit)}*).\n\n` +
+            `Silakan *Top Up* saldo ke Ketua Kelas / Loket Koperasi, masukkan nominal lain, atau ketik *BATAL*.`
           );
         }
         store.setBotSession(phone, { ...sess, step: "KONFIRMASI", nominal });
         return (
           `*Konfirmasi pembayaran PayLater* 💳\n\n` +
           `Kantin : ${sess.kantinNama}\n` +
-          `Metode : *PayLater*\n` +
-          `Nominal: *${rupiah(nominal)}*\n` +
-          `Total Tagihan PayLater: ${rupiah(pl.usedAmount + nominal)}\n\n` +
-          `Ketik *YA* untuk bayar pakai PayLater, atau *BATAL* untuk membatalkan.`
+          `Total Belanja: *${rupiah(nominal)}*\n` +
+          (balanceUsed > 0
+            ? `• Saldo Utama Terpakai: *${rupiah(balanceUsed)}* (sisa Rp 0)\n` +
+              `• Kekurangan via PayLater: *+${rupiah(shortfall)}*\n`
+            : `• Metode: *PayLater Penuh*\n`) +
+          `• Total Tagihan PayLater Nanti: *${rupiah(pl.usedAmount + shortfall)}*\n\n` +
+          `Ketik *YA* untuk bayar sekarang, atau *BATAL* untuk membatalkan.`
         );
       }
 
       if (nominal > user.balance) {
+        const balanceUsed = Math.max(0, Math.min(user.balance, nominal));
+        const shortfall = nominal - balanceUsed;
         if (
           user.role === "student" &&
           pl &&
           !pl.isBalanceFrozen &&
           !pl.isCooldownActive &&
-          pl.remainingLimit >= nominal
+          pl.remainingLimit >= shortfall
         ) {
           store.setBotSession(phone, { ...sess, pendingPayLaterNominal: nominal });
           return (
-            `Saldo utama tidak cukup.\n` +
-            `• Saldo utama: *${rupiah(user.balance)}*\n` +
+            `Saldo utama kamu tidak cukup untuk bayar *${rupiah(nominal)}*.\n` +
+            (balanceUsed > 0
+              ? `• Saldo utama terpakai: *${rupiah(balanceUsed)}* (sisa Rp 0)\n` +
+                `• Kekurangan via PayLater: *+${rupiah(shortfall)}*\n`
+              : `• Saldo utama: *Rp 0*\n• Nominal PayLater: *${rupiah(shortfall)}*\n`) +
             `• Sisa limit PayLater: *${rupiah(pl.remainingLimit)}*\n\n` +
-            `Ketik *PAYLATER* untuk lanjut bayar *${rupiah(nominal)}* memakai PayLater, masukkan nominal lain, atau ketik *BATAL*.`
+            `Pilih opsi:\n` +
+            `1. Ketik *PAYLATER* untuk lanjut bayar\n` +
+            `2. Ketik *BATAL* jika ingin *Top Up* dulu ke Ketua Kelas / Loket Koperasi`
           );
         }
-        return `Saldo tidak cukup.\nSaldo kamu: *${rupiah(user.balance)}*\n\nMasukkan nominal lain, atau ketik *BATAL*.`;
+        return `Saldo tidak cukup.\nSaldo kamu: *${rupiah(user.balance)}*\n\nSilakan Top Up ke Ketua Kelas / Loket Koperasi, masukkan nominal lain, atau ketik *BATAL*.`;
       }
 
       store.setBotSession(phone, {
@@ -1029,6 +1071,14 @@ export async function POST(req: NextRequest) {
           }
 
           const finalBalance = result.remainingBalance ?? user.balance;
+          const balanceUsed: number =
+            "balanceUsed" in result && typeof result.balanceUsed === "number"
+              ? result.balanceUsed
+              : 0;
+          const payLaterAmount: number =
+            "payLaterAmount" in result && typeof result.payLaterAmount === "number"
+              ? result.payLaterAmount
+              : nominal;
           const refId = result.transaction?.id || "KP-WA";
           const channelLabel = isPayLater ? "PayLater WhatsApp" : "WhatsApp";
           const fmtNominal = rupiah(nominal);
@@ -1040,7 +1090,9 @@ export async function POST(req: NextRequest) {
             userId: user.id,
             title: `Pembayaran Berhasil (${channelLabel})`,
             message: isPayLater
-              ? `Pembayaran PayLater ${fmtNominal} di ${canteen.name} berhasil. Total tagihan PayLater: ${rupiah(latestPl?.usedAmount ?? nominal)}.`
+              ? balanceUsed > 0
+                ? `Pembayaran ${fmtNominal} di ${canteen.name} berhasil (Saldo utama ${rupiah(balanceUsed)} + PayLater ${rupiah(payLaterAmount)}). Total tagihan PayLater: ${rupiah(latestPl?.usedAmount ?? payLaterAmount)}.`
+                : `Pembayaran PayLater ${fmtNominal} di ${canteen.name} berhasil. Total tagihan PayLater: ${rupiah(latestPl?.usedAmount ?? nominal)}.`
               : `Pembayaran ${fmtNominal} di ${canteen.name} berhasil. Sisa saldo: ${fmtSaldo}.`,
             type: "success",
           });
@@ -1082,13 +1134,17 @@ export async function POST(req: NextRequest) {
             replyMessage =
               `*Pembayaran PayLater berhasil* ✅\n\n` +
               `Kantin : ${canteen.name}\n` +
-              `Nominal: *${fmtNominal}*\n` +
+              `Total Belanja: *${fmtNominal}*\n` +
+              (balanceUsed > 0
+                ? `• Saldo Utama Terpakai: *${rupiah(balanceUsed)}*\n` +
+                  `• Masuk Tagihan PayLater: *+${rupiah(payLaterAmount)}*\n`
+                : `• Masuk Tagihan PayLater: *+${rupiah(payLaterAmount)}*\n`) +
               `Total Tagihan PayLater: *${rupiah(latestPl.usedAmount)}*\n` +
               `Sisa Limit PayLater: *${rupiah(latestPl.remainingLimit)}*\n` +
               (dueLabel
                 ? `Bayar Sebelum: *${dueLabel}*${latestPl.currentDueDays ? ` (${latestPl.currentDueDays} hari)` : ""}\n`
                 : "") +
-              `Saldo Asli: ${fmtSaldo}\n` +
+              `Sisa Saldo Utama: *${fmtSaldo}*\n` +
               `Ref: ${refId}\n\n` +
               (latestPl.isBalanceFrozen
                 ? `⚠️ *Limit PayLater kamu sudah mencapai batas maksimal (${rupiah(latestPl.maxLimit)}).* Saldo utama dibekukan sementara sampai tagihan dilunasi penuh di Ketua Kelas atau Loket Koperasi (setelah lunas penuh akan berlaku jeda 7 hari).`

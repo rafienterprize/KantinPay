@@ -108,6 +108,12 @@ export async function POST(req: NextRequest) {
     }
 
     const finalBalance = result.remainingBalance ?? student.balance;
+    const balanceUsed: number =
+      "balanceUsed" in result && typeof result.balanceUsed === "number" ? result.balanceUsed : 0;
+    const payLaterAmount: number =
+      "payLaterAmount" in result && typeof result.payLaterAmount === "number"
+        ? result.payLaterAmount
+        : 0;
     const refId = result.transaction?.id || "KP-WA";
     const channelLabel = isPayLater ? "PayLater WhatsApp" : "WhatsApp";
     const fmtNominal = `Rp ${numericAmount.toLocaleString("id-ID")}`;
@@ -120,7 +126,9 @@ export async function POST(req: NextRequest) {
       userId: student.id,
       title: `Pembayaran Berhasil (${channelLabel})`,
       message: isPayLater
-        ? `Pembayaran PayLater ${fmtNominal} di ${canteen.name} berhasil. Total tagihan PayLater: Rp ${(latestPayLater?.usedAmount ?? numericAmount).toLocaleString("id-ID")}.`
+        ? balanceUsed > 0
+          ? `Pembayaran ${fmtNominal} di ${canteen.name} berhasil (Saldo utama Rp ${balanceUsed.toLocaleString("id-ID")} + PayLater Rp ${payLaterAmount.toLocaleString("id-ID")}). Total tagihan PayLater: Rp ${(latestPayLater?.usedAmount ?? payLaterAmount).toLocaleString("id-ID")}.`
+          : `Pembayaran PayLater ${fmtNominal} di ${canteen.name} berhasil. Total tagihan PayLater: Rp ${(latestPayLater?.usedAmount ?? numericAmount).toLocaleString("id-ID")}.`
         : `Pembayaran ${fmtNominal} di ${canteen.name} berhasil. Sisa saldo: ${fmtSaldo}.`,
       type: "success",
     });
@@ -173,6 +181,8 @@ export async function POST(req: NextRequest) {
             usedAmount: latestPayLater.usedAmount,
             remainingLimit: latestPayLater.remainingLimit,
             maxLimit: latestPayLater.maxLimit,
+            balanceUsed,
+            payLaterAmount,
             dueDateLabel,
             dueDays: latestPayLater.currentDueDays,
             isBalanceFrozen: latestPayLater.isBalanceFrozen,

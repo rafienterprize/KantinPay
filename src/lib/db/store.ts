@@ -1533,6 +1533,8 @@ class DataStore {
     transaction?: Transaction;
     payLater?: StudentPayLaterStatus;
     remainingBalance?: number;
+    balanceUsed?: number;
+    payLaterAmount?: number;
   } {
     this.ensurePayLaterState();
     if (amount <= 0) {
@@ -1555,6 +1557,18 @@ class DataStore {
       };
     }
 
+    // PayLater can ONLY be used when main balance is exhausted or insufficient.
+    // Main balance is always consumed first, and only the remaining shortfall uses PayLater.
+    if (student.balance >= amount) {
+      return {
+        success: false,
+        message: `Saldo utama Anda (Rp${student.balance.toLocaleString("id-ID")}) masih mencukupi untuk transaksi ini. PayLater hanya dapat digunakan saat saldo utama habis atau kurang.`,
+      };
+    }
+
+    const balanceUsed = Math.max(0, Math.min(student.balance, amount));
+    const payLaterAmount = amount - balanceUsed;
+
     const status = this.getStudentPayLater(student.id);
     if (!status.canUsePayLater) {
       return {
@@ -1563,10 +1577,10 @@ class DataStore {
       };
     }
 
-    if (amount > status.remainingLimit) {
+    if (payLaterAmount > status.remainingLimit) {
       return {
         success: false,
-        message: `Nominal melebihi sisa limit PayLater Anda (Sisa limit: Rp${status.remainingLimit.toLocaleString("id-ID")} dari maksimal Rp${status.maxLimit.toLocaleString("id-ID")}).`,
+        message: `Kekurangan pembayaran (Rp${payLaterAmount.toLocaleString("id-ID")}) melebihi sisa limit PayLater Anda (Sisa limit: Rp${status.remainingLimit.toLocaleString("id-ID")} dari maksimal Rp${status.maxLimit.toLocaleString("id-ID")}).`,
       };
     }
 
@@ -1597,8 +1611,8 @@ class DataStore {
 
     const baseCycleUsed = status.cycleUsedAmount ?? status.usedAmount;
     const nextBorrowCount = status.borrowCount + 1;
-    const nextUsedAmount = status.usedAmount + amount;
-    const nextCycleUsedAmount = baseCycleUsed + amount;
+    const nextUsedAmount = status.usedAmount + payLaterAmount;
+    const nextCycleUsedAmount = baseCycleUsed + payLaterAmount;
     const nextCycleResetAt =
       baseCycleUsed === 0 || !status.cycleResetAt
         ? this.getNextMondayWibIso()
@@ -1621,6 +1635,11 @@ class DataStore {
 
     const hitLimit = nextCycleUsedAmount >= cfg.maxLimit;
 
+    // Consume remaining main balance first (becomes Rp 0), shortfall goes to PayLater
+    if (balanceUsed > 0) {
+      student.balance = Math.max(0, student.balance - balanceUsed);
+    }
+
     const updatedRecord: StudentPayLaterRecord = {
       studentId: student.id,
       usedAmount: nextUsedAmount,
@@ -1639,10 +1658,15 @@ class DataStore {
 
     this.payLaterRecords.set(student.id, updatedRecord);
 
-    // Credit canteen sales immediately
+    // Credit canteen full purchase amount immediately
     canteen.dailyTotal += amount;
     canteen.dailyCount += 1;
     canteen.updatedAt = new Date().toISOString();
+
+    const splitPrefix =
+      balanceUsed > 0
+        ? `[Saldo Rp${balanceUsed.toLocaleString("id-ID")} + PayLater Rp${payLaterAmount.toLocaleString("id-ID")}]`
+        : `[PayLater]`;
 
     const txRef = `PL-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.floor(1000 + Math.random() * 9000)}`;
     const transaction: Transaction = {
@@ -1657,8 +1681,8 @@ class DataStore {
       amount,
       status: "success",
       description: description
-        ? `[PayLater] ${description}`
-        : `[PayLater] Jajan di ${canteen.name}`,
+        ? `${splitPrefix} ${description}`
+        : `${splitPrefix} Jajan di ${canteen.name}`,
       createdAt: new Date().toISOString(),
     };
     this.transactions.unshift(transaction);
@@ -1671,9 +1695,12 @@ class DataStore {
       studentNis: student.studentId || "-",
       className: student.className || "-",
       action: "borrow",
-      amount,
+      amount: payLaterAmount,
       remainingAfter: nextUsedAmount,
-      note: `PayLater ke ${canteen.name} (Batas bayar: ${nextDueDays} hari)${hitLimit ? " — Limit mentok, saldo dibekukan" : ""}`,
+      note:
+        balanceUsed > 0
+          ? `PayLater Rp${payLaterAmount.toLocaleString("id-ID")} (+ Saldo Rp${balanceUsed.toLocaleString("id-ID")}) ke ${canteen.name} (Batas bayar: ${nextDueDays} hari)${hitLimit ? " — Limit mentok, saldo dibekukan" : ""}`
+          : `PayLater ke ${canteen.name} (Batas bayar: ${nextDueDays} hari)${hitLimit ? " — Limit mentok, saldo dibekukan" : ""}`,
       createdAt: new Date().toISOString(),
     });
 
@@ -1683,7 +1710,9 @@ class DataStore {
       title: hitLimit ? "Limit PayLater Mentok (Saldo Dibekukan)" : "Pembayaran PayLater Berhasil",
       message: hitLimit
         ? `Tagihan PayLater Anda mencapai batas maksimal Rp${cfg.maxLimit.toLocaleString("id-ID")}. Saldo utama dibekukan sementara sampai tagihan PayLater dilunasi di Koperasi.`
-        : `PayLater Rp${amount.toLocaleString("id-ID")} di ${canteen.name} berhasil. Total tagihan: Rp${nextUsedAmount.toLocaleString("id-ID")} (batas bayar: ${nextDueDays} hari).`,
+        : balanceUsed > 0
+        ? `Pembayaran Rp${amount.toLocaleString("id-ID")} di ${canteen.name} berhasil (Saldo utama Rp${balanceUsed.toLocaleString("id-ID")} + PayLater Rp${payLaterAmount.toLocaleString("id-ID")}). Total tagihan PayLater: Rp${nextUsedAmount.toLocaleString("id-ID")} (batas bayar: ${nextDueDays} hari).`
+        : `PayLater Rp${payLaterAmount.toLocaleString("id-ID")} di ${canteen.name} berhasil. Total tagihan: Rp${nextUsedAmount.toLocaleString("id-ID")} (batas bayar: ${nextDueDays} hari).`,
       type: hitLimit ? "warning" : "info",
       createdAt: new Date().toISOString(),
     });
@@ -1693,11 +1722,15 @@ class DataStore {
     return {
       success: true,
       message: hitLimit
-        ? `Pembayaran PayLater berhasil. Limit Rp${cfg.maxLimit.toLocaleString("id-ID")} tercapai — saldo dibekukan sampai tagihan lunas.`
-        : `Pembayaran PayLater Rp${amount.toLocaleString("id-ID")} di ${canteen.name} berhasil! Batas pelunasan: ${nextDueDays} hari.`,
+        ? `Pembayaran berhasil. Limit PayLater Rp${cfg.maxLimit.toLocaleString("id-ID")} tercapai — saldo dibekukan sampai tagihan lunas.`
+        : balanceUsed > 0
+        ? `Pembayaran Rp${amount.toLocaleString("id-ID")} berhasil (Saldo utama Rp${balanceUsed.toLocaleString("id-ID")} + PayLater Rp${payLaterAmount.toLocaleString("id-ID")})! Batas pelunasan: ${nextDueDays} hari.`
+        : `Pembayaran PayLater Rp${payLaterAmount.toLocaleString("id-ID")} di ${canteen.name} berhasil! Batas pelunasan: ${nextDueDays} hari.`,
       transaction,
       payLater: freshStatus,
       remainingBalance: student.balance,
+      balanceUsed,
+      payLaterAmount,
     };
   }
 
