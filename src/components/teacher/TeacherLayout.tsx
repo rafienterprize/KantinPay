@@ -9,7 +9,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import {
   LayoutDashboard,
-  Wallet,
+  CreditCard,
   Users,
   Bell,
   User,
@@ -24,6 +24,7 @@ import {
 import { NotificationItem } from "@/types";
 import { cn } from "@/lib/utils";
 import { useRealtimeSync } from "@/hooks/useRealtimeSync";
+import { CurvedMobileNav, CurvedNavItem } from "@/components/navigation/CurvedMobileNav";
 
 interface TeacherLayoutUser {
   id: string;
@@ -44,6 +45,9 @@ interface TeacherLayoutProps {
   onSearchChange?: (val: string) => void;
 }
 
+// Module-level cache prevents sidebar text/role/department from flickering between routes
+let cachedTeacherUser: TeacherLayoutUser | null = null;
+
 export function TeacherLayout({
   children,
   user: propUser,
@@ -51,7 +55,9 @@ export function TeacherLayout({
   onSearchChange,
 }: TeacherLayoutProps) {
   const pathname = usePathname();
-  const [currentUser, setCurrentUser] = useState<TeacherLayoutUser | null>(propUser || null);
+  const [currentUser, setCurrentUser] = useState<TeacherLayoutUser | null>(
+    propUser || cachedTeacherUser
+  );
   const [liveNotifications, setLiveNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notificationOpen, setNotificationOpen] = useState(false);
@@ -60,7 +66,10 @@ export function TeacherLayout({
   const [accountDeletedOpen, setAccountDeletedOpen] = useState(false);
 
   useEffect(() => {
-    if (propUser) setCurrentUser(propUser);
+    if (propUser) {
+      cachedTeacherUser = propUser;
+      setCurrentUser(propUser);
+    }
   }, [propUser]);
 
   const fetchSessionAndNotifs = React.useCallback(async () => {
@@ -83,6 +92,7 @@ export function TeacherLayout({
       if (meRes.ok) {
         const meData = await meRes.json();
         if (meData.user) {
+          cachedTeacherUser = meData.user;
           setCurrentUser(meData.user);
           document.title = meData.user.isDepartmentCoordinator
             ? "Dashboard Koordinator Guru"
@@ -123,6 +133,7 @@ export function TeacherLayout({
   };
 
   const handleLogout = async () => {
+    cachedTeacherUser = null;
     try {
       await fetch("/api/auth/logout", { method: "POST" });
     } catch {
@@ -133,7 +144,7 @@ export function TeacherLayout({
 
   const navItems = [
     { label: "Beranda", href: "/teacher", icon: LayoutDashboard },
-    { label: "Bayar Kantin", href: "/teacher/pay", icon: Wallet },
+    { label: "Bayar Kantin", href: "/teacher/pay", icon: CreditCard },
     {
       label: currentUser?.isDepartmentCoordinator ? "Rekan Guru & Top-Up" : "Rekan Guru",
       href: "/teacher/colleagues",
@@ -141,10 +152,35 @@ export function TeacherLayout({
     },
   ];
 
+  const mobileTabs: CurvedNavItem[] = [
+    { id: "tch-home", label: "Beranda", href: "/teacher", icon: LayoutDashboard },
+    { id: "tch-pay", label: "Bayar", href: "/teacher/pay", icon: CreditCard },
+    { id: "tch-colleagues", label: "Rekan", href: "/teacher/colleagues", icon: Users },
+    {
+      id: "tch-notif",
+      label: "Notif",
+      onClick: openNotifications,
+      icon: Bell,
+      badgeCount: unreadCount,
+    },
+    {
+      id: "tch-account",
+      label: "Akun",
+      onClick: () => setAccountOpen(true),
+      icon: User,
+    },
+  ];
+
+  const activeMobileTab = mobileTabs.find((tab) => {
+    if (!tab.href) return false;
+    if (tab.href === "/teacher") return pathname === "/teacher";
+    return pathname === tab.href || pathname.startsWith(`${tab.href}/`);
+  });
+
   return (
     <div className="min-h-screen md:h-dvh md:overflow-hidden bg-[#F8FAFC] flex flex-col selection:bg-[#D6EFFF]">
-      {/* Top Navbar */}
-      <header className="sticky top-0 md:static z-30 h-16 shrink-0 bg-white/95 backdrop-blur-md border-b border-[#D1D1D1]/60 px-4 sm:px-6 flex items-center justify-between gap-4">
+      {/* Top Navbar (Identical to StudentLayout & AdminNavbar) */}
+      <header className="sticky top-0 md:static z-30 h-16 shrink-0 bg-white border-b border-[#D1D1D1]/60 px-4 sm:px-6 flex items-center justify-between gap-4">
         <Link href="/teacher" className="flex items-center gap-2.5 group shrink-0">
           <div className="w-10 h-10 rounded-xl overflow-hidden shadow-2xs group-hover:scale-105 transition-transform">
             <Image
@@ -155,21 +191,21 @@ export function TeacherLayout({
               className="w-full h-full object-cover"
             />
           </div>
-          <span className="font-heading font-bold text-lg tracking-tight text-slate-900">
+          <span className="font-heading font-bold text-xl tracking-tight text-slate-900">
             Kantin<span className="text-[#5CC0F7]">Pay</span>
           </span>
         </Link>
 
         {onSearchChange && (
-          <div className="hidden sm:flex items-center flex-1 max-w-md ml-auto">
+          <div className="w-36 sm:w-64 md:w-80">
             <div className="relative w-full">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="Cari rekan guru atau transaksi..."
-                className="w-full pl-10 pr-4 py-2 rounded-2xl bg-slate-50 border border-slate-200/80 text-xs focus:outline-none focus:border-[#5CC0F7] focus:bg-white transition"
+                placeholder="Cari..."
+                className="w-full h-10 pl-10 pr-4 py-1.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:border-[#5CC0F7] focus:bg-white transition"
               />
             </div>
           </div>
@@ -178,56 +214,66 @@ export function TeacherLayout({
 
       {/* Main Container */}
       <div className="flex flex-1 md:min-h-0 md:overflow-hidden">
-        {/* Desktop & Tablet Locked Sidebar */}
+        {/* Desktop & Tablet Locked Sidebar (Identical to StudentLayout & AdminSidebar) */}
         <aside
           data-lenis-prevent
-          className="hidden md:flex w-64 h-full bg-white border-r border-[#D1D1D1]/60 flex-col justify-between shrink-0 py-6 px-4 select-none z-20 overflow-hidden"
+          className="hidden md:flex w-64 h-full border-r border-[#D1D1D1]/60 bg-white flex-col justify-between shrink-0 p-4 select-none z-20 overflow-hidden"
         >
-          <div className="space-y-6 overflow-y-auto no-scrollbar overscroll-contain flex-1 min-h-0">
-            <div>
-              <p className="px-3.5 mb-2 text-[10px] font-heading font-bold text-slate-400 uppercase tracking-wider">
-                Menu Utama Guru
-              </p>
-              <nav className="space-y-1">
-                {navItems.map((item) => {
-                  const Icon = item.icon;
-                  const isActive =
-                    item.href === "/teacher"
-                      ? pathname === "/teacher"
-                      : pathname.startsWith(item.href);
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
+          <div className="space-y-1.5 overflow-y-auto no-scrollbar overscroll-contain flex-1 min-h-0">
+            <p className="px-3 py-1 text-[10px] font-heading font-semibold text-slate-400 uppercase tracking-wider">
+              {currentUser?.isDepartmentCoordinator ? "Menu Koordinator Guru" : "Menu Utama Guru"}
+            </p>
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive =
+                item.href === "/teacher"
+                  ? pathname === "/teacher"
+                  : pathname.startsWith(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs font-heading font-semibold transition-all duration-150",
+                    isActive
+                      ? "bg-[#D6EFFF] text-slate-900 shadow-2xs border border-[#5CC0F7]/40 font-bold"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  )}
+                >
+                  <div className="flex items-center gap-3">
+                    <Icon
                       className={cn(
-                        "flex items-center gap-3 px-3.5 py-3 rounded-2xl text-xs font-heading font-semibold transition-all duration-150",
-                        isActive
-                          ? "bg-[#D6EFFF] text-[#0284c7] shadow-2xs"
-                          : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                        "w-4 h-4 shrink-0",
+                        isActive ? "text-[#0284c7]" : "text-slate-400"
                       )}
-                    >
-                      <Icon className="w-4 h-4 shrink-0" />
-                      <span>{item.label}</span>
-                    </Link>
-                  );
-                })}
-              </nav>
-            </div>
+                    />
+                    <span>{item.label}</span>
+                  </div>
+                </Link>
+              );
+            })}
 
             {currentUser?.department && (
-              <div className="px-3.5 py-3 rounded-2xl bg-[#D6EFFF]/45 border border-[#5CC0F7]/30">
-                <span className="text-[10px] font-heading font-bold text-[#0284c7] uppercase tracking-wider block">
-                  Kelompok Guru
-                </span>
-                <span className="text-xs font-heading font-bold text-slate-900 mt-0.5 block">
+              <div className="mt-4 mx-1 p-3 rounded-2xl bg-[#D6EFFF]/40 border border-[#5CC0F7]/30 space-y-1">
+                <div className="flex items-center gap-1.5 text-[10px] font-heading font-semibold text-[#0284c7] uppercase tracking-wider">
+                  <Briefcase className="w-3.5 h-3.5" />
+                  <span>Kelompok Guru</span>
+                </div>
+                <p className="text-xs font-heading font-bold text-slate-900">
                   {currentUser.department}
-                </span>
+                </p>
+                {currentUser.isDepartmentCoordinator && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-heading font-semibold text-[#0284c7] bg-[#D6EFFF] border border-[#5CC0F7]/40 px-2 py-0.5 rounded-full">
+                    <Crown className="w-3 h-3" />
+                    Koordinator
+                  </span>
+                )}
               </div>
             )}
           </div>
 
-          <div className="space-y-1 pt-4 border-t border-slate-100 mt-auto shrink-0">
-            <p className="px-3.5 mb-2 text-[10px] font-heading font-bold text-slate-400 uppercase tracking-wider">
+          <div className="pt-4 border-t border-slate-100 space-y-1.5 mt-auto shrink-0">
+            <p className="px-3 py-1 text-[10px] font-heading font-semibold text-slate-400 uppercase tracking-wider">
               Pengaturan
             </p>
             <button
@@ -255,7 +301,7 @@ export function TeacherLayout({
                 <User className="w-4 h-4 text-slate-400" />
                 Akun
               </span>
-              <span className="text-[10px] text-slate-400 font-normal">
+              <span className="text-[10px] text-slate-400">
                 {currentUser?.isDepartmentCoordinator ? "Koordinator" : "Guru"}
               </span>
             </button>
@@ -263,9 +309,9 @@ export function TeacherLayout({
             <button
               type="button"
               onClick={() => setLogoutOpen(true)}
-              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-heading font-semibold text-rose-500 hover:bg-rose-50 transition text-left cursor-pointer"
+              className="w-full flex items-center gap-3 px-3.5 py-2 rounded-2xl text-xs font-heading font-semibold text-rose-600 hover:bg-rose-50 transition text-left cursor-pointer"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-4 h-4 text-rose-500" />
               Keluar Portal
             </button>
           </div>
@@ -287,50 +333,12 @@ export function TeacherLayout({
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 px-3 py-2 flex items-center justify-around z-30">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const isActive =
-            item.href === "/teacher"
-              ? pathname === "/teacher"
-              : pathname.startsWith(item.href);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-[10px] font-heading font-semibold",
-                isActive ? "text-[#0284c7]" : "text-slate-500"
-              )}
-            >
-              <Icon className="w-4 h-4" />
-              <span>{item.label.split(" ")[0]}</span>
-            </Link>
-          );
-        })}
-        <button
-          type="button"
-          onClick={openNotifications}
-          className="relative flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-[10px] font-heading font-semibold text-slate-500"
-        >
-          <Bell className="w-4 h-4" />
-          <span>Notif</span>
-          {unreadCount > 0 && (
-            <span className="absolute top-0 right-1 w-4 h-4 rounded-full bg-[#5CC0F7] text-white text-[9px] flex items-center justify-center font-bold">
-              {unreadCount}
-            </span>
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={() => setAccountOpen(true)}
-          className="flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-[10px] font-heading font-semibold text-slate-500"
-        >
-          <User className="w-4 h-4" />
-          <span>Akun</span>
-        </button>
-      </nav>
+      {/* Mobile Curved Bottom Navigation (Identical to Student/Admin/Merchant) */}
+      <CurvedMobileNav
+        items={mobileTabs}
+        activeId={activeMobileTab?.id || mobileTabs[0].id}
+        zIndexClass="z-40"
+      />
 
       {/* Notification Modal */}
       <Modal
