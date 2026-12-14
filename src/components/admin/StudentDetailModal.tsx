@@ -407,9 +407,6 @@ export function StudentDetailModal({
               </span>
             </div>
           </div>
-          <span className="text-xs text-[#0284c7] font-heading font-semibold px-3 py-1 rounded-full bg-white/80 border border-[#5CC0F7]/30">
-            Status: {editedStudent.balance >= 50000 ? "Aman" : "Perlu Top Up"}
-          </span>
         </div>
 
         {/* Feedback message */}
