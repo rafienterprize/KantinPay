@@ -318,8 +318,15 @@ export default function StudentsPage() {
                           {student.whatsappNumber}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 text-right font-heading font-bold text-sm text-slate-900">
-                        {formatRupiah(student.balance)}
+                      <td className="py-3.5 px-4 text-right font-heading font-bold text-sm">
+                        <span className={student.isBalanceFrozen ? "text-rose-600" : "text-slate-900"}>
+                          {formatRupiah(student.balance)}
+                        </span>
+                        {student.isBalanceFrozen && (
+                          <span className="block text-[10px] font-semibold text-rose-500">
+                            Dibekukan
+                          </span>
+                        )}
                       </td>
                       <td className="py-3.5 px-5 text-right">
                         <Button

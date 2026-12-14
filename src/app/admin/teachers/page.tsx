@@ -25,6 +25,7 @@ import {
   Phone,
   Mail,
   Lock,
+  Unlock,
   Save,
   Users,
   ChevronLeft,
@@ -89,6 +90,37 @@ export default function AdminTeachersPage() {
   const [showEditPass, setShowEditPass] = useState(false);
   const [showEditConfirmPass, setShowEditConfirmPass] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
+  const [unfreezingTeacher, setUnfreezingTeacher] = useState(false);
+
+  const handleUnfreezeTeacher = async () => {
+    if (!editTarget) return;
+    setUnfreezingTeacher(true);
+    setEditError("");
+    setEditSuccess("");
+    try {
+      const res = await fetch(`/api/admin/teachers/${editTarget.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "unfreeze" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setEditError(data.error || "Gagal membuka bekuan saldo guru.");
+        return;
+      }
+      setEditTarget((prev) =>
+        prev
+          ? { ...prev, isBalanceFrozen: false, balanceFreezeReason: null }
+          : prev
+      );
+      setEditSuccess(data.message || "Bekuan saldo guru berhasil dibuka.");
+      fetchTeachers(true);
+    } catch {
+      setEditError("Terjadi kesalahan jaringan saat membuka bekuan saldo.");
+    } finally {
+      setUnfreezingTeacher(false);
+    }
+  };
 
   // Top-up modal
   const [topUpTarget, setTopUpTarget] = useState<SafeTeacher | null>(null);
@@ -468,8 +500,15 @@ export default function AdminTeachersPage() {
                           {t.whatsappNumber}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 text-right font-heading font-bold text-sm text-slate-900">
-                        {formatRupiah(t.balance)}
+                      <td className="py-3.5 px-4 text-right font-heading font-bold text-sm">
+                        <span className={t.isBalanceFrozen ? "text-rose-600" : "text-slate-900"}>
+                          {formatRupiah(t.balance)}
+                        </span>
+                        {t.isBalanceFrozen && (
+                          <span className="block text-[10px] font-semibold text-rose-500">
+                            Dibekukan
+                          </span>
+                        )}
                       </td>
                       <td className="py-3.5 px-5 text-right">
                         <Button
@@ -991,21 +1030,68 @@ export default function AdminTeachersPage() {
               </div>
             </div>
 
-            {/* Balance Information (Compact Horizontal Card) */}
-            <div className="px-4 py-3 bg-[#D6EFFF]/50 rounded-2xl border border-[#5CC0F7]/40 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-white/80 text-[#0284c7] flex items-center justify-center shrink-0">
-                  <Wallet className="w-4 h-4" />
+            {/* Balance Information (Red with Reason & Admin Unlock Button if Frozen) */}
+            <div
+              className={`px-4 py-3.5 rounded-2xl border space-y-2.5 ${
+                editTarget.isBalanceFrozen
+                  ? "bg-rose-50 border-rose-300"
+                  : "bg-[#D6EFFF]/50 border-[#5CC0F7]/40"
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                      editTarget.isBalanceFrozen
+                        ? "bg-rose-600 text-white"
+                        : "bg-white/80 text-[#0284c7]"
+                    }`}
+                  >
+                    {editTarget.isBalanceFrozen ? (
+                      <Lock className="w-4 h-4" />
+                    ) : (
+                      <Wallet className="w-4 h-4" />
+                    )}
+                  </div>
+                  <div>
+                    <span
+                      className={`text-[11px] font-heading font-semibold block ${
+                        editTarget.isBalanceFrozen ? "text-rose-700" : "text-slate-600"
+                      }`}
+                    >
+                      {editTarget.isBalanceFrozen ? "Saldo Dibekukan" : "Saldo Tersedia"}
+                    </span>
+                    <span
+                      className={`font-heading font-bold text-xl ${
+                        editTarget.isBalanceFrozen ? "text-rose-700" : "text-slate-900"
+                      }`}
+                    >
+                      {formatRupiah(editTarget.balance)}
+                    </span>
+                  </div>
                 </div>
-                <div>
-                  <span className="text-[11px] text-slate-600 font-heading font-semibold block">
-                    Saldo Tersedia
-                  </span>
-                  <span className="font-heading font-bold text-xl text-slate-900">
-                    {formatRupiah(editTarget.balance)}
-                  </span>
-                </div>
+
+                {editTarget.isBalanceFrozen && (
+                  <Button
+                    type="button"
+                    variant="danger"
+                    size="sm"
+                    loading={unfreezingTeacher}
+                    onClick={handleUnfreezeTeacher}
+                    className="rounded-xl h-9 px-3.5 text-xs font-heading font-semibold shrink-0"
+                  >
+                    <Unlock className="w-3.5 h-3.5 mr-1.5" />
+                    <span>Buka Bekuan Saldo</span>
+                  </Button>
+                )}
               </div>
+
+              {editTarget.isBalanceFrozen && editTarget.balanceFreezeReason && (
+                <div className="pt-2 border-t border-rose-200/80 flex items-start gap-2 text-xs text-rose-700 leading-relaxed">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+                  <span>{editTarget.balanceFreezeReason}</span>
+                </div>
+              )}
             </div>
 
             {/* Feedback Messages */}

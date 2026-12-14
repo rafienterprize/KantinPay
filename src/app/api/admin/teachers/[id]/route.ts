@@ -25,6 +25,30 @@ export async function PATCH(
       }
 
       const body = await req.json();
+
+      // Quick Admin action: unlock/unfreeze teacher balance
+      if (body.action === "unfreeze") {
+        const res = store.unfreezeUserBalance(id);
+        if (!res.success || !res.user) {
+          return NextResponse.json(
+            { error: res.message || "Gagal membuka bekuan saldo guru." },
+            { status: 404 }
+          );
+        }
+        await store.persist();
+        const { passwordHash: _pw, ...safeTeacher } = res.user;
+        const freeze = store.getUserBalanceFreezeStatus(id);
+        return NextResponse.json({
+          success: true,
+          message: res.message,
+          teacher: {
+            ...safeTeacher,
+            isBalanceFrozen: freeze.isFrozen,
+            balanceFreezeReason: freeze.reason,
+          },
+        });
+      }
+
       const updates: Record<string, unknown> = {};
 
       if (typeof body.fullName === "string" && body.fullName.trim()) {

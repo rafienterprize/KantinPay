@@ -17,7 +17,14 @@ export async function GET(req: NextRequest) {
     const search = (req.nextUrl.searchParams.get("search") || "").trim().toLowerCase();
     const department = (req.nextUrl.searchParams.get("department") || "all").trim();
 
-    let teachers = store.getTeachers().map(({ passwordHash: _pw, ...safe }) => safe);
+    let teachers = store.getTeachers().map(({ passwordHash: _pw, ...safe }) => {
+      const freeze = store.getUserBalanceFreezeStatus(safe.id);
+      return {
+        ...safe,
+        isBalanceFrozen: freeze.isFrozen,
+        balanceFreezeReason: freeze.reason,
+      };
+    });
 
     if (department && department !== "all") {
       teachers = teachers.filter((t) => (t.department || "") === department);

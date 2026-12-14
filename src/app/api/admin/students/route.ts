@@ -1,6 +1,7 @@
 import { withNeonRead, withNeonWrite } from "@/lib/db/with-neon";
 import { NextResponse } from "next/server";
 import { userService } from "@/services/user.service";
+import { store } from "@/lib/db/store";
 import { whatsappService } from "@/services/whatsapp.service";
 import { getSession } from "@/lib/auth/session";
 
@@ -16,7 +17,14 @@ export async function GET(request: Request) {
   const students = userService.getStudents(search, classFilter, statusFilter);
   const total = students.length;
   const startIndex = (page - 1) * limit;
-  const paginatedStudents = students.slice(startIndex, startIndex + limit);
+  const paginatedStudents = students.slice(startIndex, startIndex + limit).map((s) => {
+    const freeze = store.getUserBalanceFreezeStatus(s.id);
+    return {
+      ...s,
+      isBalanceFrozen: freeze.isFrozen,
+      balanceFreezeReason: freeze.reason,
+    };
+  });
 
   return NextResponse.json({
     students: paginatedStudents,

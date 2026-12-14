@@ -18,9 +18,16 @@ export async function GET(
     const decodedClassName = decodeURIComponent(className);
 
     const allStudents = store.getStudents();
-    const students = allStudents.filter(
-      (s) => s.className === decodedClassName
-    );
+    const students = allStudents
+      .filter((s) => s.className === decodedClassName)
+      .map(({ passwordHash: _pw, ...safe }) => {
+        const freeze = store.getUserBalanceFreezeStatus(safe.id);
+        return {
+          ...safe,
+          isBalanceFrozen: freeze.isFrozen,
+          balanceFreezeReason: freeze.reason,
+        };
+      });
     const billing = store.getClassBilling(decodedClassName);
     const topUpLogs = store
       .getClassLeaderTopUpLogs()

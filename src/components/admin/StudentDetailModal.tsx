@@ -17,6 +17,7 @@ import {
   CheckCircle2,
   AlertCircle,
   Lock,
+  Unlock,
   Eye,
   EyeOff,
   Trash2,
@@ -50,6 +51,49 @@ export function StudentDetailModal({
   const [showLeaderReplaceConfirm, setShowLeaderReplaceConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [unfreezing, setUnfreezing] = useState(false);
+
+  const handleUnfreezeBalance = async () => {
+    if (!editedStudent) return;
+    setUnfreezing(true);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/admin/students/${editedStudent.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "unfreeze" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setMessage({
+          type: "error",
+          text: data.error || "Gagal membuka bekuan saldo siswa.",
+        });
+        return;
+      }
+      setEditedStudent((prev) =>
+        prev
+          ? { ...prev, isBalanceFrozen: false, balanceFreezeReason: null }
+          : prev
+      );
+      setOriginalStudent((prev) =>
+        prev
+          ? { ...prev, isBalanceFrozen: false, balanceFreezeReason: null }
+          : prev
+      );
+      setMessage({
+        type: "success",
+        text: data.message || "Bekuan saldo siswa berhasil dibuka.",
+      });
+    } catch {
+      setMessage({
+        type: "error",
+        text: "Terjadi kesalahan jaringan saat membuka bekuan saldo.",
+      });
+    } finally {
+      setUnfreezing(false);
+    }
+  };
 
   React.useEffect(() => {
     if (student && isOpen) {
@@ -392,21 +436,68 @@ export function StudentDetailModal({
           </div>
         </div>
 
-        {/* Balance Information (Compact Horizontal Card) */}
-        <div className="px-4 py-3 bg-[#D6EFFF]/50 rounded-2xl border border-[#5CC0F7]/40 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-white/80 text-[#0284c7] flex items-center justify-center shrink-0">
-              <Wallet className="w-4 h-4" />
+        {/* Balance Information (Red with Reason & Admin Unlock Button if Frozen) */}
+        <div
+          className={`px-4 py-3.5 rounded-2xl border space-y-2.5 ${
+            editedStudent.isBalanceFrozen
+              ? "bg-rose-50 border-rose-300"
+              : "bg-[#D6EFFF]/50 border-[#5CC0F7]/40"
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div
+                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                  editedStudent.isBalanceFrozen
+                    ? "bg-rose-600 text-white"
+                    : "bg-white/80 text-[#0284c7]"
+                }`}
+              >
+                {editedStudent.isBalanceFrozen ? (
+                  <Lock className="w-4 h-4" />
+                ) : (
+                  <Wallet className="w-4 h-4" />
+                )}
+              </div>
+              <div>
+                <span
+                  className={`text-[11px] font-heading font-semibold block ${
+                    editedStudent.isBalanceFrozen ? "text-rose-700" : "text-slate-600"
+                  }`}
+                >
+                  {editedStudent.isBalanceFrozen ? "Saldo Dibekukan" : "Saldo Tersedia"}
+                </span>
+                <span
+                  className={`font-heading font-bold text-xl ${
+                    editedStudent.isBalanceFrozen ? "text-rose-700" : "text-slate-900"
+                  }`}
+                >
+                  {formatRupiah(editedStudent.balance)}
+                </span>
+              </div>
             </div>
-            <div>
-              <span className="text-[11px] text-slate-600 font-heading font-semibold block">
-                Saldo Tersedia
-              </span>
-              <span className="font-heading font-bold text-xl text-slate-900">
-                {formatRupiah(editedStudent.balance)}
-              </span>
-            </div>
+
+            {editedStudent.isBalanceFrozen && (
+              <Button
+                type="button"
+                variant="danger"
+                size="sm"
+                loading={unfreezing}
+                onClick={handleUnfreezeBalance}
+                className="rounded-xl h-9 px-3.5 text-xs font-heading font-semibold shrink-0"
+              >
+                <Unlock className="w-3.5 h-3.5 mr-1.5" />
+                <span>Buka Bekuan Saldo</span>
+              </Button>
+            )}
           </div>
+
+          {editedStudent.isBalanceFrozen && editedStudent.balanceFreezeReason && (
+            <div className="pt-2 border-t border-rose-200/80 flex items-start gap-2 text-xs text-rose-700 leading-relaxed">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+              <span>{editedStudent.balanceFreezeReason}</span>
+            </div>
+          )}
         </div>
 
         {/* Feedback message */}

@@ -19,6 +19,30 @@ export async function PATCH(
 
       const { id } = await params;
       const body = await req.json();
+
+      // Quick Admin action: unlock/unfreeze student balance
+      if (body.action === "unfreeze") {
+        const res = store.unfreezeUserBalance(id);
+        if (!res.success || !res.user) {
+          return NextResponse.json(
+            { error: res.message || "Gagal membuka bekuan saldo." },
+            { status: 404 }
+          );
+        }
+        await store.persist();
+        const { passwordHash: _pw, ...safeStudent } = res.user;
+        const freeze = store.getUserBalanceFreezeStatus(id);
+        return NextResponse.json({
+          success: true,
+          message: res.message,
+          student: {
+            ...safeStudent,
+            isBalanceFrozen: freeze.isFrozen,
+            balanceFreezeReason: freeze.reason,
+          },
+        });
+      }
+
       const {
         fullName,
         studentId,

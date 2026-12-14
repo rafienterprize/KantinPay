@@ -18,6 +18,11 @@ export interface User {
   privacyMode?: boolean; // Mode privasi saldo & transaksi (menyembunyikan dari sesama siswa biasa)
   balance: number;
   status: AccountStatus;
+  isBalanceFrozen?: boolean; // Status real-time apakah saldo akun sedang dibekukan (sistem/manual)
+  balanceFreezeReason?: string | null; // Alasan kenapa saldo akun dibekukan
+  manualBalanceFrozen?: boolean; // Bekuan manual oleh Admin Koperasi
+  manualFreezeReason?: string | null;
+  freezeOverrideAt?: string | null; // Waktu saat Admin membuka bekuan saldo sistem
   createdAt: string;
   updatedAt: string;
 }

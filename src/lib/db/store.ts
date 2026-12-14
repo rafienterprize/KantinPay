@@ -598,22 +598,14 @@ class DataStore {
       return { success: false, message: "Akun siswa tidak aktif" };
     }
 
-    // Check 1x24h overdue class billing freeze
-    if (student.className && this.isClassFrozen(student.className)) {
+    // Unified freeze check (covers manual freeze, 1x24h class billing, PayLater limit/overdue, and Admin unfreeze override)
+    const freezeStatus = this.getUserBalanceFreezeStatus(student.id);
+    if (freezeStatus.isFrozen) {
       return {
         success: false,
-        message: `Saldo kelas ${student.className} sedang dibekukan sementara karena tagihan top-up ketua kelas melewati batas 1x24 jam. Silakan selesaikan setoran ke Koperasi Sekolah.`,
-      };
-    }
-
-    // Check personal PayLater freeze (limit Rp 200.000 reached or overdue)
-    const payLater = this.getStudentPayLater(student.id);
-    if (payLater.isBalanceFrozen) {
-      return {
-        success: false,
-        message: payLater.isOverdue
-          ? `Saldo Anda sedang dibekukan karena tagihan PayLater sebesar Rp${payLater.usedAmount.toLocaleString("id-ID")} melewati batas jatuh tempo. Silakan lunasi di Koperasi terlebih dahulu.`
-          : `Saldo Anda sedang dibekukan karena limit PayLater Rp${payLater.maxLimit.toLocaleString("id-ID")} telah mentok. Lunasi tagihan PayLater di Koperasi agar saldo dapat digunakan kembali.`,
+        message:
+          freezeStatus.reason ||
+          "Saldo Anda sedang dibekukan sementara. Hubungi Admin Koperasi untuk informasi lebih lanjut.",
       };
     }
 
@@ -1348,6 +1340,113 @@ class DataStore {
     }
 
     this.ensurePayLaterState();
+  }
+
+  // =========================================================================
+  // UNIFIED BALANCE FREEZE STATUS & ADMIN UNLOCK (SISWA & GURU)
+  // =========================================================================
+
+  getUserBalanceFreezeStatus(userId: string): {
+    isFrozen: boolean;
+    reason: string | null;
+  } {
+    const user = this.getUserById(userId);
+    if (!user) return { isFrozen: false, reason: null };
+
+    if (user.manualBalanceFrozen) {
+      return {
+        isFrozen: true,
+        reason:
+          user.manualFreezeReason ||
+          "Saldo akun dibekukan sementara oleh Admin Koperasi.",
+      };
+    }
+
+    if (user.status === "suspended") {
+      return {
+        isFrozen: true,
+        reason: "Akun sedang dinonaktifkan sementara oleh Admin Koperasi.",
+      };
+    }
+
+    // If Admin explicitly unlocked a system freeze within the last 7 days, respect Admin override
+    if (user.freezeOverrideAt) {
+      const overrideMs = new Date(user.freezeOverrideAt).getTime();
+      if (!Number.isNaN(overrideMs) && Date.now() - overrideMs < 7 * 24 * 60 * 60 * 1000) {
+        return { isFrozen: false, reason: null };
+      }
+    }
+
+    if (user.role === "student") {
+      if (user.className && this.isClassFrozen(user.className)) {
+        const billing = this.getClassBilling(user.className);
+        return {
+          isFrozen: true,
+          reason: `Saldo kelas ${user.className} dibekukan otomatis oleh sistem karena tagihan setoran Ketua Kelas sebesar Rp ${billing.remainingAmount.toLocaleString("id-ID")} melewati batas 1x24 jam.`,
+        };
+      }
+
+      const pl = this.getStudentPayLater(user.id);
+      if (pl.isBalanceFrozen) {
+        return {
+          isFrozen: true,
+          reason: pl.isOverdue
+            ? `Saldo dibekukan otomatis oleh sistem karena tagihan PayLater sebesar Rp ${pl.usedAmount.toLocaleString("id-ID")} telah melewati batas jatuh tempo.`
+            : `Saldo dibekukan otomatis oleh sistem karena limit PayLater maksimal Rp ${pl.maxLimit.toLocaleString("id-ID")} telah tercapai.`,
+        };
+      }
+    }
+
+    return { isFrozen: false, reason: null };
+  }
+
+  unfreezeUserBalance(userId: string): {
+    success: boolean;
+    message: string;
+    user?: User;
+  } {
+    const user = this.getUserById(userId);
+    if (!user) {
+      return { success: false, message: "Akun tidak ditemukan." };
+    }
+
+    user.manualBalanceFrozen = false;
+    user.manualFreezeReason = null;
+    if (user.status === "suspended") {
+      user.status = "active";
+    }
+    user.freezeOverrideAt = new Date().toISOString();
+    user.updatedAt = new Date().toISOString();
+
+    // If student had PayLater lock/overdue, lift lock & grant +24h grace period while preserving debt
+    if (user.role === "student") {
+      this.ensurePayLaterState();
+      const rec = this.payLaterRecords.get(user.id);
+      if (rec) {
+        rec.isLimitLocked = false;
+        if (rec.usedAmount > 0 && rec.dueAt && Date.now() > new Date(rec.dueAt).getTime()) {
+          rec.dueAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+        }
+        rec.updatedAt = new Date().toISOString();
+        this.payLaterRecords.set(user.id, rec);
+      }
+    }
+
+    this.notifications.unshift({
+      id: `notif-unfreeze-${Date.now()}`,
+      userId: user.id,
+      title: "Bekuan Saldo Dibuka oleh Admin Koperasi",
+      message:
+        "Saldo akun KantinPay Anda telah dibuka kembali oleh Admin Koperasi dan kini dapat digunakan untuk bertransaksi.",
+      type: "success",
+      createdAt: new Date().toISOString(),
+    });
+
+    return {
+      success: true,
+      message: `Bekuan saldo ${user.fullName} berhasil dibuka.`,
+      user,
+    };
   }
 
   // =========================================================================
