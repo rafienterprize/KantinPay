@@ -298,7 +298,7 @@ export default function AdminPayLaterPage() {
             Kelola PayLater Siswa
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Atur batas hari, penurunan tenggat otomatis, masa jeda 1 minggu setelah lunas, serta catat pembayaran cicilan atau pelunasan siswa.
+            Atur batas hari dan penurunan tenggat otomatis.
           </p>
         </div>
 
