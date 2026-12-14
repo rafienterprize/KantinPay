@@ -252,36 +252,6 @@ export default function StudentsPage() {
           </div>
         </div>
 
-        {/* Filter Controls */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {/* Filter 1: Kelas */}
-          <Select
-            value={classFilter}
-            onChange={(value) => setClassFilter(value)}
-            options={[
-              { value: "all", label: "Semua Kelas" },
-              { value: "XII", label: "Kelas XII" },
-              { value: "XI", label: "Kelas XI" },
-              { value: "X", label: "Kelas X" },
-            ]}
-            placeholder="Filter Kelas"
-            className="w-full"
-          />
-
-          {/* Filter 2: Rentang Saldo */}
-          <Select
-            value={balanceFilter}
-            onChange={(value) => setBalanceFilter(value)}
-            options={[
-              { value: "all", label: "Semua Saldo" },
-              { value: "low", label: "< Rp 50.000" },
-              { value: "high", label: "≥ Rp 100.000" },
-            ]}
-            placeholder="Filter Saldo"
-            className="w-full"
-          />
-        </div>
-
         {/* Student Data Table (Clean 5-column layout matching Data Guru, full clickable rows) */}
         <div className="rounded-3xl bg-white border border-[#D1D1D1]/60 shadow-xs overflow-hidden">
           {loading ? (
