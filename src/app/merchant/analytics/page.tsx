@@ -249,6 +249,121 @@ export default function MerchantAnalyticsPage() {
       { s: { r: 10, c: 0 }, e: { r: 10, c: 8 } }, // Detail Transaksi
     );
 
+    // Apply styling
+    const headerTitleStyle = {
+      font: { bold: true, sz: 16, color: { rgb: "FFFFFF" } },
+      fill: { fgColor: { rgb: "0284C7" } },
+      alignment: { horizontal: "center", vertical: "center" },
+    };
+
+    const headerSubtitleStyle = {
+      font: { bold: true, sz: 12, color: { rgb: "0284C7" } },
+      alignment: { horizontal: "center", vertical: "center" },
+    };
+
+    const labelStyle = {
+      font: { bold: true, sz: 11 },
+      fill: { fgColor: { rgb: "F3F4F6" } },
+      alignment: { horizontal: "left", vertical: "center" },
+      border: {
+        top: { style: "thin", color: { rgb: "D1D5DB" } },
+        bottom: { style: "thin", color: { rgb: "D1D5DB" } },
+        left: { style: "thin", color: { rgb: "D1D5DB" } },
+        right: { style: "thin", color: { rgb: "D1D5DB" } },
+      },
+    };
+
+    const valueStyle = {
+      font: { sz: 11 },
+      alignment: { horizontal: "left", vertical: "center" },
+      border: {
+        top: { style: "thin", color: { rgb: "D1D5DB" } },
+        bottom: { style: "thin", color: { rgb: "D1D5DB" } },
+        left: { style: "thin", color: { rgb: "D1D5DB" } },
+        right: { style: "thin", color: { rgb: "D1D5DB" } },
+      },
+    };
+
+    const detailTitleStyle = {
+      font: { bold: true, sz: 12, color: { rgb: "FFFFFF" } },
+      fill: { fgColor: { rgb: "0284C7" } },
+      alignment: { horizontal: "center", vertical: "center" },
+    };
+
+    const tableHeaderStyle = {
+      font: { bold: true, sz: 11, color: { rgb: "FFFFFF" } },
+      fill: { fgColor: { rgb: "5CC0F7" } },
+      alignment: { horizontal: "center", vertical: "center" },
+      border: {
+        top: { style: "thin", color: { rgb: "0284C7" } },
+        bottom: { style: "thin", color: { rgb: "0284C7" } },
+        left: { style: "thin", color: { rgb: "0284C7" } },
+        right: { style: "thin", color: { rgb: "0284C7" } },
+      },
+    };
+
+    const dataRowStyle = {
+      font: { sz: 10 },
+      alignment: { horizontal: "left", vertical: "center" },
+      border: {
+        top: { style: "thin", color: { rgb: "E5E7EB" } },
+        bottom: { style: "thin", color: { rgb: "E5E7EB" } },
+        left: { style: "thin", color: { rgb: "E5E7EB" } },
+        right: { style: "thin", color: { rgb: "E5E7EB" } },
+      },
+    };
+
+    const footerStyle = {
+      font: { bold: true, sz: 11, color: { rgb: "FFFFFF" } },
+      fill: { fgColor: { rgb: "10B981" } },
+      alignment: { horizontal: "left", vertical: "center" },
+      border: {
+        top: { style: "medium", color: { rgb: "059669" } },
+        bottom: { style: "medium", color: { rgb: "059669" } },
+        left: { style: "medium", color: { rgb: "059669" } },
+        right: { style: "medium", color: { rgb: "059669" } },
+      },
+    };
+
+    // Apply styles to cells
+    // Row 0: Rekap Laporan Penjualan
+    ws["A1"].s = headerTitleStyle;
+
+    // Row 1: KantinPay · Kantin Name
+    ws["A2"].s = headerSubtitleStyle;
+
+    // Rows 3-8: Metadata (labels and values)
+    for (let row = 3; row <= 8; row++) {
+      const cellA = ws[XLSX.utils.encode_cell({ r: row, c: 0 })];
+      const cellC = ws[XLSX.utils.encode_cell({ r: row, c: 2 })];
+      if (cellA) cellA.s = labelStyle;
+      if (cellC) cellC.s = valueStyle;
+    }
+
+    // Row 10: Detail Transaksi
+    ws[XLSX.utils.encode_cell({ r: 10, c: 0 })].s = detailTitleStyle;
+
+    // Row 11: Table Header
+    for (let col = 0; col < 9; col++) {
+      const cell = ws[XLSX.utils.encode_cell({ r: 11, c: col })];
+      if (cell) cell.s = tableHeaderStyle;
+    }
+
+    // Data rows styling
+    for (let row = 12; row < 12 + dataRows.length; row++) {
+      for (let col = 0; col < 9; col++) {
+        const cell = ws[XLSX.utils.encode_cell({ r: row, c: col })];
+        if (cell) cell.s = dataRowStyle;
+      }
+    }
+
+    // Footer row styling
+    const footerRow = 12 + dataRows.length;
+    for (let col = 0; col < 9; col++) {
+      const cell = ws[XLSX.utils.encode_cell({ r: footerRow, c: col })];
+      if (cell) cell.s = footerStyle;
+    }
+
     // Create workbook
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Rekap Penjualan");
