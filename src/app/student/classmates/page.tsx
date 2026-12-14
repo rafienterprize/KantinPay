@@ -277,12 +277,22 @@ export default function ClassmatesPage() {
             )}
             {/* Table Header */}
             <div className="bg-[#D6EFFF] border-b border-[#5CC0F7]/30 px-6 py-3.5 grid grid-cols-12 text-xs font-heading font-bold text-slate-700 uppercase tracking-wider">
-              <div className="col-span-5">Nama Siswa</div>
-              <div className="col-span-3">Saldo</div>
-              <div className="col-span-2 hidden sm:block">Total Jajan</div>
-              <div className="col-span-4 sm:col-span-2 text-right">
-                {user?.isClassLeader ? "Aksi" : "Status"}
+              <div className={user?.isClassLeader ? "col-span-5" : "col-span-6"}>
+                Nama Siswa
               </div>
+              <div className="col-span-3">Saldo</div>
+              <div
+                className={
+                  user?.isClassLeader
+                    ? "col-span-2 hidden sm:block"
+                    : "col-span-3 text-right"
+                }
+              >
+                Total Jajan
+              </div>
+              {user?.isClassLeader && (
+                <div className="col-span-4 sm:col-span-2 text-right">Aksi</div>
+              )}
             </div>
 
             {/* Table Body */}
@@ -302,7 +312,11 @@ export default function ClassmatesPage() {
                     className="px-6 py-4 grid grid-cols-12 items-center hover:bg-slate-50/70 transition"
                   >
                     {/* Student Info */}
-                    <div className="col-span-5 flex items-center gap-3 min-w-0">
+                    <div
+                      className={`${
+                        user?.isClassLeader ? "col-span-5" : "col-span-6"
+                      } flex items-center gap-3 min-w-0`}
+                    >
                       <div
                         className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
                           student.isClassLeader
@@ -382,7 +396,13 @@ export default function ClassmatesPage() {
                     </div>
 
                     {/* Total Jajan */}
-                    <div className="col-span-2 hidden sm:block">
+                    <div
+                      className={
+                        user?.isClassLeader
+                          ? "col-span-2 hidden sm:block"
+                          : "col-span-3 text-right"
+                      }
+                    >
                       {student.isPrivateMasked || student.totalSpent === null ? (
                         <span className="font-heading font-semibold text-xs text-slate-400 tracking-wider">
                           Rp ••••••
@@ -394,46 +414,44 @@ export default function ClassmatesPage() {
                       )}
                     </div>
 
-                    {/* Action / Status */}
-                    <div className="col-span-4 sm:col-span-2 flex items-center justify-end gap-1.5 flex-wrap">
-                      {user?.isClassLeader ? (
-                        <>
-                          {student.payLater && student.payLater.usedAmount > 0 && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() =>
-                                setPayLaterRepayTarget({
-                                  studentId: student.id,
-                                  fullName: student.fullName,
-                                  nis: student.studentId,
-                                  className: student.className,
-                                  usedAmount: student.payLater!.usedAmount,
-                                  currentDueDays: student.payLater!.currentDueDays,
-                                })
-                              }
-                              className="rounded-2xl px-2.5 py-1.5 h-8 text-[11px] border-[#5CC0F7] text-[#0284c7] hover:bg-[#D6EFFF]/50"
-                            >
-                              Bayar PayLater
-                            </Button>
-                          )}
+                    {/* Action (only for Class Leader) */}
+                    {user?.isClassLeader && (
+                      <div className="col-span-4 sm:col-span-2 flex items-center justify-end gap-1.5 flex-wrap">
+                        {student.payLater && student.payLater.usedAmount > 0 && (
                           <Button
-                            variant="primary"
+                            variant="outline"
                             size="sm"
-                            onClick={() => {
-                              setTopUpTargetStudent({
-                                ...student,
-                                balance: student.balance ?? 0,
-                              });
-                              setTopUpModalOpen(true);
-                            }}
-                            className="rounded-2xl px-3.5 py-1.5 h-8 text-xs bg-[#5CC0F7] hover:bg-[#48b1eb]"
+                            onClick={() =>
+                              setPayLaterRepayTarget({
+                                studentId: student.id,
+                                fullName: student.fullName,
+                                nis: student.studentId,
+                                className: student.className,
+                                usedAmount: student.payLater!.usedAmount,
+                                currentDueDays: student.payLater!.currentDueDays,
+                              })
+                            }
+                            className="rounded-2xl px-2.5 py-1.5 h-8 text-[11px] border-[#5CC0F7] text-[#0284c7] hover:bg-[#D6EFFF]/50"
                           >
-                            Top Up
+                            Bayar PayLater
                           </Button>
-                        </>
-                      ) : null}
-                    </div>
+                        )}
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={() => {
+                            setTopUpTargetStudent({
+                              ...student,
+                              balance: student.balance ?? 0,
+                            });
+                            setTopUpModalOpen(true);
+                          }}
+                          className="rounded-2xl px-3.5 py-1.5 h-8 text-xs bg-[#5CC0F7] hover:bg-[#48b1eb]"
+                        >
+                          Top Up
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
