@@ -17,7 +17,7 @@ import {
   Clock,
   FileDown,
 } from "lucide-react";
-import * as XLSX from "xlsx";
+import ExcelJS from "exceljs";
 
 interface WeeklyDay {
   day: string;
@@ -168,7 +168,7 @@ export default function MerchantAnalyticsPage() {
     return best;
   }, null);
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     if (filteredHistory.length === 0) {
       alert("Tidak ada data untuk diekspor");
       return;
@@ -184,196 +184,190 @@ export default function MerchantAnalyticsPage() {
       second: "2-digit",
     });
 
-    // Header section with KantinPay branding
-    const header = [
-      ["Rekap Laporan Penjualan"],
-      [`KantinPay  ·  ${merchant?.canteenName || "Kantin"}`],
-      [],
+    // Create workbook and worksheet
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet("Rekap Penjualan");
+
+    // Set column widths
+    worksheet.columns = [
+      { width: 14 },  // No (changed from 5 to 14)
+      { width: 20 },  // ID Transaksi
+      { width: 20 },  // Tanggal
+      { width: 15 },  // Waktu
+      { width: 25 },  // Nama Siswa
+      { width: 15 },  // Kelas
+      { width: 15 },  // Nominal
+      { width: 30 },  // Sesi
+      { width: 12 },  // Status
+    ];
+
+    // Row 1: Title "Rekap Laporan Penjualan"
+    worksheet.mergeCells("A1:I1");
+    const titleCell = worksheet.getCell("A1");
+    titleCell.value = "Rekap Laporan Penjualan";
+    titleCell.font = { bold: true, size: 16, color: { argb: "FFFFFFFF" } };
+    titleCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF4682A9" } }; // Dark Blue
+    titleCell.alignment = { horizontal: "center", vertical: "middle" };
+    worksheet.getRow(1).height = 25;
+
+    // Row 2: Subtitle "KantinPay · Kantin Name"
+    worksheet.mergeCells("A2:I2");
+    const subtitleCell = worksheet.getCell("A2");
+    subtitleCell.value = `KantinPay  ·  ${merchant?.canteenName || "Kantin"}`;
+    subtitleCell.font = { bold: true, size: 12, color: { argb: "FF4682A9" } }; // Dark Blue text
+    subtitleCell.alignment = { horizontal: "center", vertical: "middle" };
+    worksheet.getRow(2).height = 20;
+
+    // Row 3: Empty
+    worksheet.getRow(3).height = 10;
+
+    // Rows 4-9: Metadata
+    const metadata = [
       ["Kantin", "", merchant?.canteenName || "N/A"],
       ["Tanggal Export", "", exportDate],
       ["Filter Periode", "", periodFilter === "perhari" ? "Per Hari" : periodFilter === "perminggu" ? "Per Minggu" : "Per Bulan"],
       ["Filter Sesi", "", timeSlot === "all" ? "Semua Sesi" : timeSlot === "istirahat1" ? "Istirahat I" : timeSlot === "istirahat2" ? "Istirahat II" : "Lainnya"],
       ["Total Transaksi", "", filteredHistory.length],
       ["Total Penjualan", "", `Rp ${totalPenjualan.toLocaleString("id-ID")}`],
-      [],
-      ["Detail Transaksi"],
-      ["No", "ID Transaksi", "Tanggal", "Waktu", "Nama Siswa", "Kelas", "Nominal", "Sesi", "Status"],
     ];
 
-    // Data rows
-    const dataRows = filteredHistory.map((row, index) => [
-      index + 1,
-      row.id,
-      formatIndonesianDate(row.date),
-      `${row.time} WIB`,
-      row.studentName,
-      row.studentClass || "-",
-      `Rp ${row.amount.toLocaleString("id-ID")}`,
-      row.timeSlot === "istirahat1" 
-        ? "Istirahat I (09:40-10:00)" 
-        : row.timeSlot === "istirahat2" 
-        ? "Istirahat II (11:20-12:50)" 
-        : "Lainnya",
-      row.status,
-    ]);
+    metadata.forEach((row, idx) => {
+      const rowNumber = 4 + idx;
+      worksheet.getRow(rowNumber).values = row;
+      
+      // Label cell (column A)
+      const labelCell = worksheet.getCell(`A${rowNumber}`);
+      labelCell.font = { bold: true, size: 11 };
+      labelCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF6F4EB" } }; // Cream/Beige
+      labelCell.alignment = { horizontal: "left", vertical: "middle" };
+      labelCell.border = {
+        top: { style: "thin", color: { argb: "FF91C8E4" } }, // Light Blue border
+        bottom: { style: "thin", color: { argb: "FF91C8E4" } },
+        left: { style: "thin", color: { argb: "FF91C8E4" } },
+        right: { style: "thin", color: { argb: "FF91C8E4" } },
+      };
 
-    // Footer with total
-    const footer = [
-      ["Total", "", "", "", "", "", `Rp ${totalPenjualan.toLocaleString("id-ID")}`],
+      // Value cell (column C)
+      const valueCell = worksheet.getCell(`C${rowNumber}`);
+      valueCell.font = { size: 11 };
+      valueCell.alignment = { horizontal: "left", vertical: "middle" };
+      valueCell.border = {
+        top: { style: "thin", color: { argb: "FF91C8E4" } }, // Light Blue border
+        bottom: { style: "thin", color: { argb: "FF91C8E4" } },
+        left: { style: "thin", color: { argb: "FF91C8E4" } },
+        right: { style: "thin", color: { argb: "FF91C8E4" } },
+      };
+    });
+
+    // Row 10: Empty
+    worksheet.getRow(10).height = 10;
+
+    // Row 11: "Detail Transaksi"
+    worksheet.mergeCells("A11:I11");
+    const detailTitleCell = worksheet.getCell("A11");
+    detailTitleCell.value = "Detail Transaksi";
+    detailTitleCell.font = { bold: true, size: 12, color: { argb: "FFFFFFFF" } };
+    detailTitleCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF4682A9" } }; // Dark Blue
+    detailTitleCell.alignment = { horizontal: "center", vertical: "middle" };
+    worksheet.getRow(11).height = 20;
+
+    // Row 12: Table Header
+    const headers = ["No", "ID Transaksi", "Tanggal", "Waktu", "Nama Siswa", "Kelas", "Nominal", "Sesi", "Status"];
+    worksheet.getRow(12).values = headers;
+    headers.forEach((_, colIdx) => {
+      const cell = worksheet.getRow(12).getCell(colIdx + 1);
+      cell.font = { bold: true, size: 11, color: { argb: "FFFFFFFF" } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF91C8E4" } }; // Light Blue
+      cell.alignment = { horizontal: "center", vertical: "middle" };
+      cell.border = {
+        top: { style: "thin", color: { argb: "FF749BC2" } }, // Medium Blue border
+        bottom: { style: "thin", color: { argb: "FF749BC2" } },
+        left: { style: "thin", color: { argb: "FF749BC2" } },
+        right: { style: "thin", color: { argb: "FF749BC2" } },
+      };
+    });
+    worksheet.getRow(12).height = 18;
+
+    // Data rows (starting from row 13)
+    filteredHistory.forEach((row, index) => {
+      const rowNumber = 13 + index;
+      const dataRow = [
+        index + 1,
+        row.id,
+        formatIndonesianDate(row.date),
+        `${row.time} WIB`,
+        row.studentName,
+        row.studentClass || "-",
+        `Rp ${row.amount.toLocaleString("id-ID")}`,
+        row.timeSlot === "istirahat1" 
+          ? "Istirahat I (09:40-10:00)" 
+          : row.timeSlot === "istirahat2" 
+          ? "Istirahat II (11:20-12:50)" 
+          : "Lainnya",
+        row.status,
+      ];
+
+      worksheet.getRow(rowNumber).values = dataRow;
+      
+      // Apply styling to all cells in the data row
+      dataRow.forEach((_, colIdx) => {
+        const cell = worksheet.getRow(rowNumber).getCell(colIdx + 1);
+        cell.font = { size: 10 };
+        cell.alignment = { horizontal: "left", vertical: "middle" };
+        cell.border = {
+          top: { style: "thin", color: { argb: "FF91C8E4" } }, // Light Blue border
+          bottom: { style: "thin", color: { argb: "FF91C8E4" } },
+          left: { style: "thin", color: { argb: "FF91C8E4" } },
+          right: { style: "thin", color: { argb: "FF91C8E4" } },
+        };
+      });
+    });
+
+    // Footer row: Total
+    const footerRowNumber = 13 + filteredHistory.length;
+    worksheet.getRow(footerRowNumber).values = [
+      "Total",
+      "",
+      "",
+      "",
+      "",
+      "",
+      `Rp ${totalPenjualan.toLocaleString("id-ID")}`,
+      "",
+      "",
     ];
 
-    // Combine all sections
-    const allData = [...header, ...dataRows, ...footer];
-
-    // Create worksheet
-    const ws = XLSX.utils.aoa_to_sheet(allData);
-
-    // Set column widths
-    ws["!cols"] = [
-      { wch: 5 },  // No
-      { wch: 20 }, // ID Transaksi
-      { wch: 20 }, // Tanggal
-      { wch: 15 }, // Waktu
-      { wch: 25 }, // Nama Siswa
-      { wch: 15 }, // Kelas
-      { wch: 15 }, // Nominal
-      { wch: 30 }, // Sesi
-      { wch: 12 }, // Status
-    ];
-
-    // Merge cells for header
-    if (!ws["!merges"]) ws["!merges"] = [];
-    ws["!merges"].push(
-      { s: { r: 0, c: 0 }, e: { r: 0, c: 8 } }, // Rekap Laporan Penjualan
-      { s: { r: 1, c: 0 }, e: { r: 1, c: 8 } }, // KantinPay · Kantin Name
-      { s: { r: 10, c: 0 }, e: { r: 10, c: 8 } }, // Detail Transaksi
-    );
-
-    // Apply styling
-    const headerTitleStyle = {
-      font: { bold: true, sz: 16, color: { rgb: "FFFFFF" } },
-      fill: { fgColor: { rgb: "0284C7" } },
-      alignment: { horizontal: "center", vertical: "center" },
-    };
-
-    const headerSubtitleStyle = {
-      font: { bold: true, sz: 12, color: { rgb: "0284C7" } },
-      alignment: { horizontal: "center", vertical: "center" },
-    };
-
-    const labelStyle = {
-      font: { bold: true, sz: 11 },
-      fill: { fgColor: { rgb: "F3F4F6" } },
-      alignment: { horizontal: "left", vertical: "center" },
-      border: {
-        top: { style: "thin", color: { rgb: "D1D5DB" } },
-        bottom: { style: "thin", color: { rgb: "D1D5DB" } },
-        left: { style: "thin", color: { rgb: "D1D5DB" } },
-        right: { style: "thin", color: { rgb: "D1D5DB" } },
-      },
-    };
-
-    const valueStyle = {
-      font: { sz: 11 },
-      alignment: { horizontal: "left", vertical: "center" },
-      border: {
-        top: { style: "thin", color: { rgb: "D1D5DB" } },
-        bottom: { style: "thin", color: { rgb: "D1D5DB" } },
-        left: { style: "thin", color: { rgb: "D1D5DB" } },
-        right: { style: "thin", color: { rgb: "D1D5DB" } },
-      },
-    };
-
-    const detailTitleStyle = {
-      font: { bold: true, sz: 12, color: { rgb: "FFFFFF" } },
-      fill: { fgColor: { rgb: "0284C7" } },
-      alignment: { horizontal: "center", vertical: "center" },
-    };
-
-    const tableHeaderStyle = {
-      font: { bold: true, sz: 11, color: { rgb: "FFFFFF" } },
-      fill: { fgColor: { rgb: "5CC0F7" } },
-      alignment: { horizontal: "center", vertical: "center" },
-      border: {
-        top: { style: "thin", color: { rgb: "0284C7" } },
-        bottom: { style: "thin", color: { rgb: "0284C7" } },
-        left: { style: "thin", color: { rgb: "0284C7" } },
-        right: { style: "thin", color: { rgb: "0284C7" } },
-      },
-    };
-
-    const dataRowStyle = {
-      font: { sz: 10 },
-      alignment: { horizontal: "left", vertical: "center" },
-      border: {
-        top: { style: "thin", color: { rgb: "E5E7EB" } },
-        bottom: { style: "thin", color: { rgb: "E5E7EB" } },
-        left: { style: "thin", color: { rgb: "E5E7EB" } },
-        right: { style: "thin", color: { rgb: "E5E7EB" } },
-      },
-    };
-
-    const footerStyle = {
-      font: { bold: true, sz: 11, color: { rgb: "FFFFFF" } },
-      fill: { fgColor: { rgb: "10B981" } },
-      alignment: { horizontal: "left", vertical: "center" },
-      border: {
-        top: { style: "medium", color: { rgb: "059669" } },
-        bottom: { style: "medium", color: { rgb: "059669" } },
-        left: { style: "medium", color: { rgb: "059669" } },
-        right: { style: "medium", color: { rgb: "059669" } },
-      },
-    };
-
-    // Apply styles to cells
-    // Row 0: Rekap Laporan Penjualan
-    ws["A1"].s = headerTitleStyle;
-
-    // Row 1: KantinPay · Kantin Name
-    ws["A2"].s = headerSubtitleStyle;
-
-    // Rows 3-8: Metadata (labels and values)
-    for (let row = 3; row <= 8; row++) {
-      const cellA = ws[XLSX.utils.encode_cell({ r: row, c: 0 })];
-      const cellC = ws[XLSX.utils.encode_cell({ r: row, c: 2 })];
-      if (cellA) cellA.s = labelStyle;
-      if (cellC) cellC.s = valueStyle;
+    // Apply footer styling
+    for (let colIdx = 0; colIdx < 9; colIdx++) {
+      const cell = worksheet.getRow(footerRowNumber).getCell(colIdx + 1);
+      cell.font = { bold: true, size: 11, color: { argb: "FFFFFFFF" } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF749BC2" } }; // Medium Blue
+      cell.alignment = { horizontal: "left", vertical: "middle" };
+      cell.border = {
+        top: { style: "medium", color: { argb: "FF4682A9" } }, // Dark Blue border
+        bottom: { style: "medium", color: { argb: "FF4682A9" } },
+        left: { style: "medium", color: { argb: "FF4682A9" } },
+        right: { style: "medium", color: { argb: "FF4682A9" } },
+      };
     }
+    worksheet.getRow(footerRowNumber).height = 20;
 
-    // Row 10: Detail Transaksi
-    ws[XLSX.utils.encode_cell({ r: 10, c: 0 })].s = detailTitleStyle;
-
-    // Row 11: Table Header
-    for (let col = 0; col < 9; col++) {
-      const cell = ws[XLSX.utils.encode_cell({ r: 11, c: col })];
-      if (cell) cell.s = tableHeaderStyle;
-    }
-
-    // Data rows styling
-    for (let row = 12; row < 12 + dataRows.length; row++) {
-      for (let col = 0; col < 9; col++) {
-        const cell = ws[XLSX.utils.encode_cell({ r: row, c: col })];
-        if (cell) cell.s = dataRowStyle;
-      }
-    }
-
-    // Footer row styling
-    const footerRow = 12 + dataRows.length;
-    for (let col = 0; col < 9; col++) {
-      const cell = ws[XLSX.utils.encode_cell({ r: footerRow, c: col })];
-      if (cell) cell.s = footerStyle;
-    }
-
-    // Create workbook
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Rekap Penjualan");
-
-    // Generate filename with custom format
+    // Generate and download file
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer], { 
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" 
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    
     const canteenName = (merchant?.canteenName || "Kantin").replace(/\s+/g, "-");
-    const filename = `Rekap-Penjualan-${canteenName}-v1.xlsx`;
-
-    // Download
-    XLSX.writeFile(wb, filename);
+    link.download = `Rekap-Penjualan-${canteenName}-v5.xlsx`;
+    
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   return (
