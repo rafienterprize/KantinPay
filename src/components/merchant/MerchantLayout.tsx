@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { MerchantNavbar } from "./MerchantNavbar";
 import { MerchantSidebar } from "./MerchantSidebar";
 import { BottomTabBar } from "@/components/navigation/BottomTabBar";
 import { Modal } from "@/components/ui/Modal";
-import { Mail, Phone, Calendar, CheckCircle2, ShieldCheck, AlertTriangle } from "lucide-react";
+import { Mail, Phone, Calendar, CheckCircle2, ShieldCheck, AlertTriangle, LogOut } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { NotificationItem } from "@/types";
@@ -27,8 +28,10 @@ export function MerchantLayout({
   onFilterClick,
   showSearch = true,
 }: MerchantLayoutProps) {
+  const router = useRouter();
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [accountDeletedModalOpen, setAccountDeletedModalOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [liveNotifications, setLiveNotifications] = useState<NotificationItem[]>([]);
@@ -80,6 +83,14 @@ export function MerchantLayout({
       );
       fetch("/api/notifications", { method: "POST" }).catch(() => {});
     }
+  };
+
+  const handleLogout = async () => {
+    setShowLogoutModal(false);
+    setAccountOpen(false);
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/login");
+    router.refresh();
   };
 
   const handleCloseDeletedAccount = async () => {
@@ -249,6 +260,53 @@ export function MerchantLayout({
                 Aktif & Terverifikasi
               </span>
             </div>
+          </div>
+          <div className="pt-2 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={() => {
+                setAccountOpen(false);
+                setShowLogoutModal(true);
+              }}
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-heading font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200/70 transition cursor-pointer"
+            >
+              <LogOut className="w-4 h-4 text-rose-500" />
+              <span>Keluar Portal</span>
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Logout Confirmation Modal */}
+      <Modal
+        isOpen={showLogoutModal}
+        onClose={() => setShowLogoutModal(false)}
+        title="Konfirmasi Keluar Portal"
+        description="Anda akan keluar dari sesi Dashboard Kantin"
+        maxWidth="sm"
+      >
+        <div className="py-2 space-y-5">
+          <div className="flex items-start gap-3 p-4 rounded-2xl bg-rose-50 border border-rose-100">
+            <AlertTriangle className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
+            <p className="text-xs text-slate-700 leading-relaxed">
+              Apakah Anda yakin ingin keluar dari portal KantinPay? Anda perlu masuk kembali untuk memantau transaksi kantin.
+            </p>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <Button
+              variant="outline"
+              onClick={() => setShowLogoutModal(false)}
+              className="flex-1 rounded-2xl"
+            >
+              Batal
+            </Button>
+            <Button
+              variant="danger"
+              onClick={handleLogout}
+              className="flex-1 rounded-2xl"
+            >
+              Ya, Keluar
+            </Button>
           </div>
         </div>
       </Modal>

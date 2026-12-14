@@ -1,13 +1,35 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { motion } from "motion/react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "motion/react";
 import { AdminNavbar } from "./AdminNavbar";
 import { AdminSidebar } from "./AdminSidebar";
 import { BottomTabBar } from "@/components/navigation/BottomTabBar";
 import { Modal } from "@/components/ui/Modal";
-import { Bell, User, CheckCircle2, ShieldCheck, Mail, Phone, Calendar } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import {
+  Bell,
+  User,
+  CheckCircle2,
+  ShieldCheck,
+  Mail,
+  Phone,
+  Calendar,
+  LogOut,
+  AlertTriangle,
+  X,
+  LayoutDashboard,
+  Users,
+  GraduationCap,
+  Briefcase,
+  CreditCard,
+  Store,
+  Receipt,
+} from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
+import { cn } from "@/lib/utils";
 import { NotificationItem } from "@/types";
 import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 
@@ -31,11 +53,34 @@ export function AdminLayout({
   onFilterClick,
   actionButton,
 }: AdminLayoutProps) {
+  const pathname = usePathname();
+  const router = useRouter();
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [liveNotifications, setLiveNotifications] = useState<NotificationItem[]>([]);
   const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
+
+  const mobileNavItems = [
+    { label: "Beranda", href: "/admin", icon: LayoutDashboard },
+    { label: "Data Siswa", href: "/admin/students", icon: Users },
+    { label: "Data Per Kelas", href: "/admin/classes", icon: GraduationCap },
+    { label: "Data Guru", href: "/admin/teachers", icon: Briefcase },
+    { label: "PayLater Siswa", href: "/admin/paylater", icon: CreditCard },
+    { label: "Data Kantin", href: "/admin/tenants", icon: Store },
+    { label: "Rekap Pencairan", href: "/admin/settlement", icon: Receipt },
+  ];
+
+  const handleLogout = async () => {
+    setShowLogoutModal(false);
+    setAccountOpen(false);
+    setMobileMenuOpen(false);
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/login");
+    router.refresh();
+  };
 
   const fetchNotificationCount = React.useCallback(async () => {
     try {
@@ -99,6 +144,8 @@ export function AdminLayout({
         searchTerm={searchTerm}
         onSearchChange={onSearchChange}
         onFilterClick={onFilterClick}
+        onOpenMobileMenu={() => setMobileMenuOpen(true)}
+        notificationCount={unreadNotificationCount}
         actionButton={actionButton}
       />
 
@@ -243,6 +290,171 @@ export function AdminLayout({
                 Aktif & Terverifikasi
               </span>
             </div>
+          </div>
+          <div className="pt-2 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={() => {
+                setAccountOpen(false);
+                setShowLogoutModal(true);
+              }}
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-heading font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200/70 transition cursor-pointer"
+            >
+              <LogOut className="w-4 h-4 text-rose-500" />
+              <span>Keluar Portal</span>
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Mobile Full Navigation Drawer (includes Data Guru, PayLater, Notifikasi, Akun & Keluar Portal) */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <div className="md:hidden fixed inset-0 z-50 flex">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setMobileMenuOpen(false)}
+              className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
+            />
+            <motion.aside
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ type: "spring", stiffness: 360, damping: 34 }}
+              className="relative w-72 max-w-[82vw] h-dvh bg-white border-r border-slate-200 shadow-2xl flex flex-col justify-between p-4 z-10 overflow-hidden"
+            >
+              <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100 shrink-0">
+                <span className="font-heading font-bold text-base text-slate-900">
+                  Menu <span className="text-[#5CC0F7]">Admin</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(false)}
+                  aria-label="Tutup menu"
+                  className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-1.5 overflow-y-auto no-scrollbar flex-1 min-h-0">
+                <p className="px-3 py-1 text-[10px] font-heading font-semibold text-slate-400 uppercase tracking-wider">
+                  Menu Utama Koperasi
+                </p>
+                {mobileNavItems.map((item) => {
+                  const isActive =
+                    pathname === item.href ||
+                    (item.href !== "/admin" && pathname.startsWith(item.href));
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={cn(
+                        "flex items-center gap-3 px-3.5 py-3 rounded-2xl text-xs font-heading font-semibold transition-all duration-150",
+                        isActive
+                          ? "bg-[#D6EFFF] text-slate-900 shadow-2xs border border-[#5CC0F7]/40 font-bold"
+                          : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                      )}
+                    >
+                      <Icon
+                        className={cn(
+                          "w-4 h-4",
+                          isActive ? "text-[#0284c7]" : "text-slate-400"
+                        )}
+                      />
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+
+              <div className="pt-4 border-t border-slate-100 space-y-1.5 mt-auto shrink-0">
+                <p className="px-3 py-1 text-[10px] font-heading font-semibold text-slate-400 uppercase tracking-wider">
+                  Pengaturan
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    openAdminNotifications();
+                  }}
+                  className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-heading font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition text-left cursor-pointer"
+                >
+                  <span className="flex items-center gap-3">
+                    <Bell className="w-4 h-4 text-slate-400" />
+                    Notifikasi
+                  </span>
+                  {unreadNotificationCount > 0 && (
+                    <span className="w-5 h-5 rounded-full bg-[#5CC0F7] text-white text-[10px] flex items-center justify-center font-bold">
+                      {unreadNotificationCount}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setAccountOpen(true);
+                  }}
+                  className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-heading font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition text-left cursor-pointer"
+                >
+                  <span className="flex items-center gap-3">
+                    <User className="w-4 h-4 text-slate-400" />
+                    Akun
+                  </span>
+                  <span className="text-[10px] text-slate-400">Admin</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setShowLogoutModal(true);
+                  }}
+                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-heading font-semibold text-rose-600 hover:bg-rose-50 transition text-left cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4 text-rose-500" />
+                  <span>Keluar Portal</span>
+                </button>
+              </div>
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Logout Confirmation Modal */}
+      <Modal
+        isOpen={showLogoutModal}
+        onClose={() => setShowLogoutModal(false)}
+        title="Konfirmasi Keluar"
+        description="Anda akan keluar dari sesi Admin Koperasi"
+        maxWidth="sm"
+      >
+        <div className="py-2 space-y-5">
+          <div className="flex items-start gap-3 p-4 rounded-2xl bg-rose-50 border border-rose-100">
+            <AlertTriangle className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
+            <p className="text-xs text-slate-700 leading-relaxed">
+              Apakah Anda yakin ingin keluar dari akun admin koperasi?
+            </p>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <Button
+              variant="outline"
+              onClick={() => setShowLogoutModal(false)}
+              className="flex-1 rounded-2xl"
+            >
+              Batal
+            </Button>
+            <Button
+              variant="danger"
+              onClick={handleLogout}
+              className="flex-1 rounded-2xl"
+            >
+              Ya, Keluar
+            </Button>
           </div>
         </div>
       </Modal>
