@@ -42,10 +42,12 @@ const CHART_BUCKETS: Array<{ time: string; label: string; slot: TimeSlotKey }> =
   { time: "09:45", label: "09:45 WIB", slot: "istirahat1" },
   { time: "09:50", label: "09:50 WIB", slot: "istirahat1" },
   { time: "09:55", label: "09:55 WIB", slot: "istirahat1" },
+  { time: "10:00", label: "10:00 WIB", slot: "istirahat1" },
   { time: "11:20", label: "11:20 WIB", slot: "istirahat2" },
   { time: "11:40", label: "11:40 WIB", slot: "istirahat2" },
   { time: "12:00", label: "12:00 WIB", slot: "istirahat2" },
   { time: "12:30", label: "12:30 WIB", slot: "istirahat2" },
+  { time: "12:50", label: "12:50 WIB", slot: "istirahat2" },
   { time: "08:30", label: "08:30 WIB", slot: "lainnya" },
   { time: "13:00", label: "13:00 WIB", slot: "lainnya" },
   { time: "14:30", label: "14:30 WIB", slot: "lainnya" },
@@ -58,13 +60,15 @@ function getChartBucketTime(wib: Date): string {
     if (mins < 9 * 60 + 45) return "09:40";
     if (mins < 9 * 60 + 50) return "09:45";
     if (mins < 9 * 60 + 55) return "09:50";
-    return "09:55";
+    if (mins < 10 * 60) return "09:55";
+    return "10:00";
   }
   if (slot === "istirahat2") {
     if (mins < 11 * 60 + 40) return "11:20";
     if (mins < 12 * 60) return "11:40";
     if (mins < 12 * 60 + 30) return "12:00";
-    return "12:30";
+    if (mins < 12 * 60 + 50) return "12:30";
+    return "12:50";
   }
   if (mins < 11 * 60 + 15) return "08:30";
   if (mins < 14 * 60) return "13:00";
