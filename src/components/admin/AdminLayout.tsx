@@ -349,18 +349,6 @@ export function AdminLayout({
               </div>
 
               <div className="space-y-1.5">
-                {pathname.startsWith("/admin/classes") ||
-                pathname.startsWith("/admin/teachers") ||
-                pathname.startsWith("/admin/paylater") ? (
-                  <Link
-                    href="/admin/students"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-heading font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition"
-                  >
-                    <Users className="w-4 h-4 text-slate-400" />
-                    <span>Kembali ke Data Siswa</span>
-                  </Link>
-                ) : null}
                 <button
                   type="button"
                   onClick={() => {

@@ -31,11 +31,32 @@ export function BottomTabBar({
 }: BottomTabBarProps) {
   const pathname = usePathname();
 
-  const isAdminUserContext =
-    pathname.startsWith("/admin/students") ||
-    pathname.startsWith("/admin/classes") ||
-    pathname.startsWith("/admin/teachers") ||
-    pathname.startsWith("/admin/paylater");
+  const allAdminPages: CurvedNavItem[] = [
+    { id: "admin-home", label: "Beranda", href: "/admin", icon: LayoutDashboard },
+    { id: "admin-students", label: "Siswa", href: "/admin/students", icon: Users },
+    { id: "admin-classes", label: "Kelas", href: "/admin/classes", icon: GraduationCap },
+    { id: "admin-teachers", label: "Guru", href: "/admin/teachers", icon: Briefcase },
+    { id: "admin-paylater", label: "PayLater", href: "/admin/paylater", icon: CreditCard },
+    { id: "admin-tenants", label: "Kantin", href: "/admin/tenants", icon: Store },
+    { id: "admin-settlement", label: "Rekap", href: "/admin/settlement", icon: Receipt },
+  ];
+
+  const currentAdminIdx = Math.max(
+    0,
+    allAdminPages.findIndex((item) =>
+      item.href === "/admin"
+        ? pathname === "/admin"
+        : Boolean(item.href && (pathname === item.href || pathname.startsWith(`${item.href}/`)))
+    )
+  );
+
+  // Sliding 4-item window across all 7 admin pages so the active page ALWAYS has the floating bubble
+  // and clicking adjacent tabs smoothly reveals the remaining pages, while Akun stays pinned on the right.
+  const adminWindowStart = Math.max(
+    0,
+    Math.min(currentAdminIdx - 1, allAdminPages.length - 4)
+  );
+  const visibleAdminPages = allAdminPages.slice(adminWindowStart, adminWindowStart + 4);
 
   const adminAccountTab: CurvedNavItem[] = onOpenAccount
     ? [
@@ -47,23 +68,9 @@ export function BottomTabBar({
           badgeCount: notificationCount,
         },
       ]
-    : [{ id: "admin-classes", label: "Kelas", href: "/admin/classes", icon: GraduationCap }];
+    : [];
 
-  const adminTabs: CurvedNavItem[] = isAdminUserContext
-    ? [
-        { id: "admin-home", label: "Beranda", href: "/admin", icon: LayoutDashboard },
-        { id: "admin-classes", label: "Kelas", href: "/admin/classes", icon: GraduationCap },
-        { id: "admin-teachers", label: "Guru", href: "/admin/teachers", icon: Briefcase },
-        { id: "admin-paylater", label: "PayLater", href: "/admin/paylater", icon: CreditCard },
-        ...adminAccountTab,
-      ]
-    : [
-        { id: "admin-home", label: "Beranda", href: "/admin", icon: LayoutDashboard },
-        { id: "admin-students", label: "Siswa", href: "/admin/students", icon: Users },
-        { id: "admin-tenants", label: "Kantin", href: "/admin/tenants", icon: Store },
-        { id: "admin-settlement", label: "Rekap", href: "/admin/settlement", icon: Receipt },
-        ...adminAccountTab,
-      ];
+  const adminTabs: CurvedNavItem[] = [...visibleAdminPages, ...adminAccountTab];
 
   const studentTabs: CurvedNavItem[] = [
     { id: "stu-home", label: "Beranda", href: "/student", icon: LayoutDashboard },
