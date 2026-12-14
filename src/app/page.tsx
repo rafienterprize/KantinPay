@@ -277,7 +277,7 @@ export default function LandingPage() {
                 <img
                   src="/hero-student-preview.webp"
                   alt="Tampilan Dashboard Siswa KantinPay"
-                  className="w-full h-full object-cover object-top select-none pointer-events-none"
+                  className="w-full h-full object-fill select-none pointer-events-none"
                 />
               </div>
             </HeroPhone3D>
