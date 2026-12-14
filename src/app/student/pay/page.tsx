@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { Skeleton, SkeletonCard } from "@/components/ui/Skeleton";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 
 export default function StudentPayPage() {
   const [user, setUser] = useState<StudentLayoutUser | null>(null);
@@ -49,11 +50,15 @@ export default function StudentPayPage() {
   const [receiptBalance, setReceiptBalance] = useState<number>(0);
 
   useEffect(() => {
-    fetchData();
+    fetchData(false);
   }, []);
 
-  const fetchData = async () => {
-    setLoading(true);
+  useRealtimeSync(() => {
+    fetchData(true);
+  });
+
+  const fetchData = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const userRes = await fetch("/api/auth/me", { cache: "no-store" });
       if (userRes.status === 401) {
@@ -94,7 +99,7 @@ export default function StudentPayPage() {
     } catch (error) {
       console.error("Failed to fetch payment page data:", error);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 

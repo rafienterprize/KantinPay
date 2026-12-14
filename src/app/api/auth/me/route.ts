@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { getSession, destroySession } from "@/lib/auth/session";
 import { store } from "@/lib/db/store";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   return withNeonRead(async () => {
   const session = await getSession();
@@ -26,24 +28,27 @@ export async function GET() {
     );
   }
 
-  return NextResponse.json({
-    user: {
-      id: user.id,
-      fullName: user.fullName,
-      email: user.email,
-      role: user.role,
-      balance: user.balance,
-      studentId: user.studentId,
-      className: user.className,
-      isClassLeader: Boolean(user.isClassLeader),
-      nip: user.nip,
-      department: user.department,
-      isDepartmentCoordinator: Boolean(user.isDepartmentCoordinator),
-      privacyMode: Boolean(user.privacyMode),
-      whatsappNumber: user.whatsappNumber,
-      status: user.status,
+  return NextResponse.json(
+    {
+      user: {
+        id: user.id,
+        fullName: user.fullName,
+        email: user.email,
+        role: user.role,
+        balance: user.balance,
+        studentId: user.studentId,
+        className: user.className,
+        isClassLeader: Boolean(user.isClassLeader),
+        nip: user.nip,
+        department: user.department,
+        isDepartmentCoordinator: Boolean(user.isDepartmentCoordinator),
+        privacyMode: Boolean(user.privacyMode),
+        whatsappNumber: user.whatsappNumber,
+        status: user.status,
+      },
     },
-  });
+    { headers: { "Cache-Control": "no-store, max-age=0" } }
+  );
 
   });
 }

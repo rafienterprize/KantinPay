@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { Skeleton, SkeletonCard } from "@/components/ui/Skeleton";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import {
   Store,
   Wallet,
@@ -40,8 +41,8 @@ export default function TeacherPayPage() {
   const [receiptTx, setReceiptTx] = useState<Transaction | null>(null);
   const [receiptBalance, setReceiptBalance] = useState<number>(0);
 
-  const fetchPayData = useCallback(async () => {
-    setLoading(true);
+  const fetchPayData = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await fetch("/api/teacher/pay", { cache: "no-store" });
       if (!res.ok) return;
@@ -51,24 +52,34 @@ export default function TeacherPayPage() {
       setBalance(data.balance || 0);
       setIsBalanceFrozen(Boolean(data.isBalanceFrozen));
       setBalanceFreezeReason(data.balanceFreezeReason || null);
-      setCanteens(data.canteens || []);
+      const nextCanteens: Canteen[] = data.canteens || [];
+      setCanteens(nextCanteens);
       setMyTransactions(data.myTransactions || []);
       setSelectedCanteen((prev) => {
-        if (prev) return prev;
+        if (prev) {
+          const refreshed = nextCanteens.find((c) => c.id === prev.id);
+          if (refreshed && refreshed.status === "active" && refreshed.isOpenNow !== false) {
+            return refreshed;
+          }
+        }
         return (
-          (data.canteens || []).find(
-            (c: Canteen) => c.status === "active" && c.isOpenNow !== false
+          nextCanteens.find(
+            (c) => c.status === "active" && c.isOpenNow !== false
           ) || null
         );
       });
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchPayData();
+    fetchPayData(false);
   }, [fetchPayData]);
+
+  useRealtimeSync(() => {
+    fetchPayData(true);
+  });
 
   const numericAmount = Math.floor(Number(amount)) || 0;
   const isInsufficientBalance = numericAmount > balance;

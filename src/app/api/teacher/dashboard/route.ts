@@ -49,25 +49,28 @@ export async function GET(req: NextRequest) {
     const coordinator = rawColleagues.find((c) => c.isDepartmentCoordinator) || null;
     const { passwordHash: _pw, ...safeUser } = teacher;
 
-    return NextResponse.json({
-      user: safeUser,
-      department,
-      colleagues,
-      coordinator: coordinator
-        ? {
-            id: coordinator.id,
-            fullName: coordinator.fullName,
-            whatsappNumber: coordinator.whatsappNumber,
-          }
-        : null,
-      stats: {
-        myBalance: teacher.balance,
-        myTotalTransactions: myPayments.length,
-        myTotalSpending,
-        departmentTeachersCount: colleagues.length,
-        totalDepartmentBalance,
+    return NextResponse.json(
+      {
+        user: safeUser,
+        department,
+        colleagues,
+        coordinator: coordinator
+          ? {
+              id: coordinator.id,
+              fullName: coordinator.fullName,
+              whatsappNumber: coordinator.whatsappNumber,
+            }
+          : null,
+        stats: {
+          myBalance: teacher.balance,
+          myTotalTransactions: myPayments.length,
+          myTotalSpending,
+          departmentTeachersCount: colleagues.length,
+          totalDepartmentBalance,
+        },
+        recentTransactions: myTransactions,
       },
-      recentTransactions: myTransactions,
-    });
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   });
 }
