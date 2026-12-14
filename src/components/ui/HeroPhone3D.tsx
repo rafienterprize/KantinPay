@@ -12,8 +12,8 @@ interface HeroPhone3DProps {
 
 const SCREEN_PX_W = 276;
 const SCREEN_PX_H = 599;
-const SCREEN_MM_W = 66.2;
-const SCREEN_MM_H = 144.2;
+const SCREEN_MM_W = 65.4;
+const SCREEN_MM_H = 143.0;
 
 // Module-level singleton cache so the GLB is fetched & parsed only ONCE for capable desktops
 let cachedModelPromise: Promise<ThreeTypes.Group> | null = null;
@@ -26,7 +26,7 @@ function shouldUseLightweightFrame(): boolean {
 
 function PhoneScreenContent({ children }: { children: React.ReactNode }) {
   return (
-    <div className="w-full h-full flex flex-col bg-[#F8FAFC] overflow-hidden select-none">
+    <div className="relative w-full h-full flex flex-col bg-[#F8FAFC] overflow-hidden select-none">
       {/* iOS Status Bar + Dynamic Island */}
       <div className="h-9 px-5 flex items-center justify-between bg-[#F8FAFC] shrink-0 relative">
         <span className="text-[10px] font-heading font-bold text-slate-900">
@@ -39,12 +39,26 @@ function PhoneScreenContent({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Exact Unchanged KantinPay Screen Content */}
-      <div className="flex-1 min-h-0 relative flex flex-col overflow-hidden">{children}</div>
-
-      {/* iPhone Bottom Gesture Home Indicator Bar */}
-      <div className="h-[18px] bg-[#F8FAFC] flex items-center justify-center shrink-0">
-        <div className="w-[96px] h-[4px] rounded-full bg-slate-900/80" />
+      <div className="flex-1 min-h-0 relative flex flex-col overflow-hidden pb-[18px]">
+        {children}
       </div>
+
+      {/* iPhone Bottom Gesture Home Indicator Bar (explicit inline style so always crisp & visible) */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          bottom: "6px",
+          left: "50%",
+          transform: "translateX(-50%)",
+          width: "98px",
+          height: "4px",
+          borderRadius: "9999px",
+          backgroundColor: "rgba(15, 23, 42, 0.85)",
+          zIndex: 30,
+          pointerEvents: "none",
+        }}
+      />
     </div>
   );
 }
@@ -205,7 +219,7 @@ export function HeroPhone3D({
       const screenDiv = document.createElement("div");
       screenDiv.style.width = `${SCREEN_PX_W}px`;
       screenDiv.style.height = `${SCREEN_PX_H}px`;
-      screenDiv.style.borderRadius = "43px";
+      screenDiv.style.borderRadius = "46px";
       screenDiv.style.overflow = "hidden";
       screenDiv.style.backgroundColor = "#F8FAFC";
       screenDiv.style.backfaceVisibility = "hidden";
