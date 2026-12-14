@@ -61,7 +61,10 @@ export interface PersistedStoreSnapshot {
 }
 
 // Clean production seed: ONLY the Admin Koperasi account (no dummy students, canteens, or transactions)
+// TEMPORARY DUMMY DATA FOR TESTING - REMOVE AFTER TESTING EXCEL EXPORT
 const adminPasswordHash = bcrypt.hashSync("admin123", 10);
+const merchantPasswordHash = bcrypt.hashSync("kantin123", 10);
+const studentPasswordHash = bcrypt.hashSync("siswa123", 10);
 
 const initialUsers: User[] = [
   {
@@ -76,10 +79,154 @@ const initialUsers: User[] = [
     createdAt: "2026-01-10T08:00:00Z",
     updatedAt: "2026-01-10T08:00:00Z",
   },
+  // DUMMY MERCHANT DATA - REMOVE AFTER TESTING
+  {
+    id: "usr-mer-dummy-1",
+    fullName: "Bu Siti - Kantin Sehat",
+    email: "kantin@demo.sch.id",
+    passwordHash: merchantPasswordHash,
+    role: "merchant",
+    whatsappNumber: "081234567890",
+    balance: 0,
+    status: "active",
+    createdAt: "2026-01-10T08:00:00Z",
+    updatedAt: "2026-01-10T08:00:00Z",
+  },
+  // DUMMY STUDENT DATA - REMOVE AFTER TESTING
+  {
+    id: "usr-stu-dummy-1",
+    fullName: "Ashraf Nauval Rasya",
+    email: "ashraf@demo.sch.id",
+    passwordHash: studentPasswordHash,
+    role: "student",
+    whatsappNumber: "081234567891",
+    studentClass: "XII SIJA 1",
+    studentNIS: "2024001",
+    balance: 100000,
+    status: "active",
+    createdAt: "2026-01-10T08:00:00Z",
+    updatedAt: "2026-01-10T08:00:00Z",
+  },
+  {
+    id: "usr-stu-dummy-2",
+    fullName: "Mumpuni Nurwitasari",
+    email: "mumpuni@demo.sch.id",
+    passwordHash: studentPasswordHash,
+    role: "student",
+    whatsappNumber: "081234567892",
+    studentNIS: "2024002",
+    balance: 75000,
+    status: "active",
+    createdAt: "2026-01-10T08:00:00Z",
+    updatedAt: "2026-01-10T08:00:00Z",
+  },
+  {
+    id: "usr-stu-dummy-3",
+    fullName: "Budi Santoso",
+    email: "budi@demo.sch.id",
+    passwordHash: studentPasswordHash,
+    role: "student",
+    whatsappNumber: "081234567893",
+    studentClass: "XII IPS 2",
+    studentNIS: "2024003",
+    balance: 50000,
+    status: "active",
+    createdAt: "2026-01-10T08:00:00Z",
+    updatedAt: "2026-01-10T08:00:00Z",
+  },
 ];
 
-const initialCanteens: Canteen[] = [];
-const initialTransactions: Transaction[] = [];
+// DUMMY CANTEEN DATA - REMOVE AFTER TESTING
+const initialCanteens: Canteen[] = [
+  {
+    id: "canteen-dummy-1",
+    name: "Kantin Bu Siti",
+    merchantUserId: "usr-mer-dummy-1",
+    whatsappNumber: "081234567890",
+    description: "Kantin sekolah dengan menu lengkap dan harga terjangkau",
+    openingHours: { start: "07:00", end: "14:00" },
+    status: "active",
+    createdAt: "2026-01-10T08:00:00Z",
+    updatedAt: "2026-01-10T08:00:00Z",
+  },
+];
+
+// DUMMY TRANSACTION DATA - REMOVE AFTER TESTING
+const now = new Date();
+const today = now.toISOString().split("T")[0];
+
+const initialTransactions: Transaction[] = [
+  {
+    id: "tx-dummy-001",
+    type: "payment",
+    studentId: "usr-stu-dummy-1",
+    studentName: "Ashraf Nauval Rasya",
+    studentClass: "XII SIJA 1",
+    canteenId: "canteen-dummy-1",
+    canteenName: "Kantin Bu Siti",
+    amount: 15000,
+    paymentMethod: "balance",
+    status: "success",
+    createdAt: `${today}T02:45:00Z`,
+    timeSlot: "istirahat1",
+  },
+  {
+    id: "tx-dummy-002",
+    type: "payment",
+    studentId: "usr-stu-dummy-1",
+    studentName: "Ashraf Nauval Rasya",
+    studentClass: "XII SIJA 1",
+    canteenId: "canteen-dummy-1",
+    canteenName: "Kantin Bu Siti",
+    amount: 20000,
+    paymentMethod: "balance",
+    status: "success",
+    createdAt: `${today}T02:50:00Z`,
+    timeSlot: "istirahat1",
+  },
+  {
+    id: "tx-dummy-003",
+    type: "payment",
+    studentId: "usr-stu-dummy-2",
+    studentName: "Mumpuni Nurwitasari",
+    canteenId: "canteen-dummy-1",
+    canteenName: "Kantin Bu Siti",
+    amount: 10000,
+    paymentMethod: "balance",
+    status: "success",
+    createdAt: `${today}T04:30:00Z`,
+    timeSlot: "istirahat2",
+  },
+  {
+    id: "tx-dummy-004",
+    type: "payment",
+    studentId: "usr-stu-dummy-3",
+    studentName: "Budi Santoso",
+    studentClass: "XII IPS 2",
+    canteenId: "canteen-dummy-1",
+    canteenName: "Kantin Bu Siti",
+    amount: 25000,
+    paymentMethod: "balance",
+    status: "success",
+    createdAt: `${today}T05:00:00Z`,
+    timeSlot: "istirahat2",
+  },
+  {
+    id: "tx-dummy-005",
+    type: "payment",
+    studentId: "usr-stu-dummy-1",
+    studentName: "Ashraf Nauval Rasya",
+    studentClass: "XII SIJA 1",
+    canteenId: "canteen-dummy-1",
+    canteenName: "Kantin Bu Siti",
+    amount: 30000,
+    paymentMethod: "balance",
+    status: "success",
+    createdAt: `${today}T06:15:00Z`,
+    timeSlot: "lainnya",
+  },
+];
+
 const initialSettlements: MerchantSettlement[] = [];
 const initialNotifications: NotificationItem[] = [];
 
