@@ -161,7 +161,7 @@ export default function ClassesPage() {
                   {classes.length} Kelas
                 </h3>
                 <p className="text-[11px] text-slate-500 font-heading mt-1">
-                  100% Terdaftar Aktif
+                  Terdaftar Aktif
                 </p>
               </div>
 
