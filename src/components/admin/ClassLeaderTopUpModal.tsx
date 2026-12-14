@@ -16,7 +16,8 @@ interface ClassLeaderTopUpModalProps {
   isOpen: boolean;
   onClose: () => void;
   targetStudent: User | null;
-  classLeader: User | null;
+  classLeader?: User | null;
+  mode?: "admin" | "class-leader";
   onSuccess?: () => void;
 }
 
@@ -25,6 +26,7 @@ export function ClassLeaderTopUpModal({
   onClose,
   targetStudent,
   classLeader,
+  mode = "class-leader",
   onSuccess,
 }: ClassLeaderTopUpModalProps) {
   const [amount, setAmount] = useState("");
@@ -38,7 +40,8 @@ export function ClassLeaderTopUpModal({
     }
   }, [isOpen]);
 
-  if (!targetStudent || !classLeader) return null;
+  const isAdminTopUp = mode === "admin" || classLeader?.role === "admin";
+  if (!targetStudent || (!isAdminTopUp && !classLeader)) return null;
 
   const handleQuickAmount = (value: number) => {
     setAmount(value.toString());
@@ -52,8 +55,13 @@ export function ClassLeaderTopUpModal({
       return;
     }
 
-    if (numAmount < 5000) {
+    if (!isAdminTopUp && numAmount < 5000) {
       setMessage({ type: "error", text: "Nominal minimum Rp5.000" });
+      return;
+    }
+
+    if (isAdminTopUp && numAmount < 1000) {
+      setMessage({ type: "error", text: "Nominal minimum Rp1.000" });
       return;
     }
 
@@ -61,32 +69,37 @@ export function ClassLeaderTopUpModal({
     setMessage(null);
 
     try {
-      const res = await fetch("/api/class-leader/topup", {
+      const endpoint = isAdminTopUp ? "/api/admin/topup" : "/api/class-leader/topup";
+      const payload = isAdminTopUp
+        ? { studentId: targetStudent.id, amount: numAmount }
+        : { targetStudentId: targetStudent.id, amount: numAmount };
+
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          targetStudentId: targetStudent.id,
-          amount: numAmount,
-        }),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json();
 
       if (!res.ok) {
-        setMessage({ type: "error", text: data.error || "Gagal mengajukan top-up" });
+        setMessage({ type: "error", text: data.error || "Gagal memproses top-up" });
         setLoading(false);
         return;
       }
 
       setMessage({
         type: "success",
-        text: `Top-up ${formatRupiah(numAmount)} untuk ${targetStudent.fullName} berhasil! Saldo langsung bertambah & tercatat sebagai tagihan 1x24 jam ke Koperasi.`,
+        text: isAdminTopUp
+          ? `Top-up ${formatRupiah(numAmount)} untuk ${targetStudent.fullName} berhasil! Saldo langsung bertambah.`
+          : `Top-up ${formatRupiah(numAmount)} untuk ${targetStudent.fullName} berhasil! Saldo langsung bertambah & tercatat sebagai tagihan 1x24 jam ke Koperasi.`,
       });
 
       setTimeout(() => {
+        setLoading(false);
         onClose();
         if (onSuccess) onSuccess();
-      }, 2000);
+      }, 1200);
     } catch (error) {
       console.error("Top-up error:", error);
       setMessage({ type: "error", text: "Terjadi gangguan jaringan." });
@@ -99,7 +112,11 @@ export function ClassLeaderTopUpModal({
       isOpen={isOpen}
       onClose={onClose}
       title="Top Up Saldo Siswa"
-      description="Terima setoran tunai siswa di loket koperasi sekolah"
+      description={
+        isAdminTopUp
+          ? "Terima setoran tunai siswa di loket koperasi sekolah"
+          : "Top-up saldo teman sekelas (wajib setor ke koperasi maks. 1x24 jam)"
+      }
       maxWidth="md"
       showCloseButton={true}
     >
@@ -186,23 +203,25 @@ export function ClassLeaderTopUpModal({
           </div>
         </div>
 
-        {/* Info Notice */}
-        <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
-          <div className="flex gap-2.5">
-            <AlertCircle className="w-4 h-4 text-[#0284c7] shrink-0 mt-0.5" />
-            <div>
-              <p className="text-xs text-slate-900 font-semibold mb-1">
-                Alur Top-Up Ketua Kelas (Tenggat 1x24 Jam)
-              </p>
-              <ul className="text-xs text-slate-600 space-y-0.5 ml-3 list-disc">
-                <li>Saldo teman langsung bertambah & log masuk ke Admin Koperasi</li>
-                <li>Nominal otomatis masuk ke Tagihan Bayar ke Koperasi</li>
-                <li>Ketua kelas wajib menyetor uang ke Koperasi maksimal <strong>1x24 jam</strong></li>
-                <li>Jika lewat 1x24 jam, saldo kelas dibekukan sementara</li>
-              </ul>
+        {/* Info Notice (only for Class Leader top-up, not Admin Koperasi) */}
+        {!isAdminTopUp && (
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div className="flex gap-2.5">
+              <AlertCircle className="w-4 h-4 text-[#0284c7] shrink-0 mt-0.5" />
+              <div>
+                <p className="text-xs text-slate-900 font-semibold mb-1">
+                  Alur Top-Up Ketua Kelas (Tenggat 1x24 Jam)
+                </p>
+                <ul className="text-xs text-slate-600 space-y-0.5 ml-3 list-disc">
+                  <li>Saldo teman langsung bertambah &amp; log masuk ke Admin Koperasi</li>
+                  <li>Nominal otomatis masuk ke Tagihan Bayar ke Koperasi</li>
+                  <li>Ketua kelas wajib menyetor uang ke Koperasi maksimal <strong>1x24 jam</strong></li>
+                  <li>Jika lewat 1x24 jam, saldo kelas dibekukan sementara</li>
+                </ul>
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Feedback message */}
         {message && (

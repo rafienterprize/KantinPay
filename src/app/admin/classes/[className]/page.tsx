@@ -641,12 +641,13 @@ export default function ClassDetailPage({
         allStudents={students}
       />
 
-      {/* Class Leader Top-Up Modal */}
+      {/* Admin Top-Up Modal */}
       <ClassLeaderTopUpModal
         isOpen={topUpModalOpen}
         onClose={() => setTopUpModalOpen(false)}
         targetStudent={topUpTargetStudent}
         classLeader={classLeader}
+        mode="admin"
         onSuccess={() => {
           fetchStudents(className);
         }}
