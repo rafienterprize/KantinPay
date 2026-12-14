@@ -1,17 +1,14 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "motion/react";
+import { useRouter } from "next/navigation";
+import { motion } from "motion/react";
 import { AdminNavbar } from "./AdminNavbar";
 import { AdminSidebar } from "./AdminSidebar";
 import { BottomTabBar } from "@/components/navigation/BottomTabBar";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import {
-  Bell,
-  User,
   CheckCircle2,
   ShieldCheck,
   Mail,
@@ -19,17 +16,8 @@ import {
   Calendar,
   LogOut,
   AlertTriangle,
-  X,
-  LayoutDashboard,
-  Users,
-  GraduationCap,
-  Briefcase,
-  CreditCard,
-  Store,
-  Receipt,
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
-import { cn } from "@/lib/utils";
 import { NotificationItem } from "@/types";
 import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 
@@ -53,30 +41,17 @@ export function AdminLayout({
   onFilterClick,
   actionButton,
 }: AdminLayoutProps) {
-  const pathname = usePathname();
   const router = useRouter();
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [liveNotifications, setLiveNotifications] = useState<NotificationItem[]>([]);
   const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
 
-  const mobileNavItems = [
-    { label: "Beranda", href: "/admin", icon: LayoutDashboard },
-    { label: "Data Siswa", href: "/admin/students", icon: Users },
-    { label: "Data Per Kelas", href: "/admin/classes", icon: GraduationCap },
-    { label: "Data Guru", href: "/admin/teachers", icon: Briefcase },
-    { label: "PayLater Siswa", href: "/admin/paylater", icon: CreditCard },
-    { label: "Data Kantin", href: "/admin/tenants", icon: Store },
-    { label: "Rekap Pencairan", href: "/admin/settlement", icon: Receipt },
-  ];
-
   const handleLogout = async () => {
     setShowLogoutModal(false);
     setAccountOpen(false);
-    setMobileMenuOpen(false);
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/login");
     router.refresh();
@@ -181,7 +156,7 @@ export function AdminLayout({
       {/* Mobile Native Bottom Tab Bar */}
       <BottomTabBar
         role="admin"
-        onOpenAccount={() => setMobileMenuOpen(true)}
+        onOpenAccount={() => setAccountOpen(true)}
         notificationCount={unreadNotificationCount}
       />
 
@@ -308,95 +283,6 @@ export function AdminLayout({
           </div>
         </div>
       </Modal>
-
-      {/* Mobile Bottom Sheet Menu (opened from BottomTabBar Akun tab — no hamburger needed) */}
-      <AnimatePresence>
-        {mobileMenuOpen && (
-          <div className="md:hidden fixed inset-0 z-50 flex items-end justify-center">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setMobileMenuOpen(false)}
-              className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
-            />
-            <motion.div
-              initial={{ y: "100%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "100%" }}
-              transition={{ type: "spring", stiffness: 360, damping: 34 }}
-              className="relative w-full max-w-md bg-white rounded-t-3xl border-t border-slate-200 shadow-2xl p-5 pb-7 z-10 max-h-[82dvh] overflow-y-auto no-scrollbar"
-            >
-              <div className="w-10 h-1 rounded-full bg-slate-200 mx-auto mb-4" />
-
-              <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
-                <div>
-                  <h3 className="font-heading font-bold text-sm text-slate-900">
-                    {currentUser?.fullName || "Admin Koperasi"}
-                  </h3>
-                  <p className="text-[11px] text-slate-500">
-                    Menu Lainnya &amp; Pengaturan Akun
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setMobileMenuOpen(false)}
-                  aria-label="Tutup menu"
-                  className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="space-y-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    openAdminNotifications();
-                  }}
-                  className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-heading font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition text-left cursor-pointer"
-                >
-                  <span className="flex items-center gap-3">
-                    <Bell className="w-4 h-4 text-slate-400" />
-                    Notifikasi
-                  </span>
-                  {unreadNotificationCount > 0 && (
-                    <span className="w-5 h-5 rounded-full bg-[#5CC0F7] text-white text-[10px] flex items-center justify-center font-bold">
-                      {unreadNotificationCount}
-                    </span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    setAccountOpen(true);
-                  }}
-                  className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-heading font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition text-left cursor-pointer"
-                >
-                  <span className="flex items-center gap-3">
-                    <User className="w-4 h-4 text-slate-400" />
-                    Profil Admin
-                  </span>
-                  <span className="text-[10px] text-slate-400">Admin</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    setShowLogoutModal(true);
-                  }}
-                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-heading font-semibold text-rose-600 bg-rose-50/70 hover:bg-rose-100/70 transition text-left cursor-pointer mt-2"
-                >
-                  <LogOut className="w-4 h-4 text-rose-500" />
-                  <span>Keluar Portal</span>
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
 
       {/* Logout Confirmation Modal */}
       <Modal
