@@ -96,6 +96,12 @@ export function PhoneMockup({
           <div className="flex-1 overflow-hidden flex flex-col">
             {children}
           </div>
+
+          {/* Modern Gesture Home Indicator Line */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 w-28 h-1 rounded-full bg-slate-900/75 z-20"
+          />
         </div>
 
         {/* Frame Image Overlay on Top with Transparent Screen Window */}
