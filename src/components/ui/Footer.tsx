@@ -119,14 +119,15 @@ export function Footer({ scrollTo }: FooterProps) {
               <p className="text-xs text-slate-600 leading-relaxed max-w-[260px]">
                 Ekosistem pembayaran digital tertutup untuk kantin &amp; koperasi sekolah yang cepat, aman, dan bebas biaya admin.
               </p>
-              {/* Social Media Icons */}
+              {/* Social Media & Official School Links */}
               <div className="flex items-center justify-center lg:justify-start gap-2.5 pt-1">
                 <a
-                  href="https://instagram.com"
+                  href="https://www.instagram.com/smknegeri7semarang/"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-9 h-9 rounded-full bg-white border border-slate-200/80 shadow-2xs flex items-center justify-center hover:border-[#5CC0F7] hover:bg-[#D6EFFF]/30 transition-all group"
-                  aria-label="Instagram"
+                  aria-label="Instagram SMKN 7 Semarang"
+                  title="Instagram SMKN 7 Semarang"
                 >
                   <svg 
                     className="w-4 h-4 text-slate-600 group-hover:text-[#0284c7] transition-colors" 
@@ -143,11 +144,12 @@ export function Footer({ scrollTo }: FooterProps) {
                   </svg>
                 </a>
                 <a
-                  href="https://twitter.com"
+                  href="https://twitter.com/stembasemarang"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-9 h-9 rounded-full bg-white border border-slate-200/80 shadow-2xs flex items-center justify-center hover:border-[#5CC0F7] hover:bg-[#D6EFFF]/30 transition-all group"
-                  aria-label="Twitter"
+                  aria-label="Twitter SMKN 7 Semarang"
+                  title="Twitter SMKN 7 Semarang"
                 >
                   <svg 
                     className="w-4 h-4 text-slate-600 group-hover:text-[#0284c7] transition-colors" 
@@ -162,11 +164,12 @@ export function Footer({ scrollTo }: FooterProps) {
                   </svg>
                 </a>
                 <a
-                  href="https://facebook.com"
+                  href="https://www.facebook.com/smknegeri7semarang"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-9 h-9 rounded-full bg-white border border-slate-200/80 shadow-2xs flex items-center justify-center hover:border-[#5CC0F7] hover:bg-[#D6EFFF]/30 transition-all group"
-                  aria-label="Facebook"
+                  aria-label="Facebook SMKN 7 Semarang"
+                  title="Facebook SMKN 7 Semarang"
                 >
                   <svg 
                     className="w-4 h-4 text-slate-600 group-hover:text-[#0284c7] transition-colors" 
@@ -181,11 +184,12 @@ export function Footer({ scrollTo }: FooterProps) {
                   </svg>
                 </a>
                 <a
-                  href="https://linkedin.com"
+                  href="https://smkn7semarang.blogspot.com"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-9 h-9 rounded-full bg-white border border-slate-200/80 shadow-2xs flex items-center justify-center hover:border-[#5CC0F7] hover:bg-[#D6EFFF]/30 transition-all group"
-                  aria-label="LinkedIn"
+                  aria-label="Blog SMKN 7 Semarang"
+                  title="Blog SMKN 7 Semarang"
                 >
                   <svg 
                     className="w-4 h-4 text-slate-600 group-hover:text-[#0284c7] transition-colors" 
@@ -196,15 +200,18 @@ export function Footer({ scrollTo }: FooterProps) {
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   >
-                    <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/>
-                    <rect x="2" y="9" width="4" height="12"/>
-                    <circle cx="4" cy="4" r="2"/>
+                    <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+                    <line x1="8" y1="7" x2="16" y2="7"/>
+                    <line x1="8" y1="11" x2="14" y2="11"/>
                   </svg>
                 </a>
                 <a
-                  href="mailto:info@kantinpay.com"
+                  href="https://smkn7semarang.sch.id"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="w-9 h-9 rounded-full bg-white border border-slate-200/80 shadow-2xs flex items-center justify-center hover:border-[#5CC0F7] hover:bg-[#D6EFFF]/30 transition-all group"
-                  aria-label="Email"
+                  aria-label="Website SMKN 7 Semarang"
+                  title="Website SMKN 7 Semarang"
                 >
                   <svg 
                     className="w-4 h-4 text-slate-600 group-hover:text-[#0284c7] transition-colors" 
@@ -215,8 +222,9 @@ export function Footer({ scrollTo }: FooterProps) {
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   >
-                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
-                    <polyline points="22,6 12,13 2,6"/>
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="2" y1="12" x2="22" y2="12"/>
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
                   </svg>
                 </a>
               </div>
