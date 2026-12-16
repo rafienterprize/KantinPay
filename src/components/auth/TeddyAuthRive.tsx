@@ -33,7 +33,7 @@ export function TeddyAuthRive({
     stateMachines: STATE_MACHINE_NAME,
     autoplay: true,
     layout: new Layout({
-      fit: Fit.Cover,
+      fit: Fit.Contain,
       alignment: Alignment.BottomCenter,
     }),
   });

@@ -307,9 +307,9 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-center items-center py-8 sm:py-12 px-4 sm:px-6 lg:px-8 relative">
       {/* Unified 2-Column Login Card: Pure Big Teddy Auth (Left) + Brand & Login Form (Right) */}
-      <div className="w-full max-w-4xl bg-white rounded-[32px] shadow-md border border-[#D1D1D1]/60 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-        {/* Left Column: Pure Full-Size Interactive Rive Auth Teddy */}
-        <div className="lg:col-span-5 bg-gradient-to-b from-[#EBF7FF] via-[#D6EFFF]/80 to-[#D6EFFF] relative overflow-hidden border-b lg:border-b-0 lg:border-r border-[#5CC0F7]/25 h-[260px] sm:h-[300px] lg:h-auto lg:min-h-[540px]">
+      <div className="w-full max-w-5xl bg-white rounded-[32px] shadow-md border border-[#D1D1D1]/60 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+        {/* Left Column: Pure Full-Size Interactive Rive Auth Teddy (Zero Crop) */}
+        <div className="lg:col-span-6 bg-gradient-to-b from-[#EBF7FF] via-[#D6EFFF]/80 to-[#D6EFFF] relative overflow-hidden border-b lg:border-b-0 lg:border-r border-[#5CC0F7]/25 h-[280px] sm:h-[340px] lg:h-auto lg:min-h-[540px] px-4 pt-4">
           <TeddyAuthRive
             isChecking={isEmailFocused}
             lookValue={Math.min(email.length * 2.5, 100)}
@@ -321,7 +321,7 @@ export default function LoginPage() {
         </div>
 
         {/* Right Column: Brand Logo + Login Form */}
-        <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-center">
+        <div className="lg:col-span-6 p-6 sm:p-8 lg:p-10 flex flex-col justify-center">
           <div className="mb-6">
             <Link href="/" className="inline-flex items-center gap-2.5 group mb-4">
               <div className="w-10 h-10 rounded-xl overflow-hidden shadow-sm group-hover:scale-105 transition-transform">
