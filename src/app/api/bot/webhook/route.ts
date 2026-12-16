@@ -89,25 +89,23 @@ function welcomeText(user: User): string {
   const menuLines = isStudent
     ? isLeader
       ? [
-          "1. *BAYAR* — Bayar jajan memakai saldo utama",
-          "2. *PAYLATER* — Bayar jajan memakai saldo PayLater",
-          "3. *SALDO* — Cek sisa saldo & status PayLater",
-          "4. *TAGIHAN* — Cek rincian tagihan & limit PayLater",
-          "5. *RIWAYAT* — Lihat 5 transaksi terakhir",
-          "6. *TOPUP* — Top-up saldo teman sekelas (Ketua Kelas)",
-          "7. *RESET* — Ganti kata sandi akun",
-          "8. *BATAL* — Batalkan transaksi yang sedang berjalan",
-          "9. *BANTUAN* — Tampilkan panduan ini lagi",
-        ]
-      : [
-          "1. *BAYAR* — Bayar jajan memakai saldo utama",
-          "2. *PAYLATER* — Bayar jajan memakai saldo PayLater",
-          "3. *SALDO* — Cek sisa saldo & status PayLater",
-          "4. *TAGIHAN* — Cek rincian tagihan & limit PayLater",
-          "5. *RIWAYAT* — Lihat 5 transaksi terakhir",
+          "1. *BAYAR* — Bayar jajan di kantin",
+          "2. *SALDO* — Cek sisa saldo & status PayLater",
+          "3. *TAGIHAN* — Cek rincian tagihan & limit PayLater",
+          "4. *RIWAYAT* — Lihat 5 transaksi terakhir",
+          "5. *TOPUP* — Top-up saldo teman sekelas (Ketua Kelas)",
           "6. *RESET* — Ganti kata sandi akun",
           "7. *BATAL* — Batalkan transaksi yang sedang berjalan",
           "8. *BANTUAN* — Tampilkan panduan ini lagi",
+        ]
+      : [
+          "1. *BAYAR* — Bayar jajan di kantin",
+          "2. *SALDO* — Cek sisa saldo & status PayLater",
+          "3. *TAGIHAN* — Cek rincian tagihan & limit PayLater",
+          "4. *RIWAYAT* — Lihat 5 transaksi terakhir",
+          "5. *RESET* — Ganti kata sandi akun",
+          "6. *BATAL* — Batalkan transaksi yang sedang berjalan",
+          "7. *BANTUAN* — Tampilkan panduan ini lagi",
         ]
     : isCoordinator
     ? [
@@ -179,7 +177,7 @@ function formatPayLaterInfo(user: User, pl: StudentPayLaterStatus | null): strin
   } else if (pl.isCooldownActive) {
     msg += `\n• Status: ⏳ *Masa Jeda ${pl.cooldownRemainingDays} hari* setelah pelunasan limit penuh.`;
   } else if (pl.remainingLimit > 0) {
-    msg += `\n\nKetik *2* atau *PAYLATER* untuk bayar jajan memakai saldo PayLater.`;
+    msg += `\n\nOpsi *PayLater* otomatis muncul saat kamu ketik *1* (*BAYAR*) dan saldo utama tidak mencukupi.`;
   }
   return msg;
 }
@@ -819,7 +817,9 @@ export async function POST(req: NextRequest) {
         replyMessage = handleInputNominal(activeSession);
         return NextResponse.json({ success: true });
       }
-      replyMessage = startPayment("paylater");
+      replyMessage =
+        `Fitur *PayLater* tidak dipilih terpisah dari menu.\n\n` +
+        `Cukup ketik *1* atau *BAYAR* seperti biasa — jika saldo utama kamu habis atau kurang saat memasukkan nominal, opsi *PayLater* akan otomatis muncul.`;
       return NextResponse.json({ success: true });
     }
 
@@ -1202,29 +1202,10 @@ export async function POST(req: NextRequest) {
       if (isStudent && isClassLeader) {
         switch (upper) {
           case "1": replyMessage = startPayment("balance"); break;
-          case "2": replyMessage = startPayment("paylater"); break;
-          case "3": replyMessage = formatSaldo(user, pl); break;
-          case "4": replyMessage = formatPayLaterInfo(user, pl); break;
-          case "5": replyMessage = formatHistory(user); break;
-          case "6": replyMessage = startTopUp(); break;
-          case "7":
-            store.setBotSession(phone, { step: "RESET_VERIFY" });
-            replyMessage = `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *NIS* atau *Email terdaftar* akun kamu.\n\nKetik *BATAL* untuk membatalkan.`;
-            break;
-          case "8":
-            store.clearBotSession(phone);
-            replyMessage = cancelText();
-            break;
-          case "9": replyMessage = welcomeText(user); break;
-        }
-        return NextResponse.json({ success: true });
-      } else if (isStudent) {
-        switch (upper) {
-          case "1": replyMessage = startPayment("balance"); break;
-          case "2": replyMessage = startPayment("paylater"); break;
-          case "3": replyMessage = formatSaldo(user, pl); break;
-          case "4": replyMessage = formatPayLaterInfo(user, pl); break;
-          case "5": replyMessage = formatHistory(user); break;
+          case "2": replyMessage = formatSaldo(user, pl); break;
+          case "3": replyMessage = formatPayLaterInfo(user, pl); break;
+          case "4": replyMessage = formatHistory(user); break;
+          case "5": replyMessage = startTopUp(); break;
           case "6":
             store.setBotSession(phone, { step: "RESET_VERIFY" });
             replyMessage = `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *NIS* atau *Email terdaftar* akun kamu.\n\nKetik *BATAL* untuk membatalkan.`;
@@ -1234,6 +1215,24 @@ export async function POST(req: NextRequest) {
             replyMessage = cancelText();
             break;
           case "8": replyMessage = welcomeText(user); break;
+          default: replyMessage = welcomeText(user); break;
+        }
+        return NextResponse.json({ success: true });
+      } else if (isStudent) {
+        switch (upper) {
+          case "1": replyMessage = startPayment("balance"); break;
+          case "2": replyMessage = formatSaldo(user, pl); break;
+          case "3": replyMessage = formatPayLaterInfo(user, pl); break;
+          case "4": replyMessage = formatHistory(user); break;
+          case "5":
+            store.setBotSession(phone, { step: "RESET_VERIFY" });
+            replyMessage = `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *NIS* atau *Email terdaftar* akun kamu.\n\nKetik *BATAL* untuk membatalkan.`;
+            break;
+          case "6":
+            store.clearBotSession(phone);
+            replyMessage = cancelText();
+            break;
+          case "7": replyMessage = welcomeText(user); break;
           default: replyMessage = welcomeText(user); break;
         }
         return NextResponse.json({ success: true });
