@@ -19,7 +19,7 @@ const MIN_NOMINAL = 1000;
 const MAX_NOMINAL = 500000;
 const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
 const BOT_INFO_FOOTER =
-  "*INFO:* Bot aktif 24 jam. Jika balasan belum langsung masuk, mohon tunggu beberapa detik karena pesan sedang diproses antrean — tidak perlu kirim pesan berulang ya.";
+  "*INFO:* Bot aktif 24 jam. Jika balasan belum langsung masuk, mohon tunggu beberapa detik karena pesan sedang diproses antrean — tidak perlu kirim pesan berulang.";
 
 function rupiah(n: number): string {
   return "Rp " + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
