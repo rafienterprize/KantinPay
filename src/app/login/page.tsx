@@ -306,10 +306,28 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-center items-center py-8 sm:py-12 px-4 sm:px-6 lg:px-8 relative">
-      {/* Unified 2-Column Login Card: Pure Big Teddy Auth (Left) + Brand & Login Form (Right) */}
-      <div className="w-full max-w-5xl bg-white rounded-[32px] shadow-md border border-[#D1D1D1]/60 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-        {/* Left Column: Pure Full-Size Interactive Rive Auth Teddy (Zero Crop) */}
-        <div className="lg:col-span-6 bg-gradient-to-b from-[#EBF7FF] via-[#D6EFFF]/80 to-[#D6EFFF] relative overflow-hidden border-b lg:border-b-0 lg:border-r border-[#5CC0F7]/25 h-[280px] sm:h-[340px] lg:h-auto lg:min-h-[540px] px-4 pt-4">
+      {/* Mobile Brand Header (above transparent Teddy, hidden on desktop where logo sits in right column) */}
+      <div className="lg:hidden text-center mb-1">
+        <Link href="/" className="inline-flex items-center gap-2.5 group">
+          <div className="w-10 h-10 rounded-xl overflow-hidden shadow-sm group-hover:scale-105 transition-transform">
+            <Image
+              src="/logo-kantinpay.png"
+              alt="KantinPay Logo"
+              width={40}
+              height={40}
+              className="w-full h-full object-cover"
+            />
+          </div>
+          <span className="font-heading font-bold text-2xl tracking-tight text-slate-900">
+            Kantin<span className="text-[#5CC0F7]">Pay</span>
+          </span>
+        </Link>
+      </div>
+
+      {/* Responsive Container: Transparent Teddy over Card on Mobile, 2-Column 50/50 Card on Desktop */}
+      <div className="w-full max-w-md lg:max-w-5xl lg:bg-white lg:rounded-[32px] lg:shadow-md lg:border lg:border-[#D1D1D1]/60 lg:overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+        {/* Left (Desktop) / Top (Mobile): Interactive Rive Auth Teddy — No Background on Mobile */}
+        <div className="lg:col-span-6 bg-transparent lg:bg-gradient-to-b lg:from-[#EBF7FF] lg:via-[#D6EFFF]/80 lg:to-[#D6EFFF] relative overflow-hidden lg:border-r lg:border-[#5CC0F7]/25 h-[220px] sm:h-[260px] lg:h-auto lg:min-h-[540px] px-4 pt-2 lg:pt-4 -mb-1 lg:mb-0 z-10">
           <TeddyAuthRive
             isChecking={isEmailFocused}
             lookValue={Math.min(email.length * 2.5, 100)}
@@ -320,10 +338,10 @@ export default function LoginPage() {
           />
         </div>
 
-        {/* Right Column: Brand Logo + Login Form */}
-        <div className="lg:col-span-6 p-6 sm:p-8 lg:p-10 flex flex-col justify-center">
+        {/* Right (Desktop) / Bottom Card (Mobile): Brand Logo + Login Form */}
+        <div className="lg:col-span-6 bg-white rounded-3xl lg:rounded-none shadow-md lg:shadow-none border border-[#D1D1D1]/60 lg:border-0 p-6 sm:p-8 lg:p-10 flex flex-col justify-center relative z-20">
           <div className="mb-6">
-            <Link href="/" className="inline-flex items-center gap-2.5 group mb-4">
+            <Link href="/" className="hidden lg:inline-flex items-center gap-2.5 group mb-4">
               <div className="w-10 h-10 rounded-xl overflow-hidden shadow-sm group-hover:scale-105 transition-transform">
                 <Image
                   src="/logo-kantinpay.png"
@@ -337,7 +355,7 @@ export default function LoginPage() {
                 Kantin<span className="text-[#5CC0F7]">Pay</span>
               </span>
             </Link>
-            <h2 className="text-2xl font-heading font-bold text-slate-900">
+            <h2 className="text-xl sm:text-2xl font-heading font-bold text-slate-900">
               Masuk ke Portal Sekolah
             </h2>
             <p className="mt-1 text-xs text-slate-500">
