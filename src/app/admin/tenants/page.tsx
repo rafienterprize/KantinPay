@@ -176,9 +176,11 @@ export default function TenantsPage() {
               Kelola {canteens.length || 8} kantin terdaftar, monitoring penjualan harian, dan koordinasi pedagang.
             </p>
           </div>
+        </div>
 
-          {/* Box / List view toggle */}
-          <div className="flex items-center gap-1 p-1 bg-slate-50 rounded-2xl border border-slate-200 self-start sm:self-center shrink-0">
+        {/* Box / List view toggle */}
+        <div className="flex items-center justify-end py-1">
+          <div className="flex items-center gap-1 p-1 bg-white rounded-2xl border border-slate-200">
             <button
               onClick={() => setViewMode("box")}
               className={`p-1.5 rounded-xl transition cursor-pointer ${
