@@ -100,19 +100,33 @@ export function TeddyAuthRive({
     }
   }, [isPrivateFieldShowInput, isHandsUp, isPeeking]);
 
-  // Trigger happy celebration on login success
+  // Trigger happy celebration on login success:
+  // Ensure paws are lowered first so Rive's Login Machine transitions cleanly into the success state.
   useEffect(() => {
-    if (successCount > 0 && successTrigger) {
-      successTrigger.fire();
-    }
-  }, [successCount, successTrigger]);
+    if (successCount <= 0 || !successTrigger) return;
+    if (isPrivateFieldInput) isPrivateFieldInput.value = false;
+    if (isPrivateFieldShowInput) isPrivateFieldShowInput.value = false;
+    if (isFocusInput) isFocusInput.value = false;
 
-  // Trigger sad shake on login failure
+    const timer = window.setTimeout(() => {
+      successTrigger.fire();
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [successCount, successTrigger, isPrivateFieldInput, isPrivateFieldShowInput, isFocusInput]);
+
+  // Trigger sad shake on login failure:
+  // Ensure paws are lowered first so failTrigger is never swallowed by Hands_up state.
   useEffect(() => {
-    if (failCount > 0 && failTrigger) {
+    if (failCount <= 0 || !failTrigger) return;
+    if (isPrivateFieldInput) isPrivateFieldInput.value = false;
+    if (isPrivateFieldShowInput) isPrivateFieldShowInput.value = false;
+    if (isFocusInput) isFocusInput.value = false;
+
+    const timer = window.setTimeout(() => {
       failTrigger.fire();
-    }
-  }, [failCount, failTrigger]);
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [failCount, failTrigger, isPrivateFieldInput, isPrivateFieldShowInput, isFocusInput]);
 
   return (
     <div className="w-full h-full flex items-end justify-center select-none pointer-events-none overflow-hidden">

@@ -295,7 +295,7 @@ export default function LoginPage() {
       setTimeout(() => {
         router.push(data.redirectUrl || "/admin");
         router.refresh();
-      }, 850);
+      }, 1350);
     } catch {
       setErrorMessage("Terjadi gangguan jaringan. Silakan coba kembali.");
       setTurnstileResetKey((prev) => prev + 1);
