@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useRive, useStateMachineInput, Layout, Fit, Alignment } from "@rive-app/react-canvas";
 
 export interface TeddyAuthRiveProps {
@@ -61,19 +61,30 @@ export function TeddyAuthRive({
     "failTrigger"
   );
 
-  // Track email focus
+  const [isDesktop, setIsDesktop] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const update = () => setIsDesktop(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  // Track email focus (downward left-to-right eye tracking only on mobile where form sits below Teddy;
+  // on desktop side-by-side layout keep Teddy facing forward cleanly)
   useEffect(() => {
     if (isFocusInput) {
-      isFocusInput.value = isChecking;
+      isFocusInput.value = isDesktop ? false : isChecking;
     }
-  }, [isFocusInput, isChecking]);
+  }, [isFocusInput, isChecking, isDesktop]);
 
-  // Track eye look position while typing email
+  // Track eye look position while typing email (mobile vertical layout only)
   useEffect(() => {
-    if (numLookInput) {
+    if (numLookInput && !isDesktop) {
       numLookInput.value = Math.max(0, Math.min(100, lookValue));
     }
-  }, [numLookInput, lookValue]);
+  }, [numLookInput, lookValue, isDesktop]);
 
   // Cover eyes on password focus
   useEffect(() => {
