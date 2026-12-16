@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { CloudflareTurnstile } from "@/components/security/CloudflareTurnstile";
+import { TeddyAuthRive } from "@/components/auth/TeddyAuthRive";
 import { encryptLoginCredentials } from "@/lib/security/login-crypto.client";
 
 const TURNSTILE_SITE_KEY =
@@ -36,6 +37,12 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+
+  // Interactive Rive Auth Teddy animation states
+  const [isEmailFocused, setIsEmailFocused] = useState(false);
+  const [isPasswordFocused, setIsPasswordFocused] = useState(false);
+  const [teddySuccessCount, setTeddySuccessCount] = useState(0);
+  const [teddyFailCount, setTeddyFailCount] = useState(0);
   
   // Modal states
   const [showForgotPasswordModal, setShowForgotPasswordModal] = useState(false);
@@ -194,11 +201,13 @@ export default function LoginPage() {
     }
 
     if (hasFieldError) {
+      setTeddyFailCount((c) => c + 1);
       return;
     }
 
     if (TURNSTILE_SITE_KEY && !turnstileToken) {
       setErrorMessage("Silakan selesaikan verifikasi keamanan Cloudflare terlebih dahulu.");
+      setTeddyFailCount((c) => c + 1);
       return;
     }
 
@@ -231,6 +240,7 @@ export default function LoginPage() {
       if (!res.ok) {
         setErrorMessage(data.error || "Gagal masuk ke dalam sistem.");
         setTurnstileResetKey((prev) => prev + 1);
+        setTeddyFailCount((c) => c + 1);
         setLoading(false);
         return;
       }
@@ -278,193 +288,233 @@ export default function LoginPage() {
         }
       }
 
+      setIsPasswordFocused(false);
+      setIsEmailFocused(false);
+      setTeddySuccessCount((c) => c + 1);
       setSuccessMessage("Autentikasi berhasil! Mengalihkan ke dashboard...");
       setTimeout(() => {
         router.push(data.redirectUrl || "/admin");
         router.refresh();
-      }, 600);
+      }, 850);
     } catch {
       setErrorMessage("Terjadi gangguan jaringan. Silakan coba kembali.");
       setTurnstileResetKey((prev) => prev + 1);
+      setTeddyFailCount((c) => c + 1);
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-center items-center py-12 px-4 sm:px-6 lg:px-8 relative">
-      {/* Brand Header */}
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center mb-6">
-        <Link href="/" className="inline-flex items-center gap-2.5 group mb-3">
-          <div className="w-11 h-11 rounded-xl overflow-hidden shadow-sm group-hover:scale-105 transition-transform">
-            <Image
-              src="/logo-kantinpay.png"
-              alt="KantinPay Logo"
-              width={44}
-              height={44}
-              className="w-full h-full object-cover"
-            />
-          </div>
-          <span className="font-heading font-bold text-2xl tracking-tight text-slate-900">
-            Kantin<span className="text-[#5CC0F7]">Pay</span>
-          </span>
-        </Link>
-        <h2 className="text-2xl font-heading font-bold text-slate-900">
-          Masuk ke Portal Sekolah
-        </h2>
-        <p className="mt-1 text-xs text-slate-500">
-          Sistem Pembayaran Digital Ekosistem Kantin Sekolah
-        </p>
-      </div>
-
-      {/* Main Login Card */}
-      <div className="w-full max-w-md bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-[#D1D1D1]/60">
-        {/* Feedback messages */}
-        {errorMessage && (
-          <div className="mb-4 p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{errorMessage}</span>
-          </div>
-        )}
-
-        {successMessage && (
-          <div className="mb-4 p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs flex items-start gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{successMessage}</span>
-          </div>
-        )}
-
-        {/* Form with full HTML5 Autofill & Mobile Keyboard Account Recommendations */}
-        <form
-          id="kantinpay-login-form"
-          method="post"
-          action="/login"
-          autoComplete="on"
-          noValidate
-          onSubmit={handleSubmit}
-          className="space-y-4"
-        >
-          <Input
-            id="username"
-            name="username"
-            label="Email atau Nomor WhatsApp"
-            type="text"
-            inputMode="text"
-            autoComplete="username"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            required
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              if (emailError) setEmailError("");
-            }}
-            error={emailError || undefined}
-            placeholder="Masukkan Email atau Nomor WA"
-            icon={<Mail className="w-4 h-4" />}
-          />
-
-          <Input
-            id="password"
-            name="password"
-            label="Kata Sandi"
-            type={showPassword ? "text" : "password"}
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              if (passwordError) setPasswordError("");
-            }}
-            error={passwordError || undefined}
-            placeholder="Masukkan Password"
-            icon={<Lock className="w-4 h-4" />}
-            rightElement={
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="text-slate-400 hover:text-slate-600 transition focus:outline-none"
-              >
-                {showPassword ? (
-                  <EyeOff className="w-4 h-4" />
-                ) : (
-                  <Eye className="w-4 h-4" />
-                )}
-              </button>
-            }
-          />
-
-          <div className="flex items-center justify-between text-xs pt-1">
-            <label className="flex items-center gap-2 cursor-pointer select-none group">
-              <div className="relative">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  className="sr-only peer"
+    <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-center items-center py-8 sm:py-12 px-4 sm:px-6 lg:px-8 relative">
+      {/* Unified 2-Column Login Card: Teddy Auth (Left) + Login Form (Right) */}
+      <div className="w-full max-w-4xl bg-white rounded-[32px] shadow-md border border-[#D1D1D1]/60 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+        {/* Left Column: Interactive Rive Auth Teddy */}
+        <div className="lg:col-span-5 bg-gradient-to-b from-[#EBF7FF] via-[#D6EFFF]/80 to-[#D6EFFF] flex flex-col items-center justify-between pt-6 px-6 pb-0 border-b lg:border-b-0 lg:border-r border-[#5CC0F7]/25">
+          <div className="text-center space-y-1.5">
+            <Link href="/" className="inline-flex items-center gap-2.5 group">
+              <div className="w-10 h-10 rounded-xl overflow-hidden shadow-sm group-hover:scale-105 transition-transform">
+                <Image
+                  src="/logo-kantinpay.png"
+                  alt="KantinPay Logo"
+                  width={40}
+                  height={40}
+                  className="w-full h-full object-cover"
                 />
-                <div className="w-5 h-5 rounded-lg border-2 border-slate-300 bg-white peer-checked:bg-[#0284c7] peer-checked:border-[#0284c7] transition-all duration-200 flex items-center justify-center">
-                  {rememberMe && (
-                    <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
-                  )}
-                </div>
               </div>
-              <span className="text-slate-600 font-medium group-hover:text-slate-900 transition">Ingat Saya</span>
-            </label>
-            <a
-              href="#"
-              onClick={(e) => {
-                e.preventDefault();
-                openForgotPasswordModal();
-              }}
-              className="text-[#0284c7] hover:underline font-medium"
-            >
-              Lupa Kata Sandi?
-            </a>
+              <span className="font-heading font-bold text-2xl tracking-tight text-slate-900">
+                Kantin<span className="text-[#5CC0F7]">Pay</span>
+              </span>
+            </Link>
+            <p className="text-xs text-slate-600 max-w-[230px] mx-auto leading-relaxed">
+              Pembayaran digital sekolah cepat &amp; aman lewat Website maupun WhatsApp.
+            </p>
           </div>
 
-          {TURNSTILE_SITE_KEY && (
-            <CloudflareTurnstile
-              siteKey={TURNSTILE_SITE_KEY}
-              action="login"
-              resetTrigger={turnstileResetKey}
-              onVerify={setTurnstileToken}
+          <div className="w-full max-w-[300px] h-[230px] sm:h-[260px] lg:h-[340px] mt-2">
+            <TeddyAuthRive
+              isChecking={isEmailFocused}
+              lookValue={Math.min(email.length * 2.5, 100)}
+              isHandsUp={isPasswordFocused}
+              isPeeking={showPassword}
+              successCount={teddySuccessCount}
+              failCount={teddyFailCount}
             />
+          </div>
+        </div>
+
+        {/* Right Column: Login Form */}
+        <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-center">
+          <div className="mb-6">
+            <h2 className="text-2xl font-heading font-bold text-slate-900">
+              Masuk ke Portal Sekolah
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Sistem Pembayaran Digital Ekosistem Kantin Sekolah
+            </p>
+          </div>
+
+          {/* Feedback messages */}
+          {errorMessage && (
+            <div className="mb-4 p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{errorMessage}</span>
+            </div>
           )}
 
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            loading={loading}
-            disabled={Boolean(TURNSTILE_SITE_KEY) && !turnstileToken}
-            className="w-full mt-4"
-          >
-            <span>Masuk Sekarang</span>
-          </Button>
-        </form>
+          {successMessage && (
+            <div className="mb-4 p-3 rounded-2xl bg-[#D6EFFF]/60 border border-[#5CC0F7]/40 text-[#0284c7] text-xs flex items-start gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{successMessage}</span>
+            </div>
+          )}
 
-        {/* Footer Request Admin */}
-        <div className="mt-6 pt-5 border-t border-slate-100 text-center">
-          <p className="text-xs text-slate-500">
-            Belum memiliki akses akun resmi?{" "}
-            <a
-              href="#"
-              onClick={(e) => {
-                e.preventDefault();
-                setShowRequestAccountModal(true);
+          {/* Form with full HTML5 Autofill & Mobile Keyboard Account Recommendations */}
+          <form
+            id="kantinpay-login-form"
+            method="post"
+            action="/login"
+            autoComplete="on"
+            noValidate
+            onSubmit={handleSubmit}
+            className="space-y-4"
+          >
+            <Input
+              id="username"
+              name="username"
+              label="Email atau Nomor WhatsApp"
+              type="text"
+              inputMode="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              required
+              value={email}
+              onFocus={() => {
+                setIsEmailFocused(true);
+                setIsPasswordFocused(false);
               }}
-              className="font-heading font-semibold text-[#0284c7] hover:underline"
+              onBlur={() => setIsEmailFocused(false)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (emailError) setEmailError("");
+              }}
+              error={emailError || undefined}
+              placeholder="Masukkan Email atau Nomor WA"
+              icon={<Mail className="w-4 h-4" />}
+            />
+
+            <Input
+              id="password"
+              name="password"
+              label="Kata Sandi"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              required
+              value={password}
+              onFocus={() => {
+                setIsPasswordFocused(true);
+                setIsEmailFocused(false);
+              }}
+              onBlur={() => setIsPasswordFocused(false)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (passwordError) setPasswordError("");
+              }}
+              error={passwordError || undefined}
+              placeholder="Masukkan Password"
+              icon={<Lock className="w-4 h-4" />}
+              rightElement={
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    setShowPassword((prev) => !prev);
+                    setIsPasswordFocused(true);
+                  }}
+                  className="text-slate-400 hover:text-slate-600 transition focus:outline-none cursor-pointer"
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
+              }
+            />
+
+            <div className="flex items-center justify-between text-xs pt-1">
+              <label className="flex items-center gap-2 cursor-pointer select-none group">
+                <div className="relative">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="sr-only peer"
+                  />
+                  <div className="w-5 h-5 rounded-lg border-2 border-slate-300 bg-white peer-checked:bg-[#0284c7] peer-checked:border-[#0284c7] transition-all duration-200 flex items-center justify-center">
+                    {rememberMe && (
+                      <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                      </svg>
+                    )}
+                  </div>
+                </div>
+                <span className="text-slate-600 font-medium group-hover:text-slate-900 transition">Ingat Saya</span>
+              </label>
+              <a
+                href="#"
+                onClick={(e) => {
+                  e.preventDefault();
+                  openForgotPasswordModal();
+                }}
+                className="text-[#0284c7] hover:underline font-medium"
+              >
+                Lupa Kata Sandi?
+              </a>
+            </div>
+
+            {TURNSTILE_SITE_KEY && (
+              <CloudflareTurnstile
+                siteKey={TURNSTILE_SITE_KEY}
+                action="login"
+                resetTrigger={turnstileResetKey}
+                onVerify={setTurnstileToken}
+              />
+            )}
+
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              loading={loading}
+              disabled={Boolean(TURNSTILE_SITE_KEY) && !turnstileToken}
+              className="w-full mt-4"
             >
-              Hubungi Admin / Minta Akun
-            </a>
-          </p>
+              <span>Masuk Sekarang</span>
+            </Button>
+          </form>
+
+          {/* Footer Request Admin */}
+          <div className="mt-6 pt-5 border-t border-slate-100 text-center">
+            <p className="text-xs text-slate-500">
+              Belum memiliki akses akun resmi?{" "}
+              <a
+                href="#"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setShowRequestAccountModal(true);
+                }}
+                className="font-heading font-semibold text-[#0284c7] hover:underline"
+              >
+                Hubungi Admin / Minta Akun
+              </a>
+            </p>
+          </div>
         </div>
       </div>
 
-      <div className="mt-8 text-center text-xs text-slate-400">
+      <div className="mt-6 text-center text-xs text-slate-400">
         <Link href="/" className="hover:text-slate-600 underline">
           Kembali ke Halaman Utama
         </Link>
