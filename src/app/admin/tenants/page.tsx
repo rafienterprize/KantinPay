@@ -22,7 +22,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
 import { Modal } from "@/components/ui/Modal";
 import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import { Badge } from "@/components/ui/Badge";
@@ -177,70 +176,12 @@ export default function TenantsPage() {
               Kelola {canteens.length || 8} kantin terdaftar, monitoring penjualan harian, dan koordinasi pedagang.
             </p>
           </div>
-        </div>
 
-        {/* Three Filter Controls matching wireframe */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {/* Filter 1: Urutan Penjualan */}
-          <Select
-            value={sortBy}
-            onChange={(value) => setSortBy(value)}
-            options={[
-              { value: "name", label: "Semua Kantin (A-Z)" },
-              { value: "sales", label: "Penjualan Tertinggi" },
-              { value: "transactions", label: "Transaksi Terbanyak" },
-            ]}
-            placeholder="Urutkan Penjualan"
-            className="w-full"
-          />
-
-          {/* Filter 2: Status Buka */}
-          <Select
-            value={statusFilter}
-            onChange={(value) => setStatusFilter(value)}
-            options={[
-              { value: "all", label: "Semua Status" },
-              { value: "active", label: "Buka / Aktif" },
-              { value: "closed", label: "Tutup" },
-            ]}
-            placeholder="Status Buka"
-            className="w-full"
-          />
-
-          {/* Filter 3: Koneksi */}
-          <Select
-            value={connectionFilter}
-            onChange={(value) => setConnectionFilter(value)}
-            options={[
-              { value: "all", label: "Semua Koneksi" },
-              { value: "online", label: "Online" },
-              { value: "offline", label: "Offline" },
-            ]}
-            placeholder="Koneksi Mesin"
-            className="w-full"
-          />
-        </div>
-
-        {/* Sort by (left) and Box / List view toggle (right) matching wireframe */}
-        <div className="flex items-center justify-between gap-4 py-1">
-          {/* Sort By matching wireframe */}
-          <Select
-            value={sortBy}
-            onChange={(value) => setSortBy(value)}
-            options={[
-              { value: "name", label: "Nama Kantin (Urut 1 - 8)" },
-              { value: "sales", label: "Penjualan Tertinggi" },
-              { value: "transactions", label: "Transaksi Terbanyak" },
-            ]}
-            placeholder="Sort by"
-            className="w-auto min-w-[200px]"
-          />
-
-          {/* Box / List view toggle matching wireframe */}
-          <div className="flex items-center gap-1 p-1 bg-white rounded-2xl border border-slate-200">
+          {/* Box / List view toggle */}
+          <div className="flex items-center gap-1 p-1 bg-slate-50 rounded-2xl border border-slate-200 self-start sm:self-center shrink-0">
             <button
               onClick={() => setViewMode("box")}
-              className={`p-1.5 rounded-xl transition ${
+              className={`p-1.5 rounded-xl transition cursor-pointer ${
                 viewMode === "box"
                   ? "bg-[#D6EFFF] text-[#0284c7]"
                   : "text-slate-400 hover:text-slate-700"
@@ -251,7 +192,7 @@ export default function TenantsPage() {
             </button>
             <button
               onClick={() => setViewMode("list")}
-              className={`p-1.5 rounded-xl transition ${
+              className={`p-1.5 rounded-xl transition cursor-pointer ${
                 viewMode === "list"
                   ? "bg-[#D6EFFF] text-[#0284c7]"
                   : "text-slate-400 hover:text-slate-700"
