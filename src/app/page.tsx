@@ -343,7 +343,7 @@ export default function LandingPage() {
                     <p className="text-[10px] text-slate-400">Status Pembukuan Harian</p>
                   </div>
                 </div>
-                <span className="text-[10px] font-heading font-semibold px-2.5 py-0.5 rounded-full bg-[#D6EFFF] text-[#0284c7] border border-[#5CC0F7]/40">
+                <span className="text-[11px] font-heading font-semibold text-[#0284c7]">
                   Sinkron Realtime
                 </span>
               </div>
@@ -365,10 +365,8 @@ export default function LandingPage() {
                         </span>
                       </div>
                       <span
-                        className={`text-[10px] font-heading font-semibold px-2.5 py-0.5 rounded-full shrink-0 ${
-                          canteen.isOpenNow
-                            ? "bg-[#D6EFFF] text-[#0284c7]"
-                            : "bg-slate-200/80 text-slate-500"
+                        className={`text-xs font-heading font-semibold shrink-0 ${
+                          canteen.isOpenNow ? "text-[#0284c7]" : "text-slate-400"
                         }`}
                       >
                         {canteen.isOpenNow ? "Buka" : "Tutup"}
@@ -384,7 +382,7 @@ export default function LandingPage() {
                         </span>
                         <span className="text-[11px] text-slate-500">Memuat daftar kantin...</span>
                       </div>
-                      <span className="text-[10px] font-heading font-semibold px-2.5 py-0.5 rounded-full bg-[#D6EFFF] text-[#0284c7]">
+                      <span className="text-xs font-heading font-semibold text-[#0284c7]">
                         Aktif
                       </span>
                     </div>
