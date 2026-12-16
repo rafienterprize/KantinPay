@@ -332,16 +332,11 @@ export default function LandingPage() {
           <AnimatedCard hoverEffect={true} delay={0.1} className="w-full">
             <div className="w-full bg-white rounded-3xl p-6 shadow-md border border-slate-200/80 space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-[#D6EFFF] text-[#0284c7] flex items-center justify-center font-bold text-xs font-heading">
-                    KP
-                  </div>
-                  <div>
-                    <h4 className="font-heading font-bold text-xs text-slate-900">
-                      Buku Besar Koperasi Sekolah
-                    </h4>
-                    <p className="text-[10px] text-slate-400">Status Pembukuan Harian</p>
-                  </div>
+                <div>
+                  <h4 className="font-heading font-bold text-xs text-slate-900">
+                    Buku Besar Koperasi Sekolah
+                  </h4>
+                  <p className="text-[10px] text-slate-400">Status Pembukuan Harian</p>
                 </div>
                 <span className="text-[11px] font-heading font-semibold text-[#0284c7]">
                   Sinkron Realtime
