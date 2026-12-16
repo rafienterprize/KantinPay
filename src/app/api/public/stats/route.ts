@@ -13,17 +13,14 @@ export async function GET() {
     name: c.name,
     ownerName: c.ownerName,
     category: c.category || "Kantin Sekolah",
-    dailyCount: c.dailyCount || 0,
-    dailyTotal: c.dailyTotal || 0,
+    isOpenNow: c.status === "active" && c.isOpenNow !== false,
   }));
-  const totalOmset = publicCanteens.reduce((sum, c) => sum + c.dailyTotal, 0);
 
   return NextResponse.json(
     {
       canteenCount: canteens.length,
       activeCanteenCount: activeCanteens.length,
       canteens: publicCanteens,
-      totalOmset,
     },
     {
       headers: {

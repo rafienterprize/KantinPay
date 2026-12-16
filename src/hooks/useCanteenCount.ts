@@ -7,14 +7,12 @@ export interface PublicCanteenSummary {
   name: string;
   ownerName: string;
   category: string;
-  dailyCount: number;
-  dailyTotal: number;
+  isOpenNow: boolean;
 }
 
 export function usePublicCanteenStats(initialCount = 0) {
   const [canteenCount, setCanteenCount] = useState<number>(initialCount);
   const [canteens, setCanteens] = useState<PublicCanteenSummary[]>([]);
-  const [totalOmset, setTotalOmset] = useState<number>(0);
 
   useEffect(() => {
     let active = true;
@@ -31,9 +29,6 @@ export function usePublicCanteenStats(initialCount = 0) {
             if (Array.isArray(data.canteens)) {
               setCanteens(data.canteens);
             }
-            if (typeof data.totalOmset === "number") {
-              setTotalOmset(data.totalOmset);
-            }
           }
         }
       } catch {
@@ -47,7 +42,7 @@ export function usePublicCanteenStats(initialCount = 0) {
     };
   }, []);
 
-  return { canteenCount, canteens, totalOmset };
+  return { canteenCount, canteens };
 }
 
 export function useCanteenCount(initialCount = 0): number {

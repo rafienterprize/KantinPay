@@ -37,7 +37,7 @@ const Footer = dynamic(
 export default function LandingPage() {
   const { scrollTo } = useLenisScroll();
   const decorativeBackgroundRef = useRef<HTMLDivElement>(null);
-  const { canteenCount, canteens: publicCanteens, totalOmset } = usePublicCanteenStats();
+  const { canteenCount, canteens: publicCanteens } = usePublicCanteenStats();
   const canteenLabel = canteenCount > 0 ? `${canteenCount} Kantin` : "Kantin";
   const canteenLower = canteenCount > 0 ? `${canteenCount} kantin` : "kantin";
   
@@ -348,7 +348,7 @@ export default function LandingPage() {
                 </span>
               </div>
 
-              {/* Mini ledger rows — live synced from actual canteens */}
+              {/* Mini ledger rows — privacy-safe (no revenue/omset exposed publicly) */}
               <div className="space-y-2 text-xs">
                 {publicCanteens.length > 0 ? (
                   publicCanteens.slice(0, 4).map((canteen) => (
@@ -361,11 +361,17 @@ export default function LandingPage() {
                           {canteen.name}
                         </span>
                         <span className="text-[11px] text-slate-500 truncate block">
-                          {canteen.dailyCount} transaksi • {canteen.ownerName}
+                          {canteen.ownerName} • {canteen.category}
                         </span>
                       </div>
-                      <span className="font-heading font-bold text-slate-900 shrink-0">
-                        Rp {canteen.dailyTotal.toLocaleString("id-ID")}
+                      <span
+                        className={`text-[10px] font-heading font-semibold px-2.5 py-0.5 rounded-full shrink-0 ${
+                          canteen.isOpenNow
+                            ? "bg-[#D6EFFF] text-[#0284c7]"
+                            : "bg-slate-200/80 text-slate-500"
+                        }`}
+                      >
+                        {canteen.isOpenNow ? "Buka" : "Tutup"}
                       </span>
                     </div>
                   ))
@@ -374,29 +380,22 @@ export default function LandingPage() {
                     <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
                       <div>
                         <span className="font-heading font-bold text-slate-800 block text-xs">
-                          Kantin 1
+                          Mitra Kantin Sekolah
                         </span>
-                        <span className="text-[11px] text-slate-500">Memuat data transaksi...</span>
+                        <span className="text-[11px] text-slate-500">Memuat daftar kantin...</span>
                       </div>
-                      <span className="font-heading font-bold text-slate-900">Rp 0</span>
-                    </div>
-                    <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
-                      <div>
-                        <span className="font-heading font-bold text-slate-800 block text-xs">
-                          Kantin 2
-                        </span>
-                        <span className="text-[11px] text-slate-500">Memuat data transaksi...</span>
-                      </div>
-                      <span className="font-heading font-bold text-slate-900">Rp 0</span>
+                      <span className="text-[10px] font-heading font-semibold px-2.5 py-0.5 rounded-full bg-[#D6EFFF] text-[#0284c7]">
+                        Aktif
+                      </span>
                     </div>
                   </>
                 )}
               </div>
 
               <div className="pt-2 flex items-center justify-between text-xs text-slate-500 font-heading">
-                <span>Total Omset {canteenLabel}:</span>
+                <span>Mitra Kantin Terdaftar:</span>
                 <span className="font-bold text-slate-900 text-sm">
-                  Rp {totalOmset.toLocaleString("id-ID")}
+                  {canteenCount > 0 ? `${canteenCount} Kantin Aktif` : "Terhubung"}
                 </span>
               </div>
             </div>
