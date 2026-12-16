@@ -104,8 +104,10 @@ export function TeddyAuthRive({
   }, [failCount, failTrigger]);
 
   return (
-    <div className="w-full h-full flex items-end justify-center select-none pointer-events-none">
-      <RiveComponent className="w-full h-full" />
+    <div className="w-full h-full flex items-end justify-center select-none pointer-events-none overflow-hidden">
+      <div className="w-full h-full origin-bottom scale-[1.35] sm:scale-[1.4] lg:scale-[1.45]">
+        <RiveComponent className="w-full h-full" />
+      </div>
     </div>
   );
 }
