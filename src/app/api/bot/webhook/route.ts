@@ -113,10 +113,49 @@ function describeBotSession(sess: BotSessionRecord): string {
 
 function activeSessionConflictText(sess: BotSessionRecord): string {
   return (
-    `⚠️ *Masih ada proses yang sedang berjalan:*\n` +
-    `• ${describeBotSession(sess)}\n\n` +
-    `Silakan lanjutkan proses tersebut, atau ketik *0* / *BATAL* untuk *membatalkan paksa* proses sebelumnya.`
+    `⚠️ Anda belum menyelesaikan atau membatalkan transaksi sebelumnya:\n` +
+    `• *${describeBotSession(sess)}*\n\n` +
+    `Silakan pilih:\n` +
+    `1. *Batalkan* transaksi sebelumnya\n` +
+    `2. *Lanjutkan* transaksi sebelumnya`
   );
+}
+
+function resumeSessionPrompt(sess: BotSessionRecord): string {
+  switch (sess.step) {
+    case "PILIH_KANTIN":
+      return `Melanjutkan *${describeBotSession(sess)}*.\n\nSilakan balas dengan *angka nomor kantin*, atau ketik *BATAL* untuk membatalkan.`;
+    case "INPUT_NOMINAL":
+      if (sess.pendingPayLaterNominal) {
+        return (
+          `Melanjutkan *${describeBotSession(sess)}*.\n\n` +
+          `Pilih opsi:\n1. *PAYLATER* — Lanjut bayar sekarang\n2. *BATAL* — Batalkan transaksi`
+        );
+      }
+      return (
+        `Melanjutkan pembayaran ke *${sess.kantinNama || "Kantin"}*.\n\n` +
+        `Masukkan nominal pembayaran (contoh: *15000* atau *15rb*), atau ketik *BATAL* untuk membatalkan.`
+      );
+    case "KONFIRMASI":
+      return (
+        `Melanjutkan *${describeBotSession(sess)}*.\n\n` +
+        `Balas *1* (*YA*) untuk membayar sekarang, atau *2* (*BATAL*) untuk membatalkan.`
+      );
+    case "TOPUP_PILIH_TARGET":
+      return `Melanjutkan *${describeBotSession(sess)}*.\n\nSilakan balas dengan *angka nomor tujuan*, atau ketik *BATAL* untuk membatalkan.`;
+    case "TOPUP_INPUT_NOMINAL":
+      return (
+        `Melanjutkan top-up ke *${sess.topUpTargetName || "Tujuan"}*.\n\n` +
+        `Masukkan nominal top-up (contoh: *20000* atau *50rb*), atau ketik *BATAL* untuk membatalkan.`
+      );
+    case "TOPUP_KONFIRMASI":
+      return (
+        `Melanjutkan *${describeBotSession(sess)}*.\n\n` +
+        `Balas *1* (*YA*) untuk memproses top-up, atau *2* (*BATAL*) untuk membatalkan.`
+      );
+    default:
+      return `Melanjutkan *${describeBotSession(sess)}*.\n\nSilakan lanjutkan input Anda, atau ketik *BATAL* untuk membatalkan.`;
+  }
 }
 
 function welcomeText(user: User): string {
@@ -387,16 +426,34 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, status: "unregistered" });
     }
 
-    // Global force-cancel (supports BATAL, CANCEL, STOP, RESET SESI, or 0 when a session is active)
-    if (
-      /^(BATAL|CANCEL|STOP|RESET\s+SESI|HAPUS\s+SESI)$/.test(upper) ||
-      (upper === "0" && Boolean(activeSession))
-    ) {
+    // Global cancel
+    if (/^(BATAL|CANCEL|STOP)$/.test(upper)) {
       const prevLabel = activeSession ? describeBotSession(activeSession) : null;
       clearSession();
       replyMessage = prevLabel
-        ? `Proses *${prevLabel}* berhasil dibatalkan paksa ✅\n\nKetik *1* (*BAYAR*) untuk memulai transaksi baru, atau *BANTUAN* untuk daftar perintah.`
-        : "Tidak ada proses yang sedang berjalan saat ini.\n\nKetik *1* (*BAYAR*) untuk memulai pembayaran, atau *BANTUAN* untuk daftar perintah.";
+        ? `Transaksi sebelumnya (*${prevLabel}*) berhasil dibatalkan ✅\n\nKetik *1* (*BAYAR*) untuk memulai transaksi baru, atau *BANTUAN* untuk daftar perintah.`
+        : "Tidak ada transaksi yang sedang berjalan saat ini.\n\nKetik *1* (*BAYAR*) untuk memulai pembayaran, atau *BANTUAN* untuk daftar perintah.";
+      return NextResponse.json({ success: true });
+    }
+
+    // Handle confirmation when user previously triggered another command while a session was still running
+    if (activeSession?.pendingForceCancel) {
+      if (/^(1|YA|Y|BATAL|BATALKAN)$/.test(upper)) {
+        const prevLabel = describeBotSession(activeSession);
+        clearSession();
+        replyMessage =
+          `Transaksi sebelumnya (*${prevLabel}*) berhasil dibatalkan ✅\n\n` +
+          `Silakan ketik *1* (*BAYAR*) untuk memulai transaksi baru, atau *BANTUAN* untuk daftar perintah.`;
+        return NextResponse.json({ success: true });
+      }
+      if (/^(2|LANJUT|LANJUTKAN|TIDAK|TDK|NO|N)$/.test(upper)) {
+        const { pendingForceCancel: _ignored, ...resumed } = activeSession;
+        void _ignored;
+        setSession(resumed);
+        replyMessage = resumeSessionPrompt(activeSession);
+        return NextResponse.json({ success: true });
+      }
+      replyMessage = activeSessionConflictText(activeSession);
       return NextResponse.json({ success: true });
     }
 
@@ -406,13 +463,14 @@ export async function POST(req: NextRequest) {
     // 2-Step Password Reset
     if (/^(RESET(\s+PASSWORD|\s+SANDI)?|LUPA(\s+PASSWORD|\s+SANDI)?)$/.test(upper)) {
       if (activeSession) {
+        setSession({ ...activeSession, pendingForceCancel: true });
         replyMessage = activeSessionConflictText(activeSession);
         return NextResponse.json({ success: true });
       }
       setSession({ step: "RESET_VERIFY" });
       replyMessage = isMerchant
-        ? `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *Email terdaftar* akun kantin Anda.\n\nKetik *0* atau *BATAL* untuk membatalkan.`
-        : `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *NIS* atau *Email terdaftar* akun kamu.\n\nKetik *0* atau *BATAL* untuk membatalkan.`;
+        ? `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *Email terdaftar* akun kantin Anda.\n\nKetik *BATAL* untuk membatalkan.`
+        : `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *NIS* atau *Email terdaftar* akun kamu.\n\nKetik *BATAL* untuk membatalkan.`;
       return NextResponse.json({ success: true });
     }
 
@@ -431,20 +489,20 @@ export async function POST(req: NextRequest) {
         );
         if (!emailMatch && !nisMatch) {
           replyMessage =
-            "Identitas (NIS / Email) tidak cocok dengan akun yang terhubung ke nomor WhatsApp ini.\n\nSilakan coba lagi, atau ketik *0* / *BATAL* untuk membatalkan paksa.";
+            "Identitas (NIS / Email) tidak cocok dengan akun yang terhubung ke nomor WhatsApp ini.\n\nSilakan coba lagi, atau ketik *BATAL* untuk membatalkan.";
           return NextResponse.json({ success: true });
         }
         setSession({ step: "RESET_NEW_PASS", verifyText: text.trim() });
         replyMessage =
           `Verifikasi berhasil untuk *${accountForReset.fullName}* ✅\n\n` +
           `Sekarang ketik *kata sandi baru* yang kamu inginkan (minimal 6 karakter).\n` +
-          `Ketik *0* atau *BATAL* untuk membatalkan.`;
+          `Ketik *BATAL* untuk membatalkan.`;
         return NextResponse.json({ success: true });
       }
       if (activeSession.step === "RESET_NEW_PASS") {
         if (text.length < 6) {
           replyMessage =
-            "Kata sandi terlalu pendek. Masukkan minimal *6 karakter*, atau ketik *0* / *BATAL* untuk membatalkan paksa.";
+            "Kata sandi terlalu pendek. Masukkan minimal *6 karakter*, atau ketik *BATAL* untuk membatalkan.";
           return NextResponse.json({ success: true });
         }
         setSession({
@@ -456,7 +514,7 @@ export async function POST(req: NextRequest) {
           `*Konfirmasi Reset Kata Sandi*\n\n` +
           `Akun: *${accountForReset.fullName}*\n` +
           `Panjang sandi baru: ${text.length} karakter\n\n` +
-          `Balas *1* (*YA*) untuk menyimpan kata sandi baru, atau *0* / *BATAL* untuk membatalkan.`;
+          `Balas *1* (*YA*) untuk menyimpan kata sandi baru, atau *2* (*BATAL*) untuk membatalkan.`;
         return NextResponse.json({ success: true });
       }
       if (activeSession.step === "RESET_CONFIRM") {
@@ -486,7 +544,7 @@ export async function POST(req: NextRequest) {
         }
         replyMessage =
           "⚠️ Sesi berjalan: *Konfirmasi Reset Kata Sandi*.\n\n" +
-          "Balas *1* (*YA*) untuk menyimpan kata sandi baru, atau ketik *0* / *BATAL* untuk membatalkan paksa.";
+          "Balas *1* (*YA*) untuk menyimpan kata sandi baru, atau ketik *BATAL* untuk membatalkan.";
         return NextResponse.json({ success: true });
       }
     }
@@ -553,7 +611,7 @@ export async function POST(req: NextRequest) {
       if (/^4$/.test(upper)) {
         setSession({ step: "RESET_VERIFY" });
         replyMessage =
-          `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *Email terdaftar* akun kantin Anda.\n\nKetik *0* atau *BATAL* untuk membatalkan.`;
+          `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *Email terdaftar* akun kantin Anda.\n\nKetik *BATAL* untuk membatalkan.`;
         return NextResponse.json({ success: true });
       }
 
@@ -785,7 +843,7 @@ export async function POST(req: NextRequest) {
         return (
           `Nominal tidak valid.\n` +
           `Sesi berjalan: *${describeBotSession(sess)}*\n\n` +
-          `Masukkan nominal angka (contoh: *15000* atau *15rb*), atau ketik *0* / *BATAL* untuk membatalkan paksa.`
+          `Masukkan nominal angka (contoh: *15000* atau *15rb*), atau ketik *BATAL* untuk membatalkan.`
         );
       }
       if (nominal < MIN_NOMINAL) {
@@ -888,9 +946,12 @@ export async function POST(req: NextRequest) {
     }
 
     if (/^(HELP|BANTUAN|MENU|\?)$/.test(upper)) {
-      replyMessage = activeSession
-        ? `⚠️ *Info:* Masih ada proses berjalan (*${describeBotSession(activeSession)}*). Ketik *0* atau *BATAL* untuk membatalkan paksa.\n\n${welcomeText(user)}`
-        : welcomeText(user);
+      if (activeSession) {
+        setSession({ ...activeSession, pendingForceCancel: true });
+        replyMessage = activeSessionConflictText(activeSession);
+        return NextResponse.json({ success: true });
+      }
+      replyMessage = welcomeText(user);
       return NextResponse.json({ success: true });
     }
 
@@ -922,6 +983,7 @@ export async function POST(req: NextRequest) {
 
     if (/^(BAYAR|PAY)$/.test(upper)) {
       if (activeSession) {
+        setSession({ ...activeSession, pendingForceCancel: true });
         replyMessage = activeSessionConflictText(activeSession);
         return NextResponse.json({ success: true });
       }
@@ -931,6 +993,7 @@ export async function POST(req: NextRequest) {
 
     if (/^(TOPUP|TOP\s*UP|ISI\s*SALDO)$/.test(upper)) {
       if (activeSession) {
+        setSession({ ...activeSession, pendingForceCancel: true });
         replyMessage = activeSessionConflictText(activeSession);
         return NextResponse.json({ success: true });
       }
@@ -953,7 +1016,7 @@ export async function POST(req: NextRequest) {
           replyMessage =
             `Pilihan tidak valid.\n` +
             `Sesi berjalan: *${describeBotSession(activeSession)}*\n\n` +
-            `Balas angka *1-${targets.length}*, atau ketik *0* / *BATAL* untuk membatalkan paksa.`;
+            `Balas angka *1-${targets.length}*, atau ketik *BATAL* untuk membatalkan.`;
           return NextResponse.json({ success: true });
         }
         setSession({
@@ -980,15 +1043,15 @@ export async function POST(req: NextRequest) {
           replyMessage =
             `Nominal tidak valid.\n` +
             `Sesi berjalan: *${describeBotSession(activeSession)}*\n\n` +
-            `Masukkan angka (contoh: *20000* atau *50rb*), atau ketik *0* / *BATAL* untuk membatalkan paksa.`;
+            `Masukkan angka (contoh: *20000* atau *50rb*), atau ketik *BATAL* untuk membatalkan.`;
           return NextResponse.json({ success: true });
         }
         if (nominal < 5000) {
-          replyMessage = "Minimal top-up adalah *Rp 5.000*. Masukkan nominal lagi, atau ketik *0* / *BATAL*.";
+          replyMessage = "Minimal top-up adalah *Rp 5.000*. Masukkan nominal lagi, atau ketik *BATAL*.";
           return NextResponse.json({ success: true });
         }
         if (nominal > 10000000) {
-          replyMessage = "Maksimal top-up adalah *Rp 10.000.000*. Masukkan nominal lagi, atau ketik *0* / *BATAL*.";
+          replyMessage = "Maksimal top-up adalah *Rp 10.000.000*. Masukkan nominal lagi, atau ketik *BATAL*.";
           return NextResponse.json({ success: true });
         }
         const targetUser = activeSession.topUpTargetId
@@ -1122,7 +1185,7 @@ export async function POST(req: NextRequest) {
 
         replyMessage =
           `Sesi berjalan: *${describeBotSession(activeSession)}*\n\n` +
-          `Balas *1* (*YA*) untuk memproses top-up, atau ketik *0* / *2* / *BATAL* untuk membatalkan paksa.`;
+          `Balas *1* (*YA*) untuk memproses top-up, atau ketik *2* (*BATAL*) untuk membatalkan.`;
         return NextResponse.json({ success: true });
       }
 
@@ -1134,14 +1197,14 @@ export async function POST(req: NextRequest) {
           replyMessage =
             `Pilihan tidak valid.\n` +
             `Sesi berjalan: *${describeBotSession(activeSession)}*\n\n` +
-            `Balas angka *1-${list.length}*, atau ketik *0* / *BATAL* untuk membatalkan paksa.`;
+            `Balas angka *1-${list.length}*, atau ketik *BATAL* untuk membatalkan.`;
           return NextResponse.json({ success: true });
         }
         if (picked.canteen.isOpenNow === false) {
           replyMessage =
             `Maaf, *${picked.canteen.name}* sedang tutup (${
               picked.canteen.operatingReason || "di luar jam operasional"
-            }).\n\nSilakan pilih nomor kantin lain yang sedang buka, atau ketik *0* / *BATAL* untuk membatalkan.`;
+            }).\n\nSilakan pilih nomor kantin lain yang sedang buka, atau ketik *BATAL* untuk membatalkan.`;
           return NextResponse.json({ success: true });
         }
         const paymentMethod = activeSession.paymentMethod === "paylater" ? "paylater" : "balance";
@@ -1155,7 +1218,7 @@ export async function POST(req: NextRequest) {
         replyMessage =
           `Kamu memilih *${picked.canteen.name}*${paymentMethod === "paylater" ? " *(PayLater)*" : ""}\n\n` +
           `Masukkan nominal pembayaran.\nContoh: *15000* atau *15rb*\n\n` +
-          `Ketik *0* atau *BATAL* untuk membatalkan.`;
+          `Ketik *BATAL* untuk membatalkan.`;
         return NextResponse.json({ success: true });
       }
 
@@ -1309,7 +1372,7 @@ export async function POST(req: NextRequest) {
 
         replyMessage =
           `Sesi berjalan: *${describeBotSession(activeSession)}*\n\n` +
-          `Balas *1* (*YA*) untuk melanjutkan pembayaran, atau ketik *0* / *2* / *BATAL* untuk membatalkan paksa.`;
+          `Balas *1* (*YA*) untuk melanjutkan pembayaran, atau ketik *2* (*BATAL*) untuk membatalkan.`;
         return NextResponse.json({ success: true });
       }
     }
@@ -1326,7 +1389,7 @@ export async function POST(req: NextRequest) {
           case "5": replyMessage = startTopUp(); break;
           case "6":
             setSession({ step: "RESET_VERIFY" });
-            replyMessage = `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *NIS* atau *Email terdaftar* akun kamu.\n\nKetik *0* atau *BATAL* untuk membatalkan.`;
+            replyMessage = `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *NIS* atau *Email terdaftar* akun kamu.\n\nKetik *BATAL* untuk membatalkan.`;
             break;
           case "7":
             clearSession();
@@ -1344,7 +1407,7 @@ export async function POST(req: NextRequest) {
           case "4": replyMessage = formatHistory(user); break;
           case "5":
             setSession({ step: "RESET_VERIFY" });
-            replyMessage = `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *NIS* atau *Email terdaftar* akun kamu.\n\nKetik *0* atau *BATAL* untuk membatalkan.`;
+            replyMessage = `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *NIS* atau *Email terdaftar* akun kamu.\n\nKetik *BATAL* untuk membatalkan.`;
             break;
           case "6":
             clearSession();
@@ -1362,7 +1425,7 @@ export async function POST(req: NextRequest) {
           case "4": replyMessage = startTopUp(); break;
           case "5":
             setSession({ step: "RESET_VERIFY" });
-            replyMessage = `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *NIP* atau *Email terdaftar* akun kamu.\n\nKetik *0* atau *BATAL* untuk membatalkan.`;
+            replyMessage = `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *NIP* atau *Email terdaftar* akun kamu.\n\nKetik *BATAL* untuk membatalkan.`;
             break;
           case "6":
             clearSession();
@@ -1379,7 +1442,7 @@ export async function POST(req: NextRequest) {
           case "3": replyMessage = formatHistory(user); break;
           case "4":
             setSession({ step: "RESET_VERIFY" });
-            replyMessage = `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *NIP* atau *Email terdaftar* akun kamu.\n\nKetik *0* atau *BATAL* untuk membatalkan.`;
+            replyMessage = `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *NIP* atau *Email terdaftar* akun kamu.\n\nKetik *BATAL* untuk membatalkan.`;
             break;
           case "5":
             clearSession();

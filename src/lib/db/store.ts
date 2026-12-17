@@ -39,6 +39,7 @@ export interface BotSessionRecord {
   topUpTargetName?: string;
   verifyText?: string;
   newPassword?: string;
+  pendingForceCancel?: boolean;
   expiresAt: string;
 }
 
