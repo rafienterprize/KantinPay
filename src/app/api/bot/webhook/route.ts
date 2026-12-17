@@ -113,11 +113,11 @@ function describeBotSession(sess: BotSessionRecord): string {
 
 function activeSessionConflictText(sess: BotSessionRecord): string {
   return (
-    `⚠️ Anda belum menyelesaikan atau membatalkan transaksi sebelumnya:\n` +
+    `⚠️ Anda belum menyelesaikan atau membatalkan proses sebelumnya:\n` +
     `• *${describeBotSession(sess)}*\n\n` +
     `Silakan pilih:\n` +
-    `1. *Batalkan* transaksi sebelumnya\n` +
-    `2. *Lanjutkan* transaksi sebelumnya`
+    `1. *Batalkan* proses sebelumnya\n` +
+    `2. *Lanjutkan* proses sebelumnya`
   );
 }
 
@@ -431,8 +431,8 @@ export async function POST(req: NextRequest) {
       const prevLabel = activeSession ? describeBotSession(activeSession) : null;
       clearSession();
       replyMessage = prevLabel
-        ? `Transaksi sebelumnya (*${prevLabel}*) berhasil dibatalkan ✅\n\nKetik *1* (*BAYAR*) untuk memulai transaksi baru, atau *BANTUAN* untuk daftar perintah.`
-        : "Tidak ada transaksi yang sedang berjalan saat ini.\n\nKetik *1* (*BAYAR*) untuk memulai pembayaran, atau *BANTUAN* untuk daftar perintah.";
+        ? `Proses sebelumnya (*${prevLabel}*) berhasil dibatalkan ✅\n\nKetik *1* (*BAYAR*) untuk memulai transaksi baru, atau *BANTUAN* untuk daftar perintah.`
+        : "Tidak ada proses yang sedang berjalan saat ini.\n\nKetik *1* (*BAYAR*) untuk memulai pembayaran, atau *BANTUAN* untuk daftar perintah.";
       return NextResponse.json({ success: true });
     }
 
@@ -442,8 +442,8 @@ export async function POST(req: NextRequest) {
         const prevLabel = describeBotSession(activeSession);
         clearSession();
         replyMessage =
-          `Transaksi sebelumnya (*${prevLabel}*) berhasil dibatalkan ✅\n\n` +
-          `Silakan ketik *1* (*BAYAR*) untuk memulai transaksi baru, atau *BANTUAN* untuk daftar perintah.`;
+          `Proses sebelumnya (*${prevLabel}*) berhasil dibatalkan ✅\n\n` +
+          `Sekarang kamu bisa menjalankan perintah baru. Ketik *BANTUAN* untuk melihat daftar menu.`;
         return NextResponse.json({ success: true });
       }
       if (/^(2|LANJUT|LANJUTKAN|TIDAK|TDK|NO|N)$/.test(upper)) {
@@ -938,19 +938,29 @@ export async function POST(req: NextRequest) {
       );
     };
 
+    // Strict session lock: while any process (Bayar, Top-Up, Reset) is still running,
+    // block all other top-level commands until the user finishes or cancels the active process.
+    const isTopLevelCommand =
+      /^(SIAP|HELP|BANTUAN|MENU|\?|(CEK\s*)?SALDO|(CEK\s+PAYLATER|STATUS\s+PAYLATER|INFO\s+PAYLATER|TAGIHAN(\s+PAYLATER)?)|RIWAYAT|HISTORY|MUTASI|BAYAR|PAY|TOPUP|TOP\s*UP|ISI\s*SALDO)$/.test(
+        upper
+      ) ||
+      (/^(PAYLATER|BAYAR\s+PAYLATER|PL)$/.test(upper) &&
+        !(activeSession?.step === "INPUT_NOMINAL" && activeSession.pendingPayLaterNominal));
+
+    if (activeSession && isTopLevelCommand) {
+      setSession({ ...activeSession, pendingForceCancel: true });
+      replyMessage = activeSessionConflictText(activeSession);
+      return NextResponse.json({ success: true });
+    }
+
     if (/^SIAP$/.test(upper)) {
       replyMessage =
         `Siap *${user.fullName}*! ✅ Nomor *${BOT_NAME} Bot* sudah terhubung dengan akun kamu.\n\n` +
-        `Ketik *1* (*BAYAR*) untuk jajan di kantin atau *3* (*SALDO*) untuk cek saldo.`;
+        `Ketik *1* (*BAYAR*) untuk jajan di kantin atau *2* (*SALDO*) untuk cek saldo.`;
       return NextResponse.json({ success: true });
     }
 
     if (/^(HELP|BANTUAN|MENU|\?)$/.test(upper)) {
-      if (activeSession) {
-        setSession({ ...activeSession, pendingForceCancel: true });
-        replyMessage = activeSessionConflictText(activeSession);
-        return NextResponse.json({ success: true });
-      }
       replyMessage = welcomeText(user);
       return NextResponse.json({ success: true });
     }
