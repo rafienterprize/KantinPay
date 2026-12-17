@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { withNeonWrite } from "@/lib/db/with-neon";
+import {
+  claimNeonBotMessage,
+  deleteNeonBotSession,
+  isNeonDatabaseConfigured,
+  loadNeonBotSession,
+  saveNeonBotSession,
+} from "@/lib/db/neon-persistence";
 import { store, BotSessionRecord } from "@/lib/db/store";
 import {
   findStudentByWhatsAppPhone,
@@ -76,6 +83,39 @@ function cancelText(): string {
     "Transaksi sebelumnya berhasil dibatalkan.\n\n" +
     "Untuk memulai pembayaran baru, silakan ketik *1* atau *BAYAR*.\n" +
     "Jika membutuhkan panduan perintah lainnya, ketik *BANTUAN*."
+  );
+}
+
+function describeBotSession(sess: BotSessionRecord): string {
+  switch (sess.step) {
+    case "PILIH_KANTIN":
+      return "Pembayaran Kantin (Menunggu Pilih Kantin)";
+    case "INPUT_NOMINAL":
+      return sess.pendingPayLaterNominal
+        ? `Pembayaran ke ${sess.kantinNama || "Kantin"} (Menunggu Pilihan PayLater / Batal)`
+        : `Pembayaran ke ${sess.kantinNama || "Kantin"} (Menunggu Input Nominal)`;
+    case "KONFIRMASI":
+      return `Konfirmasi Pembayaran ke ${sess.kantinNama || "Kantin"} (${rupiah(sess.nominal || 0)})`;
+    case "TOPUP_PILIH_TARGET":
+      return "Top-Up Saldo (Menunggu Pilih Tujuan)";
+    case "TOPUP_INPUT_NOMINAL":
+      return `Top-Up ke ${sess.topUpTargetName || "Tujuan"} (Menunggu Input Nominal)`;
+    case "TOPUP_KONFIRMASI":
+      return `Konfirmasi Top-Up ke ${sess.topUpTargetName || "Tujuan"} (${rupiah(sess.nominal || 0)})`;
+    case "RESET_VERIFY":
+    case "RESET_NEW_PASS":
+    case "RESET_CONFIRM":
+      return "Reset Kata Sandi";
+    default:
+      return "Proses Transaksi";
+  }
+}
+
+function activeSessionConflictText(sess: BotSessionRecord): string {
+  return (
+    `⚠️ *Masih ada proses yang sedang berjalan:*\n` +
+    `• ${describeBotSession(sess)}\n\n` +
+    `Silakan lanjutkan proses tersebut, atau ketik *0* / *BATAL* untuk *membatalkan paksa* proses sebelumnya.`
   );
 }
 
@@ -264,9 +304,47 @@ export async function POST(req: NextRequest) {
   let replyMessage = "";
   let merchantAlertTask: (() => Promise<void>) | null = null;
   let isDuplicate = false;
+  let sessionMutation:
+    | { op: "set"; data: BotSessionRecord }
+    | { op: "clear" }
+    | null = null;
+
+  const useNeonBotTables = isNeonDatabaseConfigured();
+
+  // Atomic per-message dedup & per-phone session load (isolated from main JSONB state so dashboard writes never clobber WA sessions)
+  if (useNeonBotTables && messageId) {
+    try {
+      const claimed = await claimNeonBotMessage(messageId, 3600);
+      if (!claimed) {
+        return NextResponse.json({ success: true, status: "duplicate", to: phone });
+      }
+    } catch (err) {
+      console.error("[BotWebhook] claimNeonBotMessage error:", err);
+    }
+  }
+
+  let preloadedNeonSession: BotSessionRecord | null = null;
+  if (useNeonBotTables) {
+    try {
+      preloadedNeonSession = await loadNeonBotSession<BotSessionRecord>(phone);
+    } catch (err) {
+      console.error("[BotWebhook] loadNeonBotSession error:", err);
+    }
+  }
+
+  const setSession = (data: Omit<BotSessionRecord, "expiresAt">, ttlSeconds = 600) => {
+    const expiresAt = new Date(Date.now() + ttlSeconds * 1000).toISOString();
+    store.setBotSession(phone, data, ttlSeconds);
+    sessionMutation = { op: "set", data: { ...data, expiresAt } };
+  };
+
+  const clearSession = () => {
+    store.clearBotSession(phone);
+    sessionMutation = { op: "clear" };
+  };
 
   const writeRes = await withNeonWrite(async () => {
-    if (messageId) {
+    if (!useNeonBotTables && messageId) {
       if (store.isBotMessageProcessed(messageId)) {
         isDuplicate = true;
         return NextResponse.json({ success: true, status: "duplicate" });
@@ -275,6 +353,9 @@ export async function POST(req: NextRequest) {
     }
 
     const upper = text.toUpperCase();
+    const activeSession: BotSessionRecord | null = useNeonBotTables
+      ? preloadedNeonSession
+      : store.getBotSession(phone);
 
     // 1. Identify user: Student/Teacher or Merchant
     const studentOrTeacher = findStudentByWhatsAppPhone(phone);
@@ -306,11 +387,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, status: "unregistered" });
     }
 
-    // Global cancel
-    if (/^(BATAL|CANCEL)$/.test(upper)) {
-      store.clearBotSession(phone);
-      replyMessage =
-        "Oke, proses sebelumnya berhasil dibatalkan.\n\nKetik *BANTUAN* jika membutuhkan daftar perintah.";
+    // Global force-cancel (supports BATAL, CANCEL, STOP, RESET SESI, or 0 when a session is active)
+    if (
+      /^(BATAL|CANCEL|STOP|RESET\s+SESI|HAPUS\s+SESI)$/.test(upper) ||
+      (upper === "0" && Boolean(activeSession))
+    ) {
+      const prevLabel = activeSession ? describeBotSession(activeSession) : null;
+      clearSession();
+      replyMessage = prevLabel
+        ? `Proses *${prevLabel}* berhasil dibatalkan paksa ✅\n\nKetik *1* (*BAYAR*) untuk memulai transaksi baru, atau *BANTUAN* untuk daftar perintah.`
+        : "Tidak ada proses yang sedang berjalan saat ini.\n\nKetik *1* (*BAYAR*) untuk memulai pembayaran, atau *BANTUAN* untuk daftar perintah.";
       return NextResponse.json({ success: true });
     }
 
@@ -319,17 +405,20 @@ export async function POST(req: NextRequest) {
 
     // 2-Step Password Reset
     if (/^(RESET(\s+PASSWORD|\s+SANDI)?|LUPA(\s+PASSWORD|\s+SANDI)?)$/.test(upper)) {
-      store.setBotSession(phone, { step: "RESET_VERIFY" });
+      if (activeSession) {
+        replyMessage = activeSessionConflictText(activeSession);
+        return NextResponse.json({ success: true });
+      }
+      setSession({ step: "RESET_VERIFY" });
       replyMessage = isMerchant
-        ? `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *Email terdaftar* akun kantin Anda.\n\nKetik *BATAL* untuk membatalkan.`
-        : `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *NIS* atau *Email terdaftar* akun kamu.\n\nKetik *BATAL* untuk membatalkan.`;
+        ? `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *Email terdaftar* akun kantin Anda.\n\nKetik *0* atau *BATAL* untuk membatalkan.`
+        : `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *NIS* atau *Email terdaftar* akun kamu.\n\nKetik *0* atau *BATAL* untuk membatalkan.`;
       return NextResponse.json({ success: true });
     }
 
-    const activeSession = store.getBotSession(phone);
     if (activeSession && activeSession.step.startsWith("RESET_")) {
       if (!accountForReset) {
-        store.clearBotSession(phone);
+        clearSession();
         replyMessage = "Akun tidak ditemukan untuk reset kata sandi.";
         return NextResponse.json({ success: true });
       }
@@ -342,23 +431,23 @@ export async function POST(req: NextRequest) {
         );
         if (!emailMatch && !nisMatch) {
           replyMessage =
-            "Identitas (NIS / Email) tidak cocok dengan akun yang terhubung ke nomor WhatsApp ini.\n\nSilakan coba lagi, atau ketik *BATAL*.";
+            "Identitas (NIS / Email) tidak cocok dengan akun yang terhubung ke nomor WhatsApp ini.\n\nSilakan coba lagi, atau ketik *0* / *BATAL* untuk membatalkan paksa.";
           return NextResponse.json({ success: true });
         }
-        store.setBotSession(phone, { step: "RESET_NEW_PASS", verifyText: text.trim() });
+        setSession({ step: "RESET_NEW_PASS", verifyText: text.trim() });
         replyMessage =
           `Verifikasi berhasil untuk *${accountForReset.fullName}* ✅\n\n` +
           `Sekarang ketik *kata sandi baru* yang kamu inginkan (minimal 6 karakter).\n` +
-          `Ketik *BATAL* untuk membatalkan.`;
+          `Ketik *0* atau *BATAL* untuk membatalkan.`;
         return NextResponse.json({ success: true });
       }
       if (activeSession.step === "RESET_NEW_PASS") {
         if (text.length < 6) {
           replyMessage =
-            "Kata sandi terlalu pendek. Masukkan minimal *6 karakter*, atau ketik *BATAL*.";
+            "Kata sandi terlalu pendek. Masukkan minimal *6 karakter*, atau ketik *0* / *BATAL* untuk membatalkan paksa.";
           return NextResponse.json({ success: true });
         }
-        store.setBotSession(phone, {
+        setSession({
           step: "RESET_CONFIRM",
           verifyText: activeSession.verifyText,
           newPassword: text,
@@ -367,11 +456,11 @@ export async function POST(req: NextRequest) {
           `*Konfirmasi Reset Kata Sandi*\n\n` +
           `Akun: *${accountForReset.fullName}*\n` +
           `Panjang sandi baru: ${text.length} karakter\n\n` +
-          `Ketik *YA* untuk menyimpan kata sandi baru, atau *BATAL* untuk membatalkan.`;
+          `Balas *1* (*YA*) untuk menyimpan kata sandi baru, atau *0* / *BATAL* untuk membatalkan.`;
         return NextResponse.json({ success: true });
       }
       if (activeSession.step === "RESET_CONFIRM") {
-        if (/^(YA|Y|OK|OKE|YES)$/.test(upper) && activeSession.newPassword) {
+        if (/^(1|YA|Y|OK|OKE|YES)$/.test(upper) && activeSession.newPassword) {
           const passwordHash = await bcrypt.hash(activeSession.newPassword, 10);
           store.updateUserPassword(accountForReset.id, passwordHash);
           store.addNotification({
@@ -380,22 +469,24 @@ export async function POST(req: NextRequest) {
             message: "Kata sandi akun KantinPay Anda berhasil direset melalui WhatsApp Bot.",
             type: "info",
           });
-          store.clearBotSession(phone);
+          clearSession();
           replyMessage =
             `*Catatan Perubahan Kata Sandi ${BOT_NAME}* ✅\n\n` +
             `Kata sandi akun *${accountForReset.fullName}* berhasil diperbarui!\n` +
             `• Waktu: ${formatWibNow()}\n` +
             `• Metode: Reset Mandiri via WhatsApp Bot\n\n` +
             `Kamu sekarang bisa langsung login di website menggunakan Email atau Nomor WhatsApp ini.\n` +
-            `Demi keamanan, disarankan menghapus pesan chat yang berisi kata sandi baru tadi ya.`;
+            `Demi keamanan, disarankan menghapus pesan chat yang berisi kata sandi baru tadi.`;
           return NextResponse.json({ success: true });
         }
-        if (/^(TIDAK|TDK|NO|N)$/.test(upper)) {
-          store.clearBotSession(phone);
+        if (/^(2|TIDAK|TDK|NO|N)$/.test(upper)) {
+          clearSession();
           replyMessage = "Reset kata sandi dibatalkan.";
           return NextResponse.json({ success: true });
         }
-        replyMessage = "Ketik *YA* untuk menyimpan kata sandi baru, atau *BATAL* untuk membatalkan.";
+        replyMessage =
+          "⚠️ Sesi berjalan: *Konfirmasi Reset Kata Sandi*.\n\n" +
+          "Balas *1* (*YA*) untuk menyimpan kata sandi baru, atau ketik *0* / *BATAL* untuk membatalkan paksa.";
         return NextResponse.json({ success: true });
       }
     }
@@ -460,9 +551,9 @@ export async function POST(req: NextRequest) {
       }
 
       if (/^4$/.test(upper)) {
-        store.setBotSession(phone, { step: "RESET_VERIFY" });
+        setSession({ step: "RESET_VERIFY" });
         replyMessage =
-          `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *Email terdaftar* akun kantin Anda.\n\nKetik *BATAL* untuk membatalkan.`;
+          `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *Email terdaftar* akun kantin Anda.\n\nKetik *0* atau *BATAL* untuk membatalkan.`;
         return NextResponse.json({ success: true });
       }
 
@@ -579,7 +670,7 @@ export async function POST(req: NextRequest) {
       if (targets.length === 0) {
         return "Belum ada anggota terdaftar di kelompok Anda saat ini.";
       }
-      store.setBotSession(phone, { step: "TOPUP_PILIH_TARGET" });
+      setSession({ step: "TOPUP_PILIH_TARGET" });
       const lines = targets.map(
         (t, idx) =>
           `${idx + 1}. ${t.fullName}${t.id === user.id ? " (Anda)" : ""} — ${rupiah(t.balance)}`
@@ -625,7 +716,7 @@ export async function POST(req: NextRequest) {
       if (list.length === 0) {
         return "Maaf, daftar kantin aktif belum tersedia saat ini.";
       }
-      store.setBotSession(phone, { step: "PILIH_KANTIN", paymentMethod: method });
+      setSession({ step: "PILIH_KANTIN", paymentMethod: method });
       const lines = list.map(
         (item) =>
           `${item.no}. ${item.canteen.name} (${item.canteen.ownerName})${
@@ -661,7 +752,7 @@ export async function POST(req: NextRequest) {
           const usedBefore = pl?.usedAmount || 0;
           const balanceUsed = Math.max(0, Math.min(user.balance, switchNominal));
           const shortfall = Math.max(0, switchNominal - balanceUsed);
-          store.setBotSession(phone, {
+          setSession({
             ...sess,
             step: "KONFIRMASI",
             paymentMethod: "paylater",
@@ -681,7 +772,7 @@ export async function POST(req: NextRequest) {
           );
         }
         if (/^(2|BATAL|TOPUP|TOP\s*UP|TIDAK|TDK|NO|N)$/.test(upper)) {
-          store.clearBotSession(phone);
+          clearSession();
           return (
             `Transaksi dibatalkan.\n\n` +
             `Silakan *Top Up* saldo ke *Ketua Kelas* atau *Loket Koperasi Sekolah*, lalu ketik *1* (*BAYAR*) lagi.`
@@ -691,7 +782,11 @@ export async function POST(req: NextRequest) {
 
       const nominal = parseNominal(text);
       if (!nominal) {
-        return "Nominal tidak valid. Masukkan angka, contoh: *15000* atau *15rb*.";
+        return (
+          `Nominal tidak valid.\n` +
+          `Sesi berjalan: *${describeBotSession(sess)}*\n\n` +
+          `Masukkan nominal angka (contoh: *15000* atau *15rb*), atau ketik *0* / *BATAL* untuk membatalkan paksa.`
+        );
       }
       if (nominal < MIN_NOMINAL) {
         return `Minimal pembayaran ${rupiah(MIN_NOMINAL)}. Masukkan nominal lagi.`;
@@ -704,7 +799,7 @@ export async function POST(req: NextRequest) {
       if (isPayLater && pl) {
         // PayLater cannot be used if main balance already covers the purchase
         if (user.balance >= nominal) {
-          store.setBotSession(phone, {
+          setSession({
             ...sess,
             step: "KONFIRMASI",
             paymentMethod: "balance",
@@ -730,7 +825,7 @@ export async function POST(req: NextRequest) {
             `Silakan *Top Up* saldo ke Ketua Kelas / Loket Koperasi, masukkan nominal lain, atau ketik *BATAL*.`
           );
         }
-        store.setBotSession(phone, { ...sess, step: "KONFIRMASI", nominal });
+        setSession({ ...sess, step: "KONFIRMASI", nominal });
         return (
           `*Konfirmasi pembayaran PayLater* 💳\n\n` +
           `Kantin : ${sess.kantinNama}\n` +
@@ -754,7 +849,7 @@ export async function POST(req: NextRequest) {
           !pl.isCooldownActive &&
           pl.remainingLimit >= shortfall
         ) {
-          store.setBotSession(phone, { ...sess, pendingPayLaterNominal: nominal });
+          setSession({ ...sess, pendingPayLaterNominal: nominal });
           return (
             `Saldo utama kamu tidak cukup untuk bayar *${rupiah(nominal)}*.\n` +
             (balanceUsed > 0
@@ -770,7 +865,7 @@ export async function POST(req: NextRequest) {
         return `Saldo tidak cukup.\nSaldo kamu: *${rupiah(user.balance)}*\n\nSilakan Top Up ke Ketua Kelas / Loket Koperasi, masukkan nominal lain, atau ketik *BATAL*.`;
       }
 
-      store.setBotSession(phone, {
+      setSession({
         ...sess,
         step: "KONFIRMASI",
         nominal,
@@ -793,7 +888,9 @@ export async function POST(req: NextRequest) {
     }
 
     if (/^(HELP|BANTUAN|MENU|\?)$/.test(upper)) {
-      replyMessage = welcomeText(user);
+      replyMessage = activeSession
+        ? `⚠️ *Info:* Masih ada proses berjalan (*${describeBotSession(activeSession)}*). Ketik *0* atau *BATAL* untuk membatalkan paksa.\n\n${welcomeText(user)}`
+        : welcomeText(user);
       return NextResponse.json({ success: true });
     }
 
@@ -824,11 +921,19 @@ export async function POST(req: NextRequest) {
     }
 
     if (/^(BAYAR|PAY)$/.test(upper)) {
+      if (activeSession) {
+        replyMessage = activeSessionConflictText(activeSession);
+        return NextResponse.json({ success: true });
+      }
       replyMessage = startPayment("balance");
       return NextResponse.json({ success: true });
     }
 
     if (/^(TOPUP|TOP\s*UP|ISI\s*SALDO)$/.test(upper)) {
+      if (activeSession) {
+        replyMessage = activeSessionConflictText(activeSession);
+        return NextResponse.json({ success: true });
+      }
       replyMessage = startTopUp();
       return NextResponse.json({ success: true });
     }
@@ -837,7 +942,7 @@ export async function POST(req: NextRequest) {
     if (activeSession) {
       if (activeSession.step === "TOPUP_PILIH_TARGET") {
         if (!canDoTopUp) {
-          store.clearBotSession(phone);
+          clearSession();
           replyMessage = "Maaf, akses Top-Up Anda sudah tidak aktif.";
           return NextResponse.json({ success: true });
         }
@@ -845,10 +950,13 @@ export async function POST(req: NextRequest) {
         const no = /^\d+$/.test(text) ? parseInt(text, 10) : 0;
         const picked = targets[no - 1];
         if (!picked) {
-          replyMessage = `Pilihan tidak valid. Balas angka *1-${targets.length}*, atau ketik *BATAL*.`;
+          replyMessage =
+            `Pilihan tidak valid.\n` +
+            `Sesi berjalan: *${describeBotSession(activeSession)}*\n\n` +
+            `Balas angka *1-${targets.length}*, atau ketik *0* / *BATAL* untuk membatalkan paksa.`;
           return NextResponse.json({ success: true });
         }
-        store.setBotSession(phone, {
+        setSession({
           step: "TOPUP_INPUT_NOMINAL",
           topUpTargetId: picked.id,
           topUpTargetName: picked.fullName,
@@ -863,32 +971,35 @@ export async function POST(req: NextRequest) {
 
       if (activeSession.step === "TOPUP_INPUT_NOMINAL") {
         if (!canDoTopUp) {
-          store.clearBotSession(phone);
+          clearSession();
           replyMessage = "Maaf, akses Top-Up Anda sudah tidak aktif.";
           return NextResponse.json({ success: true });
         }
         const nominal = parseNominal(text);
         if (!nominal) {
-          replyMessage = "Nominal tidak valid. Masukkan angka, contoh: *20000* atau *50rb*.";
+          replyMessage =
+            `Nominal tidak valid.\n` +
+            `Sesi berjalan: *${describeBotSession(activeSession)}*\n\n` +
+            `Masukkan angka (contoh: *20000* atau *50rb*), atau ketik *0* / *BATAL* untuk membatalkan paksa.`;
           return NextResponse.json({ success: true });
         }
         if (nominal < 5000) {
-          replyMessage = "Minimal top-up adalah *Rp 5.000*. Masukkan nominal lagi, atau ketik *BATAL*.";
+          replyMessage = "Minimal top-up adalah *Rp 5.000*. Masukkan nominal lagi, atau ketik *0* / *BATAL*.";
           return NextResponse.json({ success: true });
         }
         if (nominal > 10000000) {
-          replyMessage = "Maksimal top-up adalah *Rp 10.000.000*. Masukkan nominal lagi, atau ketik *BATAL*.";
+          replyMessage = "Maksimal top-up adalah *Rp 10.000.000*. Masukkan nominal lagi, atau ketik *0* / *BATAL*.";
           return NextResponse.json({ success: true });
         }
         const targetUser = activeSession.topUpTargetId
           ? store.getUserById(activeSession.topUpTargetId)
           : undefined;
         if (!targetUser) {
-          store.clearBotSession(phone);
+          clearSession();
           replyMessage = "Akun tujuan tidak ditemukan. Silakan ulangi perintah *TOPUP*.";
           return NextResponse.json({ success: true });
         }
-        store.setBotSession(phone, {
+        setSession({
           ...activeSession,
           step: "TOPUP_KONFIRMASI",
           nominal,
@@ -907,7 +1018,7 @@ export async function POST(req: NextRequest) {
         if (/^(1|YA|Y|OK|OKE|YES)$/.test(upper)) {
           const targetId = activeSession.topUpTargetId;
           const nominal = activeSession.nominal || 0;
-          store.clearBotSession(phone);
+          clearSession();
 
           if (!canDoTopUp) {
             replyMessage = "Top-up gagal: Akses Ketua Kelas / Koordinator Guru Anda sudah tidak aktif.";
@@ -1004,12 +1115,14 @@ export async function POST(req: NextRequest) {
         }
 
         if (/^(2|BATAL|TIDAK|TDK|NO|N)$/.test(upper)) {
-          store.clearBotSession(phone);
+          clearSession();
           replyMessage = cancelText();
           return NextResponse.json({ success: true });
         }
 
-        replyMessage = "Balas *1* (*YA*) untuk memproses top-up, atau *2* (*BATAL*) untuk membatalkan.";
+        replyMessage =
+          `Sesi berjalan: *${describeBotSession(activeSession)}*\n\n` +
+          `Balas *1* (*YA*) untuk memproses top-up, atau ketik *0* / *2* / *BATAL* untuk membatalkan paksa.`;
         return NextResponse.json({ success: true });
       }
 
@@ -1018,18 +1131,21 @@ export async function POST(req: NextRequest) {
         const no = /^\d+$/.test(text) ? parseInt(text, 10) : 0;
         const picked = list.find((item) => item.no === no);
         if (!picked) {
-          replyMessage = `Pilihan tidak valid. Balas angka *1-${list.length}*, atau ketik *BATAL*.`;
+          replyMessage =
+            `Pilihan tidak valid.\n` +
+            `Sesi berjalan: *${describeBotSession(activeSession)}*\n\n` +
+            `Balas angka *1-${list.length}*, atau ketik *0* / *BATAL* untuk membatalkan paksa.`;
           return NextResponse.json({ success: true });
         }
         if (picked.canteen.isOpenNow === false) {
           replyMessage =
             `Maaf, *${picked.canteen.name}* sedang tutup (${
               picked.canteen.operatingReason || "di luar jam operasional"
-            }).\n\nSilakan pilih nomor kantin lain yang sedang buka, atau ketik *BATAL*.`;
+            }).\n\nSilakan pilih nomor kantin lain yang sedang buka, atau ketik *0* / *BATAL* untuk membatalkan.`;
           return NextResponse.json({ success: true });
         }
         const paymentMethod = activeSession.paymentMethod === "paylater" ? "paylater" : "balance";
-        store.setBotSession(phone, {
+        setSession({
           step: "INPUT_NOMINAL",
           paymentMethod,
           kantinNo: picked.no,
@@ -1039,7 +1155,7 @@ export async function POST(req: NextRequest) {
         replyMessage =
           `Kamu memilih *${picked.canteen.name}*${paymentMethod === "paylater" ? " *(PayLater)*" : ""}\n\n` +
           `Masukkan nominal pembayaran.\nContoh: *15000* atau *15rb*\n\n` +
-          `Ketik *BATAL* untuk membatalkan.`;
+          `Ketik *0* atau *BATAL* untuk membatalkan.`;
         return NextResponse.json({ success: true });
       }
 
@@ -1059,7 +1175,7 @@ export async function POST(req: NextRequest) {
               : undefined) ||
             activeList.find((item) => item.no === activeSession.kantinNo)?.canteen;
 
-          store.clearBotSession(phone);
+          clearSession();
 
           if (!canteen || canteen.status !== "active") {
             replyMessage =
@@ -1186,12 +1302,14 @@ export async function POST(req: NextRequest) {
         }
 
         if (/^(2|BATAL|TIDAK|TDK|NO|N)$/.test(upper)) {
-          store.clearBotSession(phone);
+          clearSession();
           replyMessage = cancelText();
           return NextResponse.json({ success: true });
         }
 
-        replyMessage = "Balas *1* (*YA*) untuk melanjutkan atau *2* (*BATAL*) untuk membatalkan.";
+        replyMessage =
+          `Sesi berjalan: *${describeBotSession(activeSession)}*\n\n` +
+          `Balas *1* (*YA*) untuk melanjutkan pembayaran, atau ketik *0* / *2* / *BATAL* untuk membatalkan paksa.`;
         return NextResponse.json({ success: true });
       }
     }
@@ -1207,11 +1325,11 @@ export async function POST(req: NextRequest) {
           case "4": replyMessage = formatHistory(user); break;
           case "5": replyMessage = startTopUp(); break;
           case "6":
-            store.setBotSession(phone, { step: "RESET_VERIFY" });
-            replyMessage = `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *NIS* atau *Email terdaftar* akun kamu.\n\nKetik *BATAL* untuk membatalkan.`;
+            setSession({ step: "RESET_VERIFY" });
+            replyMessage = `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *NIS* atau *Email terdaftar* akun kamu.\n\nKetik *0* atau *BATAL* untuk membatalkan.`;
             break;
           case "7":
-            store.clearBotSession(phone);
+            clearSession();
             replyMessage = cancelText();
             break;
           case "8": replyMessage = welcomeText(user); break;
@@ -1225,11 +1343,11 @@ export async function POST(req: NextRequest) {
           case "3": replyMessage = formatPayLaterInfo(user, pl); break;
           case "4": replyMessage = formatHistory(user); break;
           case "5":
-            store.setBotSession(phone, { step: "RESET_VERIFY" });
-            replyMessage = `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *NIS* atau *Email terdaftar* akun kamu.\n\nKetik *BATAL* untuk membatalkan.`;
+            setSession({ step: "RESET_VERIFY" });
+            replyMessage = `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *NIS* atau *Email terdaftar* akun kamu.\n\nKetik *0* atau *BATAL* untuk membatalkan.`;
             break;
           case "6":
-            store.clearBotSession(phone);
+            clearSession();
             replyMessage = cancelText();
             break;
           case "7": replyMessage = welcomeText(user); break;
@@ -1243,11 +1361,11 @@ export async function POST(req: NextRequest) {
           case "3": replyMessage = formatHistory(user); break;
           case "4": replyMessage = startTopUp(); break;
           case "5":
-            store.setBotSession(phone, { step: "RESET_VERIFY" });
-            replyMessage = `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *NIP* atau *Email terdaftar* akun kamu.\n\nKetik *BATAL* untuk membatalkan.`;
+            setSession({ step: "RESET_VERIFY" });
+            replyMessage = `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *NIP* atau *Email terdaftar* akun kamu.\n\nKetik *0* atau *BATAL* untuk membatalkan.`;
             break;
           case "6":
-            store.clearBotSession(phone);
+            clearSession();
             replyMessage = cancelText();
             break;
           case "7": replyMessage = welcomeText(user); break;
@@ -1260,11 +1378,11 @@ export async function POST(req: NextRequest) {
           case "2": replyMessage = formatSaldo(user, pl); break;
           case "3": replyMessage = formatHistory(user); break;
           case "4":
-            store.setBotSession(phone, { step: "RESET_VERIFY" });
-            replyMessage = `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *NIP* atau *Email terdaftar* akun kamu.\n\nKetik *BATAL* untuk membatalkan.`;
+            setSession({ step: "RESET_VERIFY" });
+            replyMessage = `*Reset Kata Sandi ${BOT_NAME}* 🔐\n\nUntuk verifikasi keamanan langkah ke-2, balas dengan *NIP* atau *Email terdaftar* akun kamu.\n\nKetik *0* atau *BATAL* untuk membatalkan.`;
             break;
           case "5":
-            store.clearBotSession(phone);
+            clearSession();
             replyMessage = cancelText();
             break;
           case "6": replyMessage = welcomeText(user); break;
@@ -1284,10 +1402,24 @@ export async function POST(req: NextRequest) {
     await whatsappService
       .sendBotReply(
         phone,
-        "Maaf, server sedang sibuk. Jangan khawatir, saldo kamu *aman dan tidak terpotong*. Silakan coba lagi sebentar ya."
+        "Maaf, server sedang sibuk. Jangan khawatir, saldo kamu *aman dan tidak terpotong*. Silakan coba lagi sebentar."
       )
       .catch(() => {});
     return writeRes;
+  }
+
+  // Commit isolated per-phone bot session to Neon BEFORE sending the WA reply
+  if (useNeonBotTables && sessionMutation) {
+    const mut = sessionMutation as { op: "set"; data: BotSessionRecord } | { op: "clear" };
+    try {
+      if (mut.op === "set") {
+        await saveNeonBotSession(phone, mut.data, 600);
+      } else {
+        await deleteNeonBotSession(phone);
+      }
+    } catch (err) {
+      console.error("[BotWebhook] persist neon bot session error:", err);
+    }
   }
 
   // Send WA reply (and optional merchant alert / PDF document) AFTER Neon Postgres has durably committed!
