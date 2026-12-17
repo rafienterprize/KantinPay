@@ -9,6 +9,8 @@ import {
   Wallet,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Zap,
   Lock,
   Layers,
@@ -44,6 +46,27 @@ export default function LandingPage() {
   // FAQ accordion active item state
   const [activeFaq, setActiveFaq] = useState<string | null>("faq-1");
   const [activeFaqCategory, setActiveFaqCategory] = useState<string>("all");
+
+  // Buku Besar canteen slider (max 3 per slide)
+  const CANTEENS_PER_SLIDE = 3;
+  const [canteenSlide, setCanteenSlide] = useState(0);
+  const [canteenSlideDir, setCanteenSlideDir] = useState(1);
+  const totalCanteenSlides = Math.max(1, Math.ceil(publicCanteens.length / CANTEENS_PER_SLIDE));
+  const safeCanteenSlide = Math.min(canteenSlide, totalCanteenSlides - 1);
+  const visibleCanteens = publicCanteens.slice(
+    safeCanteenSlide * CANTEENS_PER_SLIDE,
+    safeCanteenSlide * CANTEENS_PER_SLIDE + CANTEENS_PER_SLIDE
+  );
+
+  const handleNextCanteenSlide = () => {
+    setCanteenSlideDir(1);
+    setCanteenSlide((prev) => (prev + 1) % totalCanteenSlides);
+  };
+
+  const handlePrevCanteenSlide = () => {
+    setCanteenSlideDir(-1);
+    setCanteenSlide((prev) => (prev - 1 + totalCanteenSlides) % totalCanteenSlides);
+  };
 
   useEffect(() => {
     const cleanup: (() => void)[] = [];
@@ -343,33 +366,44 @@ export default function LandingPage() {
                 </span>
               </div>
 
-              {/* Mini ledger rows — privacy-safe (no revenue/omset exposed publicly) */}
-              <div className="space-y-2 text-xs">
+              {/* Mini ledger rows — max 3 per slide, privacy-safe (no revenue/omset exposed publicly) */}
+              <div className="overflow-hidden">
                 {publicCanteens.length > 0 ? (
-                  publicCanteens.slice(0, 4).map((canteen) => (
-                    <div
-                      key={canteen.id}
-                      className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-3"
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.div
+                      key={safeCanteenSlide}
+                      initial={{ opacity: 0, x: canteenSlideDir > 0 ? 28 : -28 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: canteenSlideDir > 0 ? -28 : 28 }}
+                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                      className="space-y-2 text-xs"
                     >
-                      <div className="min-w-0">
-                        <span className="font-heading font-bold text-slate-800 block text-xs truncate">
-                          {canteen.name}
-                        </span>
-                        <span className="text-[11px] text-slate-500 truncate block">
-                          {canteen.ownerName} • {canteen.category}
-                        </span>
-                      </div>
-                      <span
-                        className={`text-xs font-heading font-semibold shrink-0 ${
-                          canteen.isOpenNow ? "text-[#0284c7]" : "text-slate-400"
-                        }`}
-                      >
-                        {canteen.isOpenNow ? "Buka" : "Tutup"}
-                      </span>
-                    </div>
-                  ))
+                      {visibleCanteens.map((canteen) => (
+                        <div
+                          key={canteen.id}
+                          className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-3"
+                        >
+                          <div className="min-w-0">
+                            <span className="font-heading font-bold text-slate-800 block text-xs truncate">
+                              {canteen.name}
+                            </span>
+                            <span className="text-[11px] text-slate-500 truncate block">
+                              {canteen.ownerName} • {canteen.category}
+                            </span>
+                          </div>
+                          <span
+                            className={`text-xs font-heading font-semibold shrink-0 ${
+                              canteen.isOpenNow ? "text-[#0284c7]" : "text-slate-400"
+                            }`}
+                          >
+                            {canteen.isOpenNow ? "Buka" : "Tutup"}
+                          </span>
+                        </div>
+                      ))}
+                    </motion.div>
+                  </AnimatePresence>
                 ) : (
-                  <>
+                  <div className="space-y-2 text-xs">
                     <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
                       <div>
                         <span className="font-heading font-bold text-slate-800 block text-xs">
@@ -381,15 +415,46 @@ export default function LandingPage() {
                         Aktif
                       </span>
                     </div>
-                  </>
+                  </div>
                 )}
               </div>
 
-              <div className="pt-2 flex items-center justify-between text-xs text-slate-500 font-heading">
-                <span>Mitra Kantin Terdaftar:</span>
-                <span className="font-bold text-slate-900 text-sm">
-                  {canteenCount > 0 ? `${canteenCount} Kantin Aktif` : "Terhubung"}
-                </span>
+              <div className="pt-2 flex items-center justify-between gap-3 text-xs text-slate-500 font-heading">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span>Mitra Kantin Terdaftar:</span>
+                  {totalCanteenSlides > 1 && (
+                    <span className="font-bold text-slate-900">
+                      {canteenCount} Kantin
+                    </span>
+                  )}
+                </div>
+                {totalCanteenSlides > 1 ? (
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className="text-[11px] font-semibold text-slate-400 tabular-nums mr-1">
+                      {safeCanteenSlide + 1}/{totalCanteenSlides}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handlePrevCanteenSlide}
+                      aria-label="Kantin sebelumnya"
+                      className="w-7 h-7 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-600 hover:border-[#5CC0F7] hover:bg-[#D6EFFF]/40 hover:text-[#0284c7] transition cursor-pointer"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleNextCanteenSlide}
+                      aria-label="Kantin berikutnya"
+                      className="w-7 h-7 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-600 hover:border-[#5CC0F7] hover:bg-[#D6EFFF]/40 hover:text-[#0284c7] transition cursor-pointer"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                ) : (
+                  <span className="font-bold text-slate-900 text-sm">
+                    {canteenCount > 0 ? `${canteenCount} Kantin Aktif` : "Terhubung"}
+                  </span>
+                )}
               </div>
             </div>
           </AnimatedCard>
