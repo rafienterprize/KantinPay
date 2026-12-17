@@ -970,6 +970,12 @@ class DataStore {
     return count;
   }
 
+  clearNotifications(userId: string): number {
+    const before = this.notifications.length;
+    this.notifications = this.notifications.filter((n) => n.userId !== userId);
+    return before - this.notifications.length;
+  }
+
   addNotification(params: {
     userId: string;
     title: string;

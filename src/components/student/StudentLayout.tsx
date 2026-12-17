@@ -23,8 +23,9 @@ import {
   Wallet,
   GraduationCap,
   CreditCard,
+  Trash2,
 } from "lucide-react";
-import { cn, formatRupiah } from "@/lib/utils";
+import { cn, formatRupiah, formatNotificationDateTime } from "@/lib/utils";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
@@ -126,6 +127,8 @@ export function StudentLayout({
   const [accountOpen, setAccountOpen] = useState(false);
   const [liveNotifications, setLiveNotifications] = useState<NotificationItem[]>([]);
   const [unreadLiveCount, setUnreadLiveCount] = useState(0);
+  const [clearingNotifications, setClearingNotifications] = useState(false);
+  const [clearedBeforeMs, setClearedBeforeMs] = useState(0);
   const [stableUser, setStableUser] = useState<StudentLayoutUser | null>(
     user ?? cachedStudentUser
   );
@@ -197,12 +200,15 @@ export function StudentLayout({
     const map = new Map<string, NotificationItem>();
     liveNotifications.forEach((n) => map.set(n.id, n));
     notifications.forEach((n) => {
+      if (clearedBeforeMs > 0 && new Date(n.createdAt).getTime() <= clearedBeforeMs) {
+        return;
+      }
       if (!map.has(n.id)) map.set(n.id, n);
     });
     return Array.from(map.values()).sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
-  }, [liveNotifications, notifications]);
+  }, [liveNotifications, notifications, clearedBeforeMs]);
 
   const notificationCount = unreadLiveCount;
 
@@ -214,6 +220,23 @@ export function StudentLayout({
         prev.map((n) => (n.readAt ? n : { ...n, readAt: new Date().toISOString() }))
       );
       fetch("/api/notifications", { method: "POST" }).catch(() => {});
+    }
+  };
+
+  const handleClearNotifications = async () => {
+    if (clearingNotifications || mergedNotifications.length === 0) return;
+    setClearingNotifications(true);
+    try {
+      const res = await fetch("/api/notifications", { method: "DELETE" });
+      if (res.ok) {
+        setLiveNotifications([]);
+        setUnreadLiveCount(0);
+        setClearedBeforeMs(Date.now());
+      }
+    } catch {
+      // ignore
+    } finally {
+      setClearingNotifications(false);
     }
   };
 
@@ -453,12 +476,8 @@ export function StudentLayout({
                         ? "Ditolak"
                         : "Menunggu Admin"}
                     </Badge>
-                    <span className="text-[10px] text-slate-400">
-                      {new Date(log.createdAt).toLocaleTimeString("id-ID", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}{" "}
-                      WIB
+                    <span className="text-[10px] text-slate-400 shrink-0 text-right">
+                      {formatNotificationDateTime(log.createdAt)}
                     </span>
                   </div>
                   <h5 className="font-heading font-semibold text-xs text-slate-900">
@@ -474,25 +493,34 @@ export function StudentLayout({
 
           {/* Student Notifications */}
           <div className="space-y-2.5">
-            <h4 className="font-heading font-bold text-xs uppercase tracking-wider text-slate-500">
-              Pemberitahuan Akun
-            </h4>
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="font-heading font-bold text-xs uppercase tracking-wider text-slate-500">
+                Pemberitahuan Akun
+              </h4>
+              {mergedNotifications.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleClearNotifications}
+                  disabled={clearingNotifications}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-heading font-semibold text-rose-600 bg-rose-50/70 hover:bg-rose-100/80 border border-rose-200/80 transition cursor-pointer disabled:opacity-50"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  {clearingNotifications ? "Membersihkan..." : "Bersihkan Notifikasi"}
+                </button>
+              )}
+            </div>
             {mergedNotifications.length > 0 ? (
               mergedNotifications.map((notif) => (
                 <div
                   key={notif.id}
                   className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1"
                 >
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-start justify-between gap-2">
                     <h4 className="font-heading font-bold text-xs text-slate-900">
                       {notif.title}
                     </h4>
-                    <span className="text-[10px] text-slate-400 shrink-0">
-                      {new Date(notif.createdAt).toLocaleTimeString("id-ID", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}{" "}
-                      WIB
+                    <span className="text-[10px] text-slate-400 shrink-0 text-right">
+                      {formatNotificationDateTime(notif.createdAt)}
                     </span>
                   </div>
                   <p className="text-xs text-slate-600">{notif.message}</p>

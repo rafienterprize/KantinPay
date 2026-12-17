@@ -7,11 +7,12 @@ import { MerchantNavbar } from "./MerchantNavbar";
 import { MerchantSidebar } from "./MerchantSidebar";
 import { BottomTabBar } from "@/components/navigation/BottomTabBar";
 import { Modal } from "@/components/ui/Modal";
-import { Mail, Phone, Calendar, CheckCircle2, ShieldCheck, AlertTriangle, LogOut } from "lucide-react";
+import { Mail, Phone, Calendar, CheckCircle2, ShieldCheck, AlertTriangle, LogOut, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { NotificationItem } from "@/types";
 import { useRealtimeSync } from "@/hooks/useRealtimeSync";
+import { formatNotificationDateTime } from "@/lib/utils";
 
 interface MerchantLayoutProps {
   children: React.ReactNode;
@@ -36,6 +37,7 @@ export function MerchantLayout({
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [liveNotifications, setLiveNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [clearingNotifications, setClearingNotifications] = useState(false);
 
   const fetchCurrentUserAndNotifs = React.useCallback(async () => {
     try {
@@ -82,6 +84,22 @@ export function MerchantLayout({
         prev.map((n) => (n.readAt ? n : { ...n, readAt: new Date().toISOString() }))
       );
       fetch("/api/notifications", { method: "POST" }).catch(() => {});
+    }
+  };
+
+  const handleClearNotifications = async () => {
+    if (clearingNotifications || liveNotifications.length === 0) return;
+    setClearingNotifications(true);
+    try {
+      const res = await fetch("/api/notifications", { method: "DELETE" });
+      if (res.ok) {
+        setLiveNotifications([]);
+        setUnreadCount(0);
+      }
+    } catch {
+      // ignore
+    } finally {
+      setClearingNotifications(false);
     }
   };
 
@@ -158,47 +176,54 @@ export function MerchantLayout({
         description="Pemberitahuan transaksi dan aktivitas kantin"
         maxWidth="lg"
       >
-        <div className="space-y-4 py-2">
-          <div className="px-4">
-            <h3 className="font-heading font-bold text-sm text-slate-900 mb-3">
-              Notifikasi Terbaru
-            </h3>
-            {liveNotifications.length === 0 ? (
-              <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200/80 text-center">
-                <p className="text-xs font-heading font-semibold text-slate-600">
-                  Belum ada notifikasi baru
-                </p>
-                <p className="text-[11px] text-slate-400 mt-1">
-                  Pemberitahuan pembayaran siswa dan pencairan kantin akan muncul otomatis di sini.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-2.5 max-h-96 overflow-y-auto no-scrollbar">
-                {liveNotifications.map((notif) => (
-                  <div
-                    key={notif.id}
-                    className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <h4 className="font-heading font-bold text-xs text-slate-900">
-                        {notif.title}
-                      </h4>
-                      <span className="text-[10px] text-slate-400 shrink-0">
-                        {new Date(notif.createdAt).toLocaleTimeString("id-ID", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}{" "}
-                        WIB
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      {notif.message}
-                    </p>
+        <div className="space-y-3 py-2">
+          {liveNotifications.length > 0 && (
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-heading font-semibold text-slate-500">
+                {liveNotifications.length} notifikasi
+              </span>
+              <button
+                type="button"
+                onClick={handleClearNotifications}
+                disabled={clearingNotifications}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-heading font-semibold text-rose-600 bg-rose-50/70 hover:bg-rose-100/80 border border-rose-200/80 transition cursor-pointer disabled:opacity-50"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                {clearingNotifications ? "Membersihkan..." : "Bersihkan Notifikasi"}
+              </button>
+            </div>
+          )}
+          {liveNotifications.length === 0 ? (
+            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200/80 text-center">
+              <p className="text-xs font-heading font-semibold text-slate-600">
+                Belum ada notifikasi baru
+              </p>
+              <p className="text-[11px] text-slate-400 mt-1">
+                Pemberitahuan pembayaran siswa dan pencairan kantin akan muncul otomatis di sini.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2.5 max-h-96 overflow-y-auto no-scrollbar">
+              {liveNotifications.map((notif) => (
+                <div
+                  key={notif.id}
+                  className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <h4 className="font-heading font-bold text-xs text-slate-900">
+                      {notif.title}
+                    </h4>
+                    <span className="text-[10px] text-slate-400 shrink-0 text-right">
+                      {formatNotificationDateTime(notif.createdAt)}
+                    </span>
                   </div>
-                ))}
-              </div>
-            )}
-          </div>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    {notif.message}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </Modal>
 

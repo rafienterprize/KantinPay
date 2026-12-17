@@ -35,3 +35,18 @@ export async function POST(req: NextRequest) {
     );
   });
 }
+
+export async function DELETE(req: NextRequest) {
+  return withNeonWrite(async () => {
+    const session = await getSession(req);
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const clearedCount = store.clearNotifications(session.id);
+    return NextResponse.json(
+      { success: true, clearedCount, unreadCount: 0 },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
+  });
+}

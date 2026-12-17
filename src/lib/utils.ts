@@ -25,6 +25,24 @@ export function formatDate(date: string | Date): string {
   }).format(d);
 }
 
+export function formatNotificationDateTime(date: string | Date): string {
+  const d = typeof date === "string" ? new Date(date) : date;
+  if (Number.isNaN(d.getTime())) return "-";
+  const datePart = new Intl.DateTimeFormat("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  }).format(d);
+  const timePart = new Intl.DateTimeFormat("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Jakarta",
+  }).format(d);
+  return `${datePart}, ${timePart} WIB`;
+}
+
 export function formatDateOnly(date: string | Date): string {
   const d = typeof date === "string" ? new Date(date) : date;
   return new Intl.NumberFormat ? new Intl.DateTimeFormat("id-ID", {
