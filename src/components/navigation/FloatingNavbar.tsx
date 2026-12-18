@@ -383,12 +383,6 @@ export function FloatingNavbar() {
         activeId={activeSection}
         items={[
           {
-            id: "",
-            label: "Beranda",
-            icon: Utensils,
-            onClick: (e) => handleSmoothScroll(e, "top"),
-          },
-          {
             id: "fitur",
             label: "Fitur",
             icon: Sparkles,
