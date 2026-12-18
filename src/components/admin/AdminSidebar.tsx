@@ -65,7 +65,7 @@ export function AdminSidebar({
       badge: "Guru",
     },
     {
-      label: "PayLater Siswa",
+      label: "PayLater",
       href: "/admin/paylater",
       icon: CreditCard,
       badge: "Limit",
