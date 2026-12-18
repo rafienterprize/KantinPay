@@ -471,10 +471,10 @@ export function StudentLayout({
                       size="sm"
                     >
                       {log.status === "approved"
-                        ? "Disetujui Admin"
+                        ? "Pelunasan Selesai"
                         : log.status === "rejected"
                         ? "Ditolak"
-                        : "Menunggu Admin"}
+                        : "Menunggu Pelunasan"}
                     </Badge>
                     <span className="text-[10px] text-slate-400 shrink-0 text-right">
                       {formatNotificationDateTime(log.createdAt)}
@@ -484,7 +484,11 @@ export function StudentLayout({
                     Top-Up {log.targetStudentName} ({formatRupiah(log.amount)})
                   </h5>
                   <p className="text-xs text-slate-500">
-                    Notifikasi telah dikirim ke Admin Koperasi untuk verifikasi.
+                    {log.status === "approved"
+                      ? "Setoran tunai kelas telah dilunasi ke Koperasi Sekolah."
+                      : log.status === "rejected"
+                      ? "Pengajuan top-up dibatalkan oleh Admin Koperasi."
+                      : "Masuk tagihan setoran tunai kelas ke Koperasi Sekolah."}
                   </p>
                 </div>
               ))}
