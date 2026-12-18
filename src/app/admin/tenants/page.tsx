@@ -401,8 +401,10 @@ export default function TenantsPage() {
           <div>
             <Input
               label="Nomor WhatsApp (Untuk Bot WA)"
+              type="tel"
+              inputMode="numeric"
+              pattern="[0-9]*"
               required
-              inputMode="tel"
               autoComplete="off"
               value={newTenant.whatsappNumber}
               onChange={(e) =>

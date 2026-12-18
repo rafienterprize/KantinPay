@@ -633,8 +633,11 @@ export default function AdminTeachersPage() {
 
           <Input
             label="Nomor WhatsApp (Untuk Login & Bot WA)"
+            type="tel"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            autoComplete="off"
             required
-            inputMode="tel"
             value={newTeacher.whatsappNumber}
             onChange={(e) =>
               setNewTeacher({
@@ -994,6 +997,10 @@ export default function AdminTeachersPage() {
                   Nomor WhatsApp
                 </label>
                 <Input
+                  type="tel"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  autoComplete="off"
                   value={editForm.whatsappNumber}
                   onChange={(e) =>
                     setEditForm({

@@ -256,8 +256,17 @@ export function TenantDetailModal({
                 Nomor WhatsApp
               </label>
               <Input
+                type="tel"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                autoComplete="off"
                 value={editedTenant.whatsappNumber || ""}
-                onChange={(e) => setEditedTenant({ ...editedTenant, whatsappNumber: e.target.value })}
+                onChange={(e) =>
+                  setEditedTenant({
+                    ...editedTenant,
+                    whatsappNumber: e.target.value.replace(/\D/g, "").slice(0, 15),
+                  })
+                }
                 placeholder="08xxxxxxxxxxx"
               />
             </div>

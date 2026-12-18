@@ -631,8 +631,10 @@ export default function StudentsPage() {
           <div>
             <Input
               label="Nomor WhatsApp (Untuk Bot WA)"
+              type="tel"
+              inputMode="numeric"
+              pattern="[0-9]*"
               required
-              inputMode="tel"
               autoComplete="off"
               value={newStudent.whatsappNumber}
               onChange={(e) =>

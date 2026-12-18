@@ -349,8 +349,17 @@ export function StudentDetailModal({
               Nomor WhatsApp
             </label>
             <Input
+              type="tel"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              autoComplete="off"
               value={editedStudent.whatsappNumber || ""}
-              onChange={(e) => setEditedStudent({ ...editedStudent, whatsappNumber: e.target.value })}
+              onChange={(e) =>
+                setEditedStudent({
+                  ...editedStudent,
+                  whatsappNumber: e.target.value.replace(/\D/g, "").slice(0, 15),
+                })
+              }
               placeholder="08xxxxxxxxxxx"
             />
           </div>
