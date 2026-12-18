@@ -323,11 +323,11 @@ export function Footer({ scrollTo }: FooterProps) {
             <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 text-[11px] sm:text-xs text-slate-500 text-center sm:text-left">
               <p>© 2026 Ekosistem KantinPay. Hak cipta dilindungi.</p>
               <div className="flex items-center justify-center gap-3 flex-wrap">
-                <a href="#" className="hover:text-slate-900 transition">Privasi</a>
+                <Link href="/privasi" className="hover:text-[#0284c7] transition">Privasi</Link>
                 <span>•</span>
-                <a href="#" className="hover:text-slate-900 transition">Ketentuan</a>
+                <Link href="/ketentuan" className="hover:text-[#0284c7] transition">Ketentuan</Link>
                 <span>•</span>
-                <a href="#" className="hover:text-slate-900 transition">Legal</a>
+                <Link href="/legal" className="hover:text-[#0284c7] transition">Legal</Link>
               </div>
             </div>
           </div>
