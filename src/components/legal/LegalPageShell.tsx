@@ -101,7 +101,7 @@ export function LegalPageShell({
 
       {/* Compact Footer */}
       <footer className="border-t border-slate-200/80 bg-white py-5 px-4 text-center text-xs text-slate-500">
-        © 2026 Ekosistem KantinPay • SMK Negeri 7 Semarang. Hak cipta dilindungi.
+        Copyright © 2026 KantinPay. All rights reserved.
       </footer>
     </div>
   );

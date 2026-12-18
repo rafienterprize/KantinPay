@@ -321,7 +321,7 @@ export function Footer({ scrollTo }: FooterProps) {
         <div className="border-t border-slate-200/80">
           <div className="max-w-6xl mx-auto px-5 sm:px-6 pt-5 pb-24 md:pb-6">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 text-[11px] sm:text-xs text-slate-500 text-center sm:text-left">
-              <p>© 2026 Ekosistem KantinPay. Hak cipta dilindungi.</p>
+              <p>Copyright © 2026 KantinPay. All rights reserved.</p>
               <div className="flex items-center justify-center gap-3 flex-wrap">
                 <Link href="/privasi" className="hover:text-[#0284c7] transition">Privasi</Link>
                 <span>•</span>
