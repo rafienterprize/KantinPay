@@ -195,18 +195,6 @@ npm run build
 
 ---
 
-## Demo Credentials
-
-Anda dapat langsung menguji aplikasi menggunakan kredensial bawaan berikut:
-
-| Peran Akun | Email / Username | Kata Sandi | Halaman Tujuan |
-|---|---|---|---|
-| **Pengurus Koperasi (Admin)** | `admin@kantinpay.sch.id` | `admin123` | `/admin` |
-| **Siswa (Ahmad Rifai - XII SIJA 1)** | `ahmad@kantinpay.sch.id` | `password123` | `/student` |
-| **Merchant (Kantin 1 - Bu Nur)** | `kantin1@kantinpay.sch.id` | `password123` | `/merchant` |
-
----
-
 ## Running the Application
 
 1. **Instalasi Dependensi**:
