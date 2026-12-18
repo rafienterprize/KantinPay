@@ -214,6 +214,35 @@ export const whatsappService = {
     );
   },
 
+  async sendTeacherOnboardingMessage(params: {
+    fullName: string;
+    department?: string;
+    isCoordinator?: boolean;
+    whatsappNumber: string;
+    email?: string;
+  }): Promise<WhatsAppDispatchResult> {
+    const botName = process.env.NEXT_PUBLIC_WHATSAPP_BOT_NAME || "KantinPay Bot";
+    const deptLabel = params.department ? ` (${params.department})` : "";
+    const roleLabel = params.isCoordinator ? "Koordinator Guru" : "Guru";
+    const lines = [
+      `Yth. Bapak/Ibu *${params.fullName}*${deptLabel},`,
+      "",
+      `Dengan hormat, akun ${roleLabel} *KantinPay* Bapak/Ibu telah aktif dan siap digunakan.`,
+      "",
+      `Mohon berkenan untuk *menyimpan nomor WhatsApp ini* ke kontak dengan nama *"${botName}"* agar Bapak/Ibu dapat mengecek saldo dan bertransaksi di kantin sekolah secara praktis melalui WhatsApp (cukup ketik *SALDO* atau *BAYAR*).`,
+      ...(params.email ? ["", `Email Login Portal: ${params.email}`] : []),
+      "",
+      `Hormat kami,`,
+      `Pengurus Koperasi Sekolah — KantinPay`,
+    ];
+
+    return dispatchWhatsAppMessage(
+      params.whatsappNumber,
+      params.fullName,
+      lines.join("\n")
+    );
+  },
+
   async sendPaymentReceiptToStudent(params: {
     fullName: string;
     whatsappNumber: string;

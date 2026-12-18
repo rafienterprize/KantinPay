@@ -160,10 +160,14 @@ function resumeSessionPrompt(sess: BotSessionRecord): string {
 
 function welcomeText(user: User): string {
   const greeting = getTimeGreeting();
-  const sapaan = `Halo, ${greeting} *${user.fullName}*! 👋`;
   const isStudent = user.role === "student";
+  const isTeacher = user.role === "teacher";
   const isLeader = isStudent && Boolean(user.isClassLeader);
-  const isCoordinator = user.role === "teacher" && Boolean(user.isDepartmentCoordinator);
+  const isCoordinator = isTeacher && Boolean(user.isDepartmentCoordinator);
+
+  const sapaan = isTeacher
+    ? `Selamat ${greeting.replace(/^selamat\s+/i, "")}, Bapak/Ibu *${user.fullName}* 🙏`
+    : `Halo, ${greeting} *${user.fullName}*! 👋`;
 
   const menuLines = isStudent
     ? isLeader
@@ -188,36 +192,44 @@ function welcomeText(user: User): string {
         ]
     : isCoordinator
     ? [
-        "1. *BAYAR* — Bayar jajan memakai saldo utama",
-        "2. *SALDO* — Cek sisa saldo kamu saat ini",
+        "1. *BAYAR* — Pembayaran di kantin memakai saldo utama",
+        "2. *SALDO* — Cek sisa saldo Bapak/Ibu saat ini",
         "3. *RIWAYAT* — Lihat 5 transaksi terakhir",
         "4. *TOPUP* — Top-up saldo rekan guru (Koordinator)",
         "5. *RESET* — Ganti kata sandi akun",
-        "6. *BATAL* — Batalkan transaksi yang sedang berjalan",
+        "6. *BATAL* — Batalkan proses yang sedang berjalan",
         "7. *BANTUAN* — Tampilkan panduan ini lagi",
       ]
     : [
-        "1. *BAYAR* — Bayar jajan memakai saldo utama",
-        "2. *SALDO* — Cek sisa saldo kamu saat ini",
+        "1. *BAYAR* — Pembayaran di kantin memakai saldo utama",
+        "2. *SALDO* — Cek sisa saldo Bapak/Ibu saat ini",
         "3. *RIWAYAT* — Lihat 5 transaksi terakhir",
         "4. *RESET* — Ganti kata sandi akun",
-        "5. *BATAL* — Batalkan transaksi yang sedang berjalan",
+        "5. *BATAL* — Batalkan proses yang sedang berjalan",
         "6. *BANTUAN* — Tampilkan panduan ini lagi",
       ];
 
+  const introLine = isTeacher
+    ? `Apakah ada yang dapat kami bantu di layanan *${BOT_NAME}* hari ini?`
+    : `Ada yang bisa aku bantu di *${BOT_NAME}* hari ini?`;
+
   return (
     `${sapaan}\n` +
-    `Ada yang bisa aku bantu di *${BOT_NAME}* hari ini?\n\n` +
-    `Pilih menu dengan mengetik *angka* atau *nama perintahnya*:\n` +
+    `${introLine}\n\n` +
+    `Silakan pilih menu dengan mengetik *angka* atau *nama perintahnya*:\n` +
     `${menuLines.join("\n")}\n\n` +
-    `Contoh: ketik *1* atau *BAYAR* untuk mulai pembayaran.\n\n` +
+    `Contoh: ketik *1* atau *BAYAR* untuk memulai pembayaran.\n\n` +
     `${BOT_INFO_FOOTER}`
   );
 }
 
 function formatSaldo(user: User, pl: StudentPayLaterStatus | null): string {
   const kelasInfo = user.className || user.department ? ` (${user.className || user.department})` : "";
-  let msg = `Halo *${user.fullName}*${kelasInfo}\n\n• Saldo KantinPay: *${rupiah(user.balance)}*`;
+  const header =
+    user.role === "teacher"
+      ? `Yth. Bapak/Ibu *${user.fullName}*${kelasInfo}`
+      : `Halo *${user.fullName}*${kelasInfo}`;
+  let msg = `${header}\n\n• Saldo KantinPay: *${rupiah(user.balance)}*`;
   if (pl) {
     if (pl.usedAmount > 0) {
       msg += `\n• Tagihan PayLater Aktif: *${rupiah(pl.usedAmount)}*`;
@@ -955,8 +967,9 @@ export async function POST(req: NextRequest) {
 
     if (/^SIAP$/.test(upper)) {
       replyMessage =
-        `Siap *${user.fullName}*! ✅ Nomor *${BOT_NAME} Bot* sudah terhubung dengan akun kamu.\n\n` +
-        `Ketik *1* (*BAYAR*) untuk jajan di kantin atau *2* (*SALDO*) untuk cek saldo.`;
+        user.role === "teacher"
+          ? `Terima kasih Bapak/Ibu *${user.fullName}*! ✅ Nomor *${BOT_NAME} Bot* sudah terhubung dengan akun Bapak/Ibu.\n\nSilakan ketik *1* (*BAYAR*) untuk pembayaran di kantin atau *2* (*SALDO*) untuk cek saldo.`
+          : `Siap *${user.fullName}*! ✅ Nomor *${BOT_NAME} Bot* sudah terhubung dengan akun kamu.\n\nKetik *1* (*BAYAR*) untuk jajan di kantin atau *2* (*SALDO*) untuk cek saldo.`;
       return NextResponse.json({ success: true });
     }
 

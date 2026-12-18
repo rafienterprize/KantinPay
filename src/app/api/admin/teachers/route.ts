@@ -113,10 +113,11 @@ export async function POST(req: NextRequest) {
       });
 
       const waDispatch = await whatsappService
-        .sendStudentOnboardingMessage({
+        .sendTeacherOnboardingMessage({
           fullName: newTeacher.fullName,
           email: newTeacher.email,
-          className: newTeacher.department || "Guru",
+          department: newTeacher.department || "Guru",
+          isCoordinator: Boolean(newTeacher.isDepartmentCoordinator),
           whatsappNumber: newTeacher.whatsappNumber,
         })
         .catch(() => null);
