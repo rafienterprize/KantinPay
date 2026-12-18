@@ -1605,7 +1605,7 @@ class DataStore {
     payLater: StudentPayLaterStatus;
   }> {
     this.ensurePayLaterState();
-    return this.getStudents()
+    return [...this.getStudents(), ...this.getTeachers()]
       .map((s) => {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { passwordHash, ...safeStudent } = s;
@@ -1650,12 +1650,12 @@ class DataStore {
     }
 
     const student = this.getUserById(studentId);
-    if (!student || student.role !== "student") {
-      return { success: false, message: "Akun siswa tidak valid." };
+    if (!student || (student.role !== "student" && student.role !== "teacher")) {
+      return { success: false, message: "Akun pengguna tidak valid." };
     }
 
     if (student.status !== "active") {
-      return { success: false, message: "Akun siswa sedang tidak aktif." };
+      return { success: false, message: "Akun sedang tidak aktif." };
     }
 
     if (student.className && this.isClassFrozen(student.className)) {
@@ -1853,8 +1853,8 @@ class DataStore {
   } {
     this.ensurePayLaterState();
     const student = this.getUserById(studentId);
-    if (!student || student.role !== "student") {
-      return { success: false, message: "Siswa tidak ditemukan." };
+    if (!student || (student.role !== "student" && student.role !== "teacher")) {
+      return { success: false, message: "Akun tidak ditemukan." };
     }
 
     const current = this.getStudentPayLater(student.id);
@@ -2068,13 +2068,13 @@ class DataStore {
   ): { success: boolean; message: string; payLater?: StudentPayLaterStatus } {
     this.ensurePayLaterState();
     const student = this.getUserById(studentId);
-    if (!student || student.role !== "student") {
-      return { success: false, message: "Siswa tidak ditemukan." };
+    if (!student || (student.role !== "student" && student.role !== "teacher")) {
+      return { success: false, message: "Akun tidak ditemukan." };
     }
 
     const current = this.getStudentPayLater(student.id);
     if (current.usedAmount <= 0 || !current.dueAt) {
-      return { success: false, message: "Siswa belum memiliki tagihan PayLater aktif." };
+      return { success: false, message: "Akun belum memiliki tagihan PayLater aktif." };
     }
 
     const nextDays = Math.max(1, Math.min(30, current.currentDueDays + deltaDays));
@@ -2131,8 +2131,8 @@ class DataStore {
   ): { success: boolean; message: string; payLater?: StudentPayLaterStatus } {
     this.ensurePayLaterState();
     const student = this.getUserById(studentId);
-    if (!student || student.role !== "student") {
-      return { success: false, message: "Siswa tidak ditemukan." };
+    if (!student || (student.role !== "student" && student.role !== "teacher")) {
+      return { success: false, message: "Akun tidak ditemukan." };
     }
 
     const current = this.getStudentPayLater(student.id);
@@ -2200,8 +2200,8 @@ class DataStore {
   } {
     this.ensurePayLaterState();
     const student = this.getUserById(studentId);
-    if (!student || student.role !== "student") {
-      return { success: false, message: "Siswa tidak ditemukan." };
+    if (!student || (student.role !== "student" && student.role !== "teacher")) {
+      return { success: false, message: "Akun tidak ditemukan." };
     }
     const current = this.getStudentPayLater(student.id);
     this.payLaterRecords.set(student.id, {

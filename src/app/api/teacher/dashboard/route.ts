@@ -69,6 +69,7 @@ export async function GET(req: NextRequest) {
           totalDepartmentBalance,
         },
         recentTransactions: myTransactions,
+        payLater: store.getStudentPayLater(teacher.id),
       },
       { headers: { "Cache-Control": "no-store, max-age=0" } }
     );

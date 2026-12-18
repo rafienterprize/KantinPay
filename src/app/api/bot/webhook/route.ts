@@ -251,8 +251,8 @@ function formatSaldo(user: User, pl: StudentPayLaterStatus | null): string {
 }
 
 function formatPayLaterInfo(user: User, pl: StudentPayLaterStatus | null): string {
-  if (user.role !== "student" || !pl) {
-    return "Fitur *PayLater* hanya tersedia untuk akun siswa.";
+  if ((user.role !== "student" && user.role !== "teacher") || !pl) {
+    return "Fitur *PayLater* tidak tersedia untuk akun ini.";
   }
   let msg =
     `*Informasi PayLater — ${user.fullName}*\n\n` +
@@ -702,7 +702,10 @@ export async function POST(req: NextRequest) {
     // STUDENT & TEACHER FLOW
     // =========================================================================
     const user = studentOrTeacher!;
-    const pl = user.role === "student" ? store.getStudentPayLater(user.id) : null;
+    const pl =
+      user.role === "student" || user.role === "teacher"
+        ? store.getStudentPayLater(user.id)
+        : null;
     const isClassLeader = user.role === "student" && Boolean(user.isClassLeader);
     const isTeacherCoordinator =
       user.role === "teacher" && Boolean(user.isDepartmentCoordinator);
@@ -758,8 +761,8 @@ export async function POST(req: NextRequest) {
 
     const startPayment = (method: "balance" | "paylater"): string => {
       if (method === "paylater") {
-        if (user.role !== "student" || !pl) {
-          return "Maaf, fitur *PayLater* hanya tersedia untuk akun siswa. Ketik *1* atau *BAYAR* untuk membayar memakai saldo utama.";
+        if ((user.role !== "student" && user.role !== "teacher") || !pl) {
+          return "Maaf, fitur *PayLater* tidak tersedia untuk akun ini. Ketik *1* atau *BAYAR* untuk membayar memakai saldo utama.";
         }
         if (pl.isBalanceFrozen) {
           return (
@@ -913,7 +916,7 @@ export async function POST(req: NextRequest) {
         const balanceUsed = Math.max(0, Math.min(user.balance, nominal));
         const shortfall = nominal - balanceUsed;
         if (
-          user.role === "student" &&
+          (user.role === "student" || user.role === "teacher") &&
           pl &&
           !pl.isBalanceFrozen &&
           !pl.isCooldownActive &&

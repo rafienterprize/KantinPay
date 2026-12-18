@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { TeacherLayout } from "@/components/teacher/TeacherLayout";
-import { Canteen, Transaction } from "@/types";
+import { Canteen, PayLaterConfig, StudentPayLaterStatus, Transaction } from "@/types";
 import { formatRupiah, formatNominalInput, parseNominalInput } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -27,6 +27,8 @@ export default function TeacherPayPage() {
   const [balance, setBalance] = useState(0);
   const [isBalanceFrozen, setIsBalanceFrozen] = useState(false);
   const [balanceFreezeReason, setBalanceFreezeReason] = useState<string | null>(null);
+  const [payLater, setPayLater] = useState<StudentPayLaterStatus | null>(null);
+  const [payLaterConfig, setPayLaterConfig] = useState<PayLaterConfig | null>(null);
   const [canteens, setCanteens] = useState<Canteen[]>([]);
   const [myTransactions, setMyTransactions] = useState<Transaction[]>([]);
   const [selectedCanteen, setSelectedCanteen] = useState<Canteen | null>(null);
@@ -37,9 +39,16 @@ export default function TeacherPayPage() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
+  // Insufficient Balance Choice Modal (PayLater or Top Up)
+  const [shortfallModalOpen, setShortfallModalOpen] = useState(false);
+  const [showTopUpGuide, setShowTopUpGuide] = useState(false);
+
   // Digital Receipt Modal
   const [receiptTx, setReceiptTx] = useState<Transaction | null>(null);
   const [receiptBalance, setReceiptBalance] = useState<number>(0);
+  const [receiptMethod, setReceiptMethod] = useState<"balance" | "paylater">("balance");
+  const [receiptBalanceUsed, setReceiptBalanceUsed] = useState<number>(0);
+  const [receiptPayLaterAdded, setReceiptPayLaterAdded] = useState<number>(0);
 
   const fetchPayData = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -52,6 +61,8 @@ export default function TeacherPayPage() {
       setBalance(data.balance || 0);
       setIsBalanceFrozen(Boolean(data.isBalanceFrozen));
       setBalanceFreezeReason(data.balanceFreezeReason || null);
+      setPayLater(data.payLater || null);
+      setPayLaterConfig(data.payLaterConfig || null);
       const nextCanteens: Canteen[] = data.canteens || [];
       setCanteens(nextCanteens);
       setMyTransactions(data.myTransactions || []);
@@ -83,6 +94,17 @@ export default function TeacherPayPage() {
 
   const numericAmount = Math.floor(Number(amount)) || 0;
   const isInsufficientBalance = numericAmount > balance;
+  const balanceToUse = Math.max(0, Math.min(balance, numericAmount));
+  const payLaterShortfall = Math.max(0, numericAmount - balanceToUse);
+  const isPayLaterFrozen = Boolean(payLater?.isBalanceFrozen);
+  const isFrozen = isBalanceFrozen || isPayLaterFrozen;
+  const canCoverWithPayLater = Boolean(
+    payLater &&
+      payLater.canUsePayLater &&
+      !isFrozen &&
+      payLaterShortfall > 0 &&
+      payLaterShortfall <= payLater.remainingLimit
+  );
 
   const filteredCanteens = canteens
     .filter((c) => {
@@ -96,6 +118,47 @@ export default function TeacherPayPage() {
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 
+  const executePayment = async (method: "balance" | "paylater") => {
+    if (!selectedCanteen) return;
+    setSubmitting(true);
+    setErrorMessage("");
+    try {
+      const res = await fetch("/api/teacher/pay", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          canteenId: selectedCanteen.id,
+          amount: numericAmount,
+          note: note.trim() || undefined,
+          method,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMessage(data.error || "Gagal memproses pembayaran.");
+        setShortfallModalOpen(false);
+        return;
+      }
+
+      setShortfallModalOpen(false);
+      setShowTopUpGuide(false);
+      setReceiptTx(data.transaction || null);
+      setReceiptMethod(method);
+      setReceiptBalanceUsed(data.balanceUsed ?? balanceToUse);
+      setReceiptPayLaterAdded(data.payLaterAmount ?? (method === "paylater" ? payLaterShortfall : 0));
+      setReceiptBalance(data.remainingBalance ?? (method === "paylater" ? 0 : balance - numericAmount));
+      setBalance(data.remainingBalance ?? (method === "paylater" ? 0 : balance - numericAmount));
+      if (data.payLater) setPayLater(data.payLater);
+      setAmount("");
+      setNote("");
+      fetchPayData(true);
+    } catch {
+      setErrorMessage("Terjadi gangguan jaringan. Silakan coba kembali.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handlePay = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage("");
@@ -104,7 +167,7 @@ export default function TeacherPayPage() {
       setErrorMessage("Silakan pilih kantin tujuan terlebih dahulu.");
       return;
     }
-    if (isBalanceFrozen) {
+    if (isFrozen) {
       setErrorMessage(
         balanceFreezeReason ||
           "Saldo Anda sedang dibekukan sementara. Hubungi Admin Koperasi."
@@ -116,38 +179,12 @@ export default function TeacherPayPage() {
       return;
     }
     if (isInsufficientBalance) {
-      setErrorMessage("Saldo Anda tidak mencukupi untuk transaksi ini.");
+      setShowTopUpGuide(false);
+      setShortfallModalOpen(true);
       return;
     }
 
-    setSubmitting(true);
-    try {
-      const res = await fetch("/api/teacher/pay", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          canteenId: selectedCanteen.id,
-          amount: numericAmount,
-          note: note.trim() || undefined,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorMessage(data.error || "Gagal memproses pembayaran.");
-        return;
-      }
-
-      setReceiptTx(data.transaction || null);
-      setReceiptBalance(data.remainingBalance ?? balance - numericAmount);
-      setBalance(data.remainingBalance ?? balance - numericAmount);
-      setAmount("");
-      setNote("");
-      fetchPayData();
-    } catch {
-      setErrorMessage("Terjadi gangguan jaringan. Silakan coba kembali.");
-    } finally {
-      setSubmitting(false);
-    }
+    await executePayment("balance");
   };
 
   return (
@@ -387,22 +424,29 @@ export default function TeacherPayPage() {
                 {/* Balance Preview */}
                 {numericAmount > 0 && (
                   <div
-                    className={`p-3.5 rounded-2xl border flex items-center justify-between text-xs ${
+                    className={`p-3.5 rounded-2xl border space-y-1 text-xs ${
                       isInsufficientBalance
                         ? "bg-rose-50 border-rose-200 text-rose-700"
                         : "bg-slate-50 border-slate-200 text-slate-700"
                     }`}
                   >
-                    <span className="font-heading font-semibold">
-                      {isInsufficientBalance
-                        ? "Saldo Tidak Mencukupi"
-                        : "Sisa Saldo Setelah Bayar"}
-                    </span>
-                    <span className="font-heading font-bold text-sm">
-                      {isInsufficientBalance
-                        ? `Kurang ${formatRupiah(numericAmount - balance)}`
-                        : formatRupiah(balance - numericAmount)}
-                    </span>
+                    <div className="flex items-center justify-between">
+                      <span className="font-heading font-semibold">
+                        {isInsufficientBalance
+                          ? "Saldo Utama Kurang"
+                          : "Sisa Saldo Setelah Bayar"}
+                      </span>
+                      <span className="font-heading font-bold text-sm">
+                        {isInsufficientBalance
+                          ? `Kurang ${formatRupiah(payLaterShortfall)}`
+                          : formatRupiah(balance - numericAmount)}
+                      </span>
+                    </div>
+                    {isInsufficientBalance && (
+                      <p className="text-[11px] text-rose-600/90">
+                        Klik tombol Bayar untuk memilih opsi <strong>PayLater</strong> (pakai saldo utama {formatRupiah(balanceToUse)} + sisanya {formatRupiah(payLaterShortfall)} ke PayLater) atau <strong>Top Up</strong>.
+                      </p>
+                    )}
                   </div>
                 )}
 
@@ -420,12 +464,7 @@ export default function TeacherPayPage() {
                   variant="primary"
                   size="lg"
                   loading={submitting}
-                  disabled={
-                    !selectedCanteen ||
-                    numericAmount < 1000 ||
-                    isInsufficientBalance ||
-                    isBalanceFrozen
-                  }
+                  disabled={!selectedCanteen || numericAmount <= 0 || isFrozen}
                   className="w-full rounded-2xl"
                 >
                   <span>
@@ -519,13 +558,30 @@ export default function TeacherPayPage() {
                 <CheckCircle2 className="w-6 h-6" />
               </div>
               <p className="text-xs font-heading font-semibold text-[#0284c7] uppercase tracking-wider">
-                Pembayaran Berhasil
+                {receiptMethod === "paylater" ? "Pembayaran PayLater Berhasil" : "Pembayaran Berhasil"}
               </p>
               <p className="text-3xl font-heading font-bold text-slate-900">
                 {formatRupiah(receiptTx.amount)}
               </p>
               <p className="text-xs text-slate-600">{receiptTx.canteenName}</p>
             </div>
+
+            {receiptMethod === "paylater" && (
+              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500">Saldo Utama Terpakai</span>
+                  <span className="font-semibold text-slate-800">
+                    {formatRupiah(receiptBalanceUsed)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500">Masuk Tagihan PayLater</span>
+                  <span className="font-heading font-bold text-[#0284c7]">
+                    +{formatRupiah(receiptPayLaterAdded)}
+                  </span>
+                </div>
+              </div>
+            )}
 
             <div className="space-y-2 text-xs">
               <div className="flex items-center justify-between py-2 border-b border-slate-100">
@@ -574,6 +630,140 @@ export default function TeacherPayPage() {
             </div>
           </div>
         )}
+      </Modal>
+      {/* Insufficient Balance Choice Modal: PayLater (shortfall only) or Top Up */}
+      <Modal
+        isOpen={shortfallModalOpen}
+        onClose={() => {
+          if (!submitting) {
+            setShortfallModalOpen(false);
+            setShowTopUpGuide(false);
+          }
+        }}
+        title="Saldo Utama Tidak Mencukupi"
+        description="Pilih lanjutkan dengan PayLater untuk menutup kekurangan, atau lakukan Top Up saldo terlebih dahulu."
+        maxWidth="md"
+      >
+        <div className="py-2 space-y-4">
+          {/* Split Summary */}
+          <div className="p-4 rounded-2xl bg-[#D6EFFF]/40 border border-[#5CC0F7]/40 space-y-2 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-slate-600">Total Belanja ({selectedCanteen?.name})</span>
+              <span className="font-heading font-bold text-slate-900">
+                {formatRupiah(numericAmount)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-600">Saldo Utama Terpakai</span>
+              <span className="font-heading font-semibold text-slate-800">
+                {formatRupiah(balanceToUse)} {balanceToUse > 0 ? "(sisa Rp 0)" : ""}
+              </span>
+            </div>
+            <div className="flex items-center justify-between pt-2 border-t border-[#5CC0F7]/30">
+              <span className="font-heading font-bold text-[#0284c7]">
+                Kekurangan via PayLater
+              </span>
+              <span className="font-heading font-bold text-sm text-[#0284c7]">
+                +{formatRupiah(payLaterShortfall)}
+              </span>
+            </div>
+          </div>
+
+          {/* PayLater Eligibility Info */}
+          {payLater && (
+            <div
+              className={`p-3.5 rounded-2xl border text-[11px] leading-relaxed space-y-1 ${
+                canCoverWithPayLater
+                  ? "bg-slate-50 border-slate-200 text-slate-600"
+                  : "bg-rose-50 border-rose-200 text-rose-700"
+              }`}
+            >
+              {!payLater.canUsePayLater ? (
+                <p className="font-medium">{payLater.blockReason}</p>
+              ) : payLaterShortfall > payLater.remainingLimit ? (
+                <p className="font-medium">
+                  Kekurangan {formatRupiah(payLaterShortfall)} melebihi sisa limit PayLater Anda ({formatRupiah(payLater.remainingLimit)}). Silakan Top Up terlebih dahulu.
+                </p>
+              ) : (
+                <>
+                  <div className="flex items-center justify-between">
+                    <span className="font-heading font-semibold text-slate-700">
+                      Sisa Limit PayLater
+                    </span>
+                    <span className="font-heading font-bold text-slate-900">
+                      {formatRupiah(payLater.remainingLimit)} / {formatRupiah(payLater.maxLimit)}
+                    </span>
+                  </div>
+                  <p>
+                    Batas pelunasan:{" "}
+                    <strong className="text-slate-800">
+                      {payLater.borrowCount === 0
+                        ? `${payLaterConfig?.baseDueDays ?? 3} hari`
+                        : `${payLaterConfig?.reducedDueDays ?? 2} hari`}
+                    </strong>
+                    . Total tagihan PayLater Anda akan menjadi{" "}
+                    <strong className="text-slate-800">
+                      {formatRupiah(payLater.usedAmount + payLaterShortfall)}
+                    </strong>
+                    .
+                  </p>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* Top Up Guidance Box */}
+          {showTopUpGuide && (
+            <div className="p-3.5 rounded-2xl bg-[#D6EFFF]/30 border border-[#5CC0F7]/40 text-xs text-slate-700 space-y-1.5">
+              <p className="font-heading font-bold text-[#0284c7]">Cara Top Up Saldo KantinPay</p>
+              <p className="text-[11px] leading-relaxed">
+                Serahkan uang tunai minimal <strong>{formatRupiah(payLaterShortfall)}</strong> ke{" "}
+                <strong>Koordinator {department}</strong> atau langsung ke{" "}
+                <strong>Loket Koperasi Sekolah</strong>. Saldo akan masuk instan ke akun Anda.
+              </p>
+            </div>
+          )}
+
+          {/* Action Buttons */}
+          <div className="space-y-2.5 pt-1">
+            <Button
+              type="button"
+              variant="primary"
+              size="md"
+              loading={submitting}
+              disabled={!canCoverWithPayLater || submitting}
+              onClick={() => executePayment("paylater")}
+              className="w-full rounded-2xl h-11 text-xs"
+            >
+              Lanjutkan dengan PayLater (+{formatRupiah(payLaterShortfall)})
+            </Button>
+            <div className="flex gap-2.5">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={submitting}
+                onClick={() => setShowTopUpGuide((prev) => !prev)}
+                className="flex-1 rounded-2xl h-10 text-xs"
+              >
+                {showTopUpGuide ? "Sembunyikan Info Top Up" : "Top Up Saldo Dulu"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={submitting}
+                onClick={() => {
+                  setShortfallModalOpen(false);
+                  setShowTopUpGuide(false);
+                }}
+                className="flex-1 rounded-2xl h-10 text-xs"
+              >
+                Batal
+              </Button>
+            </div>
+          </div>
+        </div>
       </Modal>
     </>
   );
