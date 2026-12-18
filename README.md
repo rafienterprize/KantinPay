@@ -18,8 +18,6 @@
 
 ## Akun Test untuk Pengujian Juri (Portal Website)
 
-Database telah dibersihkan dan dilengkapi dengan **akun uji khusus untuk Dewan Juri** pada setiap portal (masing-masing akun Siswa & Guru telah memiliki saldo awal **Rp 200.000** serta **1 Kantin aktif** yang siap diuji):
-
 | Peran / Portal | Nama Akun | Email Login | Kata Sandi | Saldo Awal / Keterangan |
 | :--- | :--- | :--- | :--- | :--- |
 | **Admin Koperasi** | Admin Koperasi | `admin@kantinpay.sch.id` | `admin123` | Kelola seluruh akun, top-up, PayLater, & pencairan |
