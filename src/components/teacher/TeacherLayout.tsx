@@ -217,7 +217,7 @@ export function TeacherLayout({
           </span>
         </Link>
 
-        {onSearchChange && (
+        {pathname !== "/teacher" && onSearchChange && (
           <div className="w-36 sm:w-64 md:w-80">
             <div className="relative w-full">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />

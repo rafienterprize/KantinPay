@@ -269,29 +269,33 @@ export function StudentLayout({
           </Link>
         </div>
 
-        {/* Right Controls: Search, Filter, Action Button (Identical to AdminNavbar) */}
+        {/* Right Controls: Search, Filter (hidden on Home Dashboard), Action Button */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          {/* Search bar */}
-          <div className="w-32 sm:w-64 md:w-80">
-            <Input
-              value={searchTerm}
-              onChange={(e) => onSearchChange?.(e.target.value)}
-              placeholder="Cari..."
-              icon={<Search className="w-4 h-4 text-slate-400" />}
-              className="h-10 py-1.5 text-xs rounded-2xl bg-slate-50 border-slate-200"
-            />
-          </div>
+          {pathname !== "/student" && (
+            <>
+              {/* Search bar */}
+              <div className="w-32 sm:w-64 md:w-80">
+                <Input
+                  value={searchTerm}
+                  onChange={(e) => onSearchChange?.(e.target.value)}
+                  placeholder="Cari..."
+                  icon={<Search className="w-4 h-4 text-slate-400" />}
+                  className="h-10 py-1.5 text-xs rounded-2xl bg-slate-50 border-slate-200"
+                />
+              </div>
 
-          {/* Filter Button */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onFilterClick}
-            className="rounded-2xl border-slate-200 text-xs px-3.5 h-10 gap-1.5"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500" />
-            <span className="hidden sm:inline">Filter</span>
-          </Button>
+              {/* Filter Button */}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onFilterClick}
+                className="rounded-2xl border-slate-200 text-xs px-3.5 h-10 gap-1.5"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500" />
+                <span className="hidden sm:inline">Filter</span>
+              </Button>
+            </>
+          )}
 
           {/* Optional Action Button (e.g. Top Up Teman for Class Leader) */}
           {actionButton && (

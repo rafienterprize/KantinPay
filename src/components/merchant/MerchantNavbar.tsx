@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { Search, SlidersHorizontal } from "lucide-react";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
@@ -20,6 +21,9 @@ export function MerchantNavbar({
   onFilterClick,
   showSearch = true,
 }: MerchantNavbarProps) {
+  const pathname = usePathname();
+  const isHomeDashboard = pathname === "/merchant";
+
   return (
     <header className="sticky top-0 md:static z-30 h-16 shrink-0 bg-white border-b border-[#D1D1D1]/60 px-4 sm:px-6 flex items-center justify-between gap-4">
       {/* Brand Logo & Brand Name */}
@@ -40,8 +44,8 @@ export function MerchantNavbar({
         </Link>
       </div>
 
-      {/* Right Controls: Search and Filter */}
-      {showSearch && (
+      {/* Right Controls: Search and Filter (hidden on Home Dashboard) */}
+      {showSearch && !isHomeDashboard && (
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           {/* Search bar */}
           {onSearchChange && (
