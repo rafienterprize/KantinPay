@@ -6,7 +6,34 @@
 # KantinPay
 
 > [!IMPORTANT]
-> **v1.1 Update**: Navbar animation synchronization fixed with assertion-based state management. Eliminates intermediate stops and bouncing during scroll. See [Recent Updates](#recent-updates-v11) below.
+> # ⚠️ PENTING — PANDUAN PENGUJIAN BOT WHATSAPP OFFICIAL KANTINPAY
+>
+> **Kepada Yth. Dewan Juri,**
+>
+> **Untuk melakukan pengujian Bot WhatsApp Official KantinPay, mohon berkenan untuk terlebih dahulu membuat akun Siswa, Guru, atau Kantin menggunakan nomor WhatsApp Anda melalui Dashboard Admin Koperasi.**
+>
+> **Demi keamanan ekosistem tertutup (*closed-loop*), apabila nomor WhatsApp belum terdaftar di dalam sistem melalui Dashboard Admin, Bot WhatsApp Official KantinPay tidak akan merespons pesan yang masuk. Terima kasih.**
+
+---
+
+## Akun Test untuk Pengujian Juri (Portal Website)
+
+Database telah dibersihkan dan dilengkapi dengan **akun uji khusus untuk Dewan Juri** pada setiap portal (masing-masing akun Siswa & Guru telah memiliki saldo awal **Rp 200.000** serta **1 Kantin aktif** yang siap diuji):
+
+| Peran / Portal | Nama Akun | Email Login | Kata Sandi | Saldo Awal / Keterangan |
+| :--- | :--- | :--- | :--- | :--- |
+| **Admin Koperasi** | Admin Koperasi | `admin@kantinpay.sch.id` | `admin123` | Kelola seluruh akun, top-up, PayLater, & pencairan |
+| **Siswa (Ketua Kelas)** | Siswa Test Ketua Kelas | `ketuakelas@kantinpay.sch.id` | `juri1234` | **Rp 200.000** (Kelas XII SIJA 1 • Akses Top-Up Kelas & PayLater) |
+| **Siswa Reguler** | Siswa Test Reguler | `siswa@kantinpay.sch.id` | `juri1234` | **Rp 200.000** (Kelas XII SIJA 1 • Akses Bayar & PayLater) |
+| **Guru (Koordinator)** | Guru Test Koordinator | `guru@kantinpay.sch.id` | `juri1234` | **Rp 200.000** (Guru SIJA • Akses Bayar, Top-Up Guru & PayLater) |
+| **Kantin / Merchant** | Kantin Test Juri | `kantin@kantinpay.sch.id` | `juri1234` | **1 Kantin Aktif (Buka)** untuk pengujian transaksi & pencairan |
+
+**Langkah Cepat Pengujian Bot WhatsApp:**
+1. Login ke portal sebagai **Admin Koperasi** (`admin@kantinpay.sch.id` / `admin123`).
+2. Masuk ke menu **Data Siswa**, **Data Guru**, atau **Data Kantin**, lalu klik tombol **Tambah** dan masukkan **Nomor WhatsApp aktif Anda**.
+3. Bot WhatsApp Official KantinPay akan otomatis mengirimkan pesan sambutan ke WhatsApp Anda, dan nomor tersebut langsung dapat digunakan untuk menguji seluruh perintah bot (`BAYAR`, `SALDO`, `TAGIHAN`, `RIWAYAT`, `TOPUP`, `RESET`, `OMSET`, `INVOICE`, dll.).
+
+---
 
 **KantinPay** adalah ekosistem pembayaran digital tertutup (*closed-loop payment system*) yang dirancang khusus untuk lingkungan sekolah. Sistem ini hadir sebagai alternatif praktis bagi siswa yang sering terkendala kuota reguler internet saat jam istirahat sekolah, mendukung akses melalui portal Website modern dan integrasi WhatsApp Bot.
 
