@@ -23,8 +23,14 @@ function resolveRateLimitTier(pathname: string, method: string): RateLimitConfig
   if (
     isMutation &&
     (pathname === "/api/student/pay" ||
+      pathname === "/api/student/paylater" ||
+      pathname === "/api/teacher/pay" ||
       pathname === "/api/class-leader/topup" ||
       pathname === "/api/admin/topup" ||
+      pathname === "/api/admin/teachers/topup" ||
+      pathname === "/api/admin/paylater" ||
+      pathname === "/api/admin/settlement" ||
+      pathname === "/api/bot/pay" ||
       pathname.endsWith("/pay-billing") ||
       pathname.endsWith("/approve") ||
       pathname.endsWith("/reject"))
