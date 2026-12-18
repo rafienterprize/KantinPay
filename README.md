@@ -21,10 +21,10 @@
 | Peran / Portal | Nama Akun | Email Login | Kata Sandi | Saldo Awal / Keterangan |
 | :--- | :--- | :--- | :--- | :--- |
 | **Admin Koperasi** | Admin Koperasi | `admin@kantinpay.sch.id` | `admin123` | Kelola seluruh akun, top-up, PayLater, & pencairan |
-| **Siswa (Ketua Kelas)** | Siswa Test Ketua Kelas | `ketuakelas@kantinpay.sch.id` | `juri1234` | **Rp 200.000** (Kelas XII SIJA 1 • Akses Top-Up Kelas & PayLater) |
-| **Siswa Reguler** | Siswa Test Reguler | `siswa@kantinpay.sch.id` | `juri1234` | **Rp 200.000** (Kelas XII SIJA 1 • Akses Bayar & PayLater) |
-| **Guru (Koordinator)** | Guru Test Koordinator | `guru@kantinpay.sch.id` | `juri1234` | **Rp 200.000** (Guru SIJA • Akses Bayar, Top-Up Guru & PayLater) |
-| **Kantin / Merchant** | Kantin Test Juri | `kantin@kantinpay.sch.id` | `juri1234` | **1 Kantin Aktif (Buka)** untuk pengujian transaksi & pencairan |
+| **Siswa (Ketua Kelas)** | Siswa Test Ketua Kelas | `ketuakelas@kantinpay.sch.id` | `tes12345` | **Rp 200.000** (Kelas XII SIJA 1 • Akses Top-Up Kelas & PayLater) |
+| **Siswa Reguler** | Siswa Test Reguler | `siswa@kantinpay.sch.id` | `tes12345` | **Rp 200.000** (Kelas XII SIJA 1 • Akses Bayar & PayLater) |
+| **Guru (Koordinator)** | Guru Test Koordinator | `guru@kantinpay.sch.id` | `tes12345` | **Rp 200.000** (Guru SIJA • Akses Bayar, Top-Up Guru & PayLater) |
+| **Kantin / Merchant** | Kantin Test Juri | `kantin@kantinpay.sch.id` | `tes12345` | **1 Kantin Aktif (Buka)** untuk pengujian transaksi & pencairan |
 
 **Langkah Cepat Pengujian Bot WhatsApp:**
 1. Login ke portal sebagai **Admin Koperasi** (`admin@kantinpay.sch.id` / `admin123`).
