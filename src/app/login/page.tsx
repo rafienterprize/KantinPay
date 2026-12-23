@@ -75,16 +75,79 @@ export default function LoginPage() {
     return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   };
 
+  const FP_COOLDOWN_KEY = "kantinpay_fp_cooldown";
+
+  const saveFpCooldown = (data: {
+    identifier: string;
+    maskedPhone: string;
+    retryAfterSeconds: number;
+    info: string;
+  }) => {
+    try {
+      localStorage.setItem(
+        FP_COOLDOWN_KEY,
+        JSON.stringify({
+          identifier: data.identifier,
+          maskedPhone: data.maskedPhone,
+          expiresAt: Date.now() + data.retryAfterSeconds * 1000,
+          info: data.info,
+        })
+      );
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const clearFpCooldown = () => {
+    try {
+      localStorage.removeItem(FP_COOLDOWN_KEY);
+    } catch {
+      // ignore
+    }
+  };
+
   const openForgotPasswordModal = () => {
-    setFpStep("request");
-    setFpIdentifier(email.trim());
-    setFpMaskedPhone("");
     setFpOtp("");
     setFpNewPassword("");
     setFpConfirmPassword("");
     setFpShowPass(false);
     setFpError("");
+
+    try {
+      const raw = localStorage.getItem(FP_COOLDOWN_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as {
+          identifier?: string;
+          maskedPhone?: string;
+          expiresAt?: number;
+          info?: string;
+        };
+        const remaining = saved.expiresAt
+          ? Math.ceil((saved.expiresAt - Date.now()) / 1000)
+          : 0;
+        if (remaining > 0) {
+          setFpIdentifier(saved.identifier || email.trim());
+          setFpMaskedPhone(saved.maskedPhone || "");
+          setFpCooldown(remaining);
+          setFpInfo(
+            saved.info ||
+              `Kode OTP telah dikirimkan ke WhatsApp ${saved.maskedPhone || "terdaftar Anda"}. Mohon masukkan kode OTP yang telah dikirim.`
+          );
+          setFpStep("verify");
+          setShowForgotPasswordModal(true);
+          return;
+        }
+        clearFpCooldown();
+      }
+    } catch {
+      clearFpCooldown();
+    }
+
+    setFpStep("request");
+    setFpIdentifier(email.trim());
+    setFpMaskedPhone("");
     setFpInfo("");
+    setFpCooldown(0);
     setShowForgotPasswordModal(true);
   };
 
@@ -106,22 +169,37 @@ export default function LoginPage() {
       const data = await res.json();
       if (!res.ok) {
         if (data.alreadySent) {
-          setFpMaskedPhone(data.maskedPhone || "");
-          setFpCooldown(typeof data.retryAfterSeconds === "number" ? data.retryAfterSeconds : 300);
-          setFpInfo(
+          const secs = typeof data.retryAfterSeconds === "number" ? data.retryAfterSeconds : 300;
+          const infoMsg =
             data.error ||
-              "Kode OTP telah dikirimkan ke WhatsApp Anda. Mohon masukkan kode OTP yang telah dikirim."
-          );
+            "Kode OTP telah dikirimkan ke WhatsApp Anda. Mohon masukkan kode OTP yang telah dikirim.";
+          setFpMaskedPhone(data.maskedPhone || "");
+          setFpCooldown(secs);
+          setFpInfo(infoMsg);
           setFpError("");
+          saveFpCooldown({
+            identifier: fpIdentifier.trim(),
+            maskedPhone: data.maskedPhone || "",
+            retryAfterSeconds: secs,
+            info: infoMsg,
+          });
           setFpStep("verify");
           return;
         }
         setFpError(data.error || "Gagal mengirim kode OTP.");
         return;
       }
+      const secs = typeof data.retryAfterSeconds === "number" ? data.retryAfterSeconds : 300;
+      const infoMsg = data.message || "Kode OTP 6 digit telah dikirim ke WhatsApp Anda.";
       setFpMaskedPhone(data.maskedPhone || "");
-      setFpCooldown(typeof data.retryAfterSeconds === "number" ? data.retryAfterSeconds : 300);
-      setFpInfo(data.message || "Kode OTP 6 digit telah dikirim ke WhatsApp Anda.");
+      setFpCooldown(secs);
+      setFpInfo(infoMsg);
+      saveFpCooldown({
+        identifier: fpIdentifier.trim(),
+        maskedPhone: data.maskedPhone || "",
+        retryAfterSeconds: secs,
+        info: infoMsg,
+      });
       setFpStep("verify");
     } catch {
       setFpError("Terjadi gangguan jaringan. Silakan coba lagi.");
@@ -162,6 +240,8 @@ export default function LoginPage() {
         setFpError(data.error || "Gagal mereset kata sandi.");
         return;
       }
+      clearFpCooldown();
+      setFpCooldown(0);
       setFpInfo(data.message || "Kata sandi berhasil diubah!");
       setFpStep("done");
       setEmail(fpIdentifier.trim());
@@ -607,9 +687,10 @@ export default function LoginPage() {
                   variant="primary"
                   size="md"
                   loading={fpLoading}
+                  disabled={fpLoading || fpCooldown > 0}
                   className="rounded-2xl flex-1"
                 >
-                  Kirim Kode OTP
+                  {fpCooldown > 0 ? `Tunggu (${formatCooldown(fpCooldown)})` : "Kirim Kode OTP"}
                 </Button>
               </div>
 
