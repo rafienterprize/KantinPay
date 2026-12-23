@@ -25,6 +25,9 @@ export interface PasswordResetOtpRecord {
   codeHash: string;
   expiresAt: string;
   attempts: number;
+  requestCount?: number;
+  cooldownUntil?: string;
+  windowResetAt?: string;
 }
 
 export interface BotSessionRecord {
@@ -194,13 +197,24 @@ class DataStore {
     return this.passwordResetOtps;
   }
 
-  setPasswordResetOtp(userId: string, codeHash: string, ttlMs = 5 * 60 * 1000): void {
+  setPasswordResetOtp(
+    userId: string,
+    codeHash: string,
+    ttlMs = 5 * 60 * 1000,
+    options?: { requestCount?: number; cooldownMs?: number }
+  ): void {
     const map = this.ensureOtpMap();
+    const now = Date.now();
+    const requestCount = options?.requestCount ?? 1;
+    const cooldownMs = options?.cooldownMs ?? ttlMs;
     map.set(userId, {
       userId,
       codeHash,
-      expiresAt: new Date(Date.now() + ttlMs).toISOString(),
+      expiresAt: new Date(now + ttlMs).toISOString(),
       attempts: 0,
+      requestCount,
+      cooldownUntil: new Date(now + cooldownMs).toISOString(),
+      windowResetAt: new Date(now + 24 * 60 * 60 * 1000).toISOString(),
     });
   }
 
@@ -2300,7 +2314,10 @@ class DataStore {
     const otpsObj: Record<string, PasswordResetOtpRecord> = {};
     const nowMs = Date.now();
     this.ensureOtpMap().forEach((val, key) => {
-      if (new Date(val.expiresAt).getTime() > nowMs) {
+      const expMs = new Date(val.expiresAt).getTime();
+      const cdMs = val.cooldownUntil ? new Date(val.cooldownUntil).getTime() : 0;
+      const winMs = val.windowResetAt ? new Date(val.windowResetAt).getTime() : 0;
+      if (expMs > nowMs || cdMs > nowMs || winMs > nowMs) {
         otpsObj[key] = val;
       }
     });

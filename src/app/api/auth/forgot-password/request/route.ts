@@ -52,18 +52,30 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      // Anti-spam cooldown: block sending a new OTP while an existing OTP is still active (5 minutes)
+      // Progressive anti-spam cooldown: 5m -> 10m -> 20m -> 40m -> 80m ... (max 24h)
+      const now = Date.now();
       const existingOtp = store.getPasswordResetOtp(user.id);
+      const isWindowAlive = Boolean(
+        existingOtp?.windowResetAt && new Date(existingOtp.windowResetAt).getTime() > now
+      );
+      const prevCount = isWindowAlive ? existingOtp?.requestCount || 1 : 0;
+
       if (existingOtp) {
-        const remainingMs = new Date(existingOtp.expiresAt).getTime() - Date.now();
+        const activeUntilMs = Math.max(
+          new Date(existingOtp.expiresAt).getTime(),
+          existingOtp.cooldownUntil ? new Date(existingOtp.cooldownUntil).getTime() : 0
+        );
+        const remainingMs = activeUntilMs - now;
         if (remainingMs > 0) {
           const retryAfterSeconds = Math.max(1, Math.ceil(remainingMs / 1000));
-          const mins = Math.floor(retryAfterSeconds / 60);
+          const hours = Math.floor(retryAfterSeconds / 3600);
+          const mins = Math.floor((retryAfterSeconds % 3600) / 60);
           const secs = retryAfterSeconds % 60;
-          const waitLabel =
-            mins > 0
-              ? `${mins} menit${secs > 0 ? ` ${secs} detik` : ""}`
-              : `${secs} detik`;
+          const waitParts: string[] = [];
+          if (hours > 0) waitParts.push(`${hours} jam`);
+          if (mins > 0) waitParts.push(`${mins} menit`);
+          if (hours === 0 && secs > 0) waitParts.push(`${secs} detik`);
+          const waitLabel = waitParts.join(" ") || `${retryAfterSeconds} detik`;
           const masked = maskPhone(targetPhone);
           return NextResponse.json(
             {
@@ -77,11 +89,19 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      // Generate secure 6-digit OTP (valid 5 minutes)
+      // Compute progressive cooldown: 5m, 10m, 20m, 40m, 80m... capped at 24h
+      const nextCount = prevCount + 1;
+      const cooldownMinutes = Math.min(24 * 60, 5 * Math.pow(2, nextCount - 1));
+      const cooldownMs = cooldownMinutes * 60 * 1000;
+      const otpTtlMs = 5 * 60 * 1000;
+
+      // Generate secure 6-digit OTP (valid 5 minutes, next resend locked for progressive cooldown)
       const otpCode = String(crypto.randomInt(100000, 1000000));
       const codeHash = await bcrypt.hash(otpCode, 8);
-      const otpTtlMs = 5 * 60 * 1000;
-      store.setPasswordResetOtp(user.id, codeHash, otpTtlMs);
+      store.setPasswordResetOtp(user.id, codeHash, otpTtlMs, {
+        requestCount: nextCount,
+        cooldownMs,
+      });
 
       const dispatch = await whatsappService.sendPasswordResetOtp({
         fullName: user.fullName,
@@ -103,8 +123,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         success: true,
         maskedPhone: maskPhone(targetPhone),
-        retryAfterSeconds: Math.ceil(otpTtlMs / 1000),
-        message: `Kode OTP 6 digit telah dikirim ke WhatsApp ${maskPhone(targetPhone)}. Berlaku 5 menit.`,
+        retryAfterSeconds: Math.ceil(cooldownMs / 1000),
+        message: `Kode OTP 6 digit telah dikirim ke WhatsApp ${maskPhone(targetPhone)}. Berlaku 5 menit (jeda kirim ulang: ${cooldownMinutes} menit).`,
       });
     } catch (error) {
       console.error("Forgot password request error:", error);
