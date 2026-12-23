@@ -12,8 +12,13 @@ import { SessionUser } from "@/types";
 const SESSION_COOKIE_NAME = "kantinpay_session";
 
 function resolveRateLimitTier(pathname: string, method: string): RateLimitConfig {
-  // 1. Strict anti-brute-force on Login
-  if (pathname === "/api/auth/login" && method === "POST") {
+  // 1. Strict anti-brute-force on Login & Forgot Password OTP
+  if (
+    method === "POST" &&
+    (pathname === "/api/auth/login" ||
+      pathname === "/api/auth/forgot-password/request" ||
+      pathname === "/api/auth/forgot-password/confirm")
+  ) {
     return RATE_LIMIT_TIERS.auth;
   }
 

@@ -59,6 +59,21 @@ export default function LoginPage() {
   const [fpLoading, setFpLoading] = useState(false);
   const [fpError, setFpError] = useState("");
   const [fpInfo, setFpInfo] = useState("");
+  const [fpCooldown, setFpCooldown] = useState(0);
+
+  useEffect(() => {
+    if (fpCooldown <= 0) return;
+    const timer = setInterval(() => {
+      setFpCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [fpCooldown]);
+
+  const formatCooldown = (secs: number) => {
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  };
 
   const openForgotPasswordModal = () => {
     setFpStep("request");
@@ -90,10 +105,22 @@ export default function LoginPage() {
       });
       const data = await res.json();
       if (!res.ok) {
+        if (data.alreadySent) {
+          setFpMaskedPhone(data.maskedPhone || "");
+          setFpCooldown(typeof data.retryAfterSeconds === "number" ? data.retryAfterSeconds : 300);
+          setFpInfo(
+            data.error ||
+              "Kode OTP telah dikirimkan ke WhatsApp Anda. Mohon masukkan kode OTP yang telah dikirim."
+          );
+          setFpError("");
+          setFpStep("verify");
+          return;
+        }
         setFpError(data.error || "Gagal mengirim kode OTP.");
         return;
       }
       setFpMaskedPhone(data.maskedPhone || "");
+      setFpCooldown(typeof data.retryAfterSeconds === "number" ? data.retryAfterSeconds : 300);
       setFpInfo(data.message || "Kode OTP 6 digit telah dikirim ke WhatsApp Anda.");
       setFpStep("verify");
     } catch {
@@ -595,11 +622,15 @@ export default function LoginPage() {
 
           {fpStep === "verify" && (
             <form onSubmit={handleConfirmReset} className="space-y-3.5">
-              <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
+              <div className="p-3.5 rounded-2xl bg-[#D6EFFF]/50 border border-[#5CC0F7]/40 text-slate-800 text-xs flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#0284c7]" />
                 <span>
-                  Kode OTP 6 digit telah dikirim ke WhatsApp{" "}
-                  <strong>{fpMaskedPhone || "terdaftar Anda"}</strong> (berlaku 5 menit).
+                  {fpInfo || (
+                    <>
+                      Kode OTP 6 digit telah dikirim ke WhatsApp{" "}
+                      <strong>{fpMaskedPhone || "terdaftar Anda"}</strong>. Mohon masukkan kode OTP yang telah dikirim (berlaku 5 menit).
+                    </>
+                  )}
                 </span>
               </div>
 
@@ -654,14 +685,14 @@ export default function LoginPage() {
                   type="button"
                   variant="outline"
                   size="md"
-                  disabled={fpLoading}
+                  disabled={fpLoading || fpCooldown > 0}
                   onClick={() => {
                     setFpStep("request");
                     setFpError("");
                   }}
                   className="rounded-2xl flex-1"
                 >
-                  Kirim Ulang OTP
+                  {fpCooldown > 0 ? `Kirim Ulang (${formatCooldown(fpCooldown)})` : "Kirim Ulang OTP"}
                 </Button>
                 <Button
                   type="submit"

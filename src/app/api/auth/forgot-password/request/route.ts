@@ -52,10 +52,36 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      // Anti-spam cooldown: block sending a new OTP while an existing OTP is still active (5 minutes)
+      const existingOtp = store.getPasswordResetOtp(user.id);
+      if (existingOtp) {
+        const remainingMs = new Date(existingOtp.expiresAt).getTime() - Date.now();
+        if (remainingMs > 0) {
+          const retryAfterSeconds = Math.max(1, Math.ceil(remainingMs / 1000));
+          const mins = Math.floor(retryAfterSeconds / 60);
+          const secs = retryAfterSeconds % 60;
+          const waitLabel =
+            mins > 0
+              ? `${mins} menit${secs > 0 ? ` ${secs} detik` : ""}`
+              : `${secs} detik`;
+          const masked = maskPhone(targetPhone);
+          return NextResponse.json(
+            {
+              error: `Kode OTP telah dikirimkan ke WhatsApp ${masked}. Mohon masukkan kode OTP yang telah dikirim, atau tunggu ${waitLabel} untuk meminta kode baru.`,
+              alreadySent: true,
+              maskedPhone: masked,
+              retryAfterSeconds,
+            },
+            { status: 429 }
+          );
+        }
+      }
+
       // Generate secure 6-digit OTP (valid 5 minutes)
       const otpCode = String(crypto.randomInt(100000, 1000000));
       const codeHash = await bcrypt.hash(otpCode, 8);
-      store.setPasswordResetOtp(user.id, codeHash, 5 * 60 * 1000);
+      const otpTtlMs = 5 * 60 * 1000;
+      store.setPasswordResetOtp(user.id, codeHash, otpTtlMs);
 
       const dispatch = await whatsappService.sendPasswordResetOtp({
         fullName: user.fullName,
@@ -64,6 +90,7 @@ export async function POST(req: NextRequest) {
       });
 
       if (!dispatch.delivered && dispatch.mode === "live") {
+        store.clearPasswordResetOtp(user.id);
         return NextResponse.json(
           {
             error:
@@ -76,6 +103,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         success: true,
         maskedPhone: maskPhone(targetPhone),
+        retryAfterSeconds: Math.ceil(otpTtlMs / 1000),
         message: `Kode OTP 6 digit telah dikirim ke WhatsApp ${maskPhone(targetPhone)}. Berlaku 5 menit.`,
       });
     } catch (error) {
