@@ -608,7 +608,7 @@ export default function LoginPage() {
               disabled={Boolean(TURNSTILE_SITE_KEY) && !turnstileToken}
               className="w-full mt-4"
             >
-              <span>Masuk Sekarang</span>
+              <span>Masuk</span>
             </Button>
           </form>
 
@@ -808,7 +808,7 @@ export default function LoginPage() {
                 onClick={() => setShowForgotPasswordModal(false)}
                 className="w-full rounded-2xl"
               >
-                Masuk Sekarang
+                Masuk
               </Button>
             </div>
           )}
